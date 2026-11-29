@@ -27,7 +27,6 @@ import {
   WorkspaceHeader,
   useToastSetter,
 } from "@/shared/ui/primitives";
-import { MoroccanComplianceBadge } from "@/shared/ui/TactileControls";
 import { MoroccanPlacePicker } from "@/shared/ui/MoroccanPlacePicker";
 import { useLocale } from "@/shared/i18n/locale-store";
 import {
@@ -1015,17 +1014,17 @@ export function ProPortalWorkspace({
               <div
                 role="tablist"
                 aria-label={copy.workflowTabsAriaLabel}
-                className="grid grid-cols-2 gap-1 rounded-xl border border-[#D7E4F2] bg-[#E8F1FA] p-1 sm:grid-cols-4"
+                className="grid grid-cols-2 gap-1 rounded-2xl border border-slate-200/80 bg-[#F3F6FA] p-1 sm:flex sm:flex-wrap lg:flex-nowrap"
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={activeTab === "signin"}
                   onClick={() => setActiveTab("signin")}
-                  className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  className={`flex min-h-[38px] flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === "signin"
-                      ? "bg-[#0066CC] text-white"
-                      : "text-[#4A4843] hover:bg-white hover:text-[#0F243E]"
+                      ? "bg-[#0066CC] text-white shadow-xs"
+                      : "text-slate-600 hover:bg-white hover:text-[#0B192C]"
                   }`}
                 >
                   <KeyRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1036,10 +1035,10 @@ export function ProPortalWorkspace({
                   role="tab"
                   aria-selected={activeTab === "register"}
                   onClick={() => setActiveTab("register")}
-                  className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  className={`flex min-h-[38px] flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === "register"
-                      ? "bg-[#0066CC] text-white"
-                      : "text-[#4A4843] hover:bg-white hover:text-[#0F243E]"
+                      ? "bg-[#0066CC] text-white shadow-xs"
+                      : "text-slate-600 hover:bg-white hover:text-[#0B192C]"
                   }`}
                 >
                   <UserPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1050,10 +1049,10 @@ export function ProPortalWorkspace({
                   role="tab"
                   aria-selected={activeTab === "facility"}
                   onClick={() => setActiveTab("facility")}
-                  className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  className={`flex min-h-[38px] flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === "facility"
-                      ? "bg-[#0066CC] text-white"
-                      : "text-[#4A4843] hover:bg-white hover:text-[#0F243E]"
+                      ? "bg-[#0066CC] text-white shadow-xs"
+                      : "text-slate-600 hover:bg-white hover:text-[#0B192C]"
                   }`}
                 >
                   <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1064,10 +1063,10 @@ export function ProPortalWorkspace({
                   role="tab"
                   aria-selected={activeTab === "recovery"}
                   onClick={() => setActiveTab("recovery")}
-                  className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  className={`flex min-h-[38px] flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === "recovery"
-                      ? "bg-[#0066CC] text-white"
-                      : "text-[#4A4843] hover:bg-white hover:text-[#0F243E]"
+                      ? "bg-[#0066CC] text-white shadow-xs"
+                      : "text-slate-600 hover:bg-white hover:text-[#0B192C]"
                   }`}
                 >
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1156,32 +1155,17 @@ export function ProPortalWorkspace({
 
               {activeTab === "register" ? (
                 <form onSubmit={handleRegisterSubmit} className="mt-4 space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-slate-700">
                         {copy.staffRegister.chooseFieldPrefix} {copy.roleLabels[regRole]}
                       </p>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <MoroccanComplianceBadge
-                          domain={
-                            regRole === "PHARMACIST"
-                              ? "pharmacy"
-                              : regRole === "LAB_TECH"
-                                ? "lab"
-                                : regRole === "NURSE"
-                                  ? "nurse"
-                                  : regRole === "DRIVER"
-                                    ? "driver"
-                                    : regRole === "HOSPITAL_ADMIN" || regRole === "CLINIC_STAFF"
-                                      ? "hospital"
-                                      : "doctor"
-                          }
-                          locale={locale}
-                        />
-                        <span className="rounded-xl border border-amber-300 bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-950">
-                          {copy.staffRegister.adminVerificationRequired}
-                        </span>
-                      </div>
+                      <span
+                        title={copy.staffRegister.adminVerificationRequired}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-amber-800"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
                     </div>
                     <div className="relative">
                       <select
@@ -1201,13 +1185,13 @@ export function ProPortalWorkspace({
                       <div
                         role="radiogroup"
                         aria-label={copy.staffRegister.roleCardsAria}
-                        className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                        className="grid grid-cols-1 gap-2 sm:grid-cols-2"
                       >
                         {STAFF_WORKER_ROLES.map((roleOption, idx) => {
                           const selected = regRole === roleOption;
-                          const isOddTrailing =
+                          const isOddLast =
                             idx === STAFF_WORKER_ROLES.length - 1 &&
-                            STAFF_WORKER_ROLES.length % 3 === 1;
+                            STAFF_WORKER_ROLES.length % 2 === 1;
                           return (
                             <button
                               key={roleOption}
@@ -1215,27 +1199,25 @@ export function ProPortalWorkspace({
                               role="radio"
                               aria-checked={selected}
                               onClick={() => setRegRole(roleOption)}
-                              className={`flex flex-col items-start rounded-xl p-3 text-start transition-colors active:scale-[0.99] ${
-                                isOddTrailing ? "sm:col-span-2 lg:col-span-3" : ""
+                              className={`flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-start transition-all active:scale-[0.98] ${
+                                isOddLast ? "sm:col-span-2" : ""
                               } ${
                                 selected
-                                  ? "bg-[#EBF4FF] ring-2 ring-[#0066CC]"
-                                  : "bg-[#F3F8FD] border border-[#D7E4F2] hover:bg-[#E1EBF2]"
+                                  ? "border-[#0066CC] bg-[#EBF4FF] text-[#0B192C] ring-2 ring-[#0066CC]/25"
+                                  : "border-slate-200/80 bg-[#FAFBFD] text-slate-800 hover:bg-white hover:border-slate-300"
                               }`}
                             >
-                              <div className="flex w-full items-center justify-between gap-1.5">
-                                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white text-[#0066CC] shadow-2xs">
-                                    {renderStaffRoleIcon(roleOption, "h-3.5 w-3.5")}
-                                  </span>
-                                  <span>{copy.roleLabels[roleOption]}</span>
-                                </span>
-                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
-                                  {copy.staffRegister.adminVerifiedPill}
-                                </span>
-                              </div>
-                              <span className="mt-1.5 text-[11px] leading-snug text-slate-600">
-                                {copy.roleSummaries[roleOption]}
+                              <span
+                                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                                  selected
+                                    ? "bg-[#0066CC] text-white"
+                                    : "bg-white text-[#0066CC] ring-1 ring-slate-200/80"
+                                }`}
+                              >
+                                {renderStaffRoleIcon(roleOption, "h-4 w-4")}
+                              </span>
+                              <span className="text-xs font-semibold leading-tight">
+                                {copy.roleLabels[roleOption]}
                               </span>
                             </button>
                           );
@@ -1362,21 +1344,9 @@ export function ProPortalWorkspace({
               {activeTab === "facility" ? (
                 <form onSubmit={handleFacilitySubmit} className="mt-6 space-y-4">
                   <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-slate-700">
-                        {copy.facilityForm.sectorLabel}
-                      </span>
-                      <MoroccanComplianceBadge
-                        domain={
-                          facKind === "PHARMACY"
-                            ? "pharmacy"
-                            : facKind === "DIAGNOSTIC_LAB"
-                              ? "lab"
-                              : "hospital"
-                        }
-                        locale={locale}
-                      />
-                    </div>
+                    <span className="text-xs font-semibold text-slate-700">
+                      {copy.facilityForm.sectorLabel}
+                    </span>
 
                     <div className="relative">
                       <select
@@ -1406,37 +1376,31 @@ export function ProPortalWorkspace({
                                 : kindOption === "DIAGNOSTIC_LAB"
                                   ? FlaskConical
                                   : Building2;
-                          const codeHint =
-                            kindOption === "HOSPITAL"
-                              ? "MA-HOSP-"
-                              : kindOption === "PHARMACY"
-                                ? "MA-PHARM-"
-                                : kindOption === "DIAGNOSTIC_LAB"
-                                  ? "MA-LAB-"
-                                  : "MA-CLIN-";
                           return (
                             <button
                               key={kindOption}
                               type="button"
                               aria-pressed={selected}
                               onClick={() => setFacKind(kindOption)}
-                              className={`flex flex-col items-start gap-1 rounded-xl border p-2.5 text-start transition-all active:scale-[0.98] ${
+                              className={`flex flex-col items-start gap-2 rounded-2xl border p-3 text-start transition-all active:scale-[0.98] ${
                                 selected
-                                  ? "border-[#0066CC] bg-[#EBF4FF] text-[#0052A3] ring-2 ring-[#0066CC]/25"
-                                  : "border-[#D7E4F2] bg-[#F3F8FD] text-[#0F243E] hover:bg-white"
+                                  ? "border-[#0066CC] bg-[#EBF4FF] text-[#0B192C] ring-2 ring-[#0066CC]/25"
+                                  : "border-slate-200/80 bg-[#FAFBFD] text-slate-800 hover:bg-white hover:border-slate-300"
                               }`}
                             >
-                              <Icon className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
-                              <span className="text-xs font-bold leading-tight">
+                              <span
+                                className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${
+                                  selected
+                                    ? "bg-[#0066CC] text-white"
+                                    : "bg-white text-[#0066CC] ring-1 ring-slate-200/80"
+                                }`}
+                              >
+                                <Icon className="h-4 w-4" aria-hidden="true" />
+                              </span>
+                              <span className="text-xs font-semibold leading-tight">
                                 {locale === "en"
                                   ? FACILITY_KIND_LABELS[kindOption]
                                   : formatFacilityKind(kindOption, locale)}
-                              </span>
-                              <span
-                                dir="ltr"
-                                className="font-mono-tabular text-[10px] font-semibold text-slate-500"
-                              >
-                                {codeHint}XXXXX
                               </span>
                             </button>
                           );
@@ -1738,19 +1702,8 @@ export function ProPortalWorkspace({
                     staffDemoPersonas.length % 2 === 1 &&
                     idx === staffDemoPersonas.length - 1;
                   return (
-                  <div
-                    key={persona.id}
-                    className={`flex min-w-0 w-full items-center gap-2 overflow-hidden rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-2.5 transition-all hover:bg-emerald-50/40 hover:ring-2 hover:ring-emerald-600/30 ${
-                      isOddLast ? "sm:col-span-2 lg:col-span-1 xl:col-span-2" : ""
-                    }`}
-                  >
-                    <EntityAvatar
-                      name={persona.fullName}
-                      role={persona.role}
-                      subtitle={`${formatRoleLabel(persona.role, locale)} · ${persona.countryCode}`}
-                      size="sm"
-                    />
                     <button
+                      key={persona.id}
                       type="button"
                       disabled={busy}
                       onClick={() => {
@@ -1758,21 +1711,25 @@ export function ProPortalWorkspace({
                         setLoginPassword(persona.demoPassword);
                         void executeStaffLogin(persona.email, persona.demoPassword);
                       }}
-                      className="min-w-0 flex-1 text-start focus:outline-none disabled:opacity-60"
+                      className={`flex min-w-0 w-full items-center gap-2.5 overflow-hidden rounded-2xl border border-slate-200/80 bg-[#FAFBFD] p-2.5 text-start transition-all hover:border-emerald-300 hover:bg-emerald-50/40 disabled:opacity-60 ${
+                        isOddLast ? "sm:col-span-2 lg:col-span-1 xl:col-span-2" : ""
+                      }`}
                     >
-                      <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
-                        <span className="truncate text-xs font-semibold text-slate-900">
+                      <EntityAvatar
+                        name={persona.fullName}
+                        role={persona.role}
+                        subtitle={formatRoleLabel(persona.role, locale)}
+                        size="sm"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-semibold text-[#0B192C]">
                           {persona.fullName}
                         </span>
-                        <span className="shrink-0 rounded-full bg-[#E8F1FA] px-2 py-0.5 text-[10px] font-semibold text-[#0066CC]">
+                        <span className="block truncate text-[11px] font-medium text-[#0066CC]">
                           {formatRoleLabel(persona.role, locale)}
                         </span>
-                      </div>
-                      <p className="mt-0.5 truncate text-[11px] text-slate-600">
-                        {persona.headline}
-                      </p>
+                      </span>
                     </button>
-                  </div>
                   );
                 })}
               </div>

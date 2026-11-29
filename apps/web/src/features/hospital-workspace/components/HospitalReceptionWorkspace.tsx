@@ -83,7 +83,6 @@ import {
 } from "@/shared/ui/primitives";
 import { EntityPicker } from "@/shared/ui/EntityPicker";
 import { MoroccanPlacePicker } from "@/shared/ui/MoroccanPlacePicker";
-import { MoroccanComplianceBadge } from "@/shared/ui/TactileControls";
 import {
   isPendingStaffVerification,
   VerificationGateNotice,
@@ -774,12 +773,11 @@ export function HospitalReceptionWorkspace({
           {/* 1. Facility Operational Readiness */}
           <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D7E4F2] pb-3">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2">
                 <Building2 className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
                 <h2 className="text-sm font-bold text-[#0F243E]">
                   {h.readiness.title}
                 </h2>
-                <MoroccanComplianceBadge domain="hospital" locale={locale} />
               </div>
               {selectedFacility ? (
                 <UiBadge

@@ -373,7 +373,7 @@ export function DispatchConsole({
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
   const entityDetailCardRef = useRef<HTMLDivElement | null>(null);
   const topBarRef = useRef<HTMLDivElement | null>(null);
-  const [hudTopPaddingPx, setHudTopPaddingPx] = useState(64);
+  const [hudTopPaddingPx, setHudTopPaddingPx] = useState(76);
   const setBanner = useToastSetter();
 
   const initialCenter = getViewportCenter(viewport);

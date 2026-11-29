@@ -70,13 +70,11 @@ import {
 } from "@/shared/config/morocco-standards";
 import { MoroccanPlacePicker } from "@/shared/ui/MoroccanPlacePicker";
 import {
-  UiBadge,
   UiSelect,
   UiSwitch,
   WorkspaceHeader,
   useToast,
 } from "@/shared/ui/primitives";
-import { MoroccanComplianceBadge } from "@/shared/ui/TactileControls";
 
 type DirectoryCategory =
   | "ALL"
@@ -579,8 +577,6 @@ export function ProfilesDirectory({
                   </button>
                 </div>
 
-                <MoroccanComplianceBadge domain="patient" locale={locale} />
-
                 <UiSwitch
                   checked={openOnly}
                   onChange={setOpenOnly}
@@ -703,20 +699,15 @@ export function ProfilesDirectory({
 
       {!loading && showDoctors && doctors.length > 0 ? (
         <section className="space-y-2.5" aria-labelledby="profiles-doctors-heading">
-          <div className="flex items-center justify-between">
-            <h2
-              id="profiles-doctors-heading"
-              className="flex items-center gap-2 text-sm font-bold text-slate-950"
-            >
-              <Stethoscope className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
-              <span>
-                {copy.doctorsHeading} ({doctors.length})
-              </span>
-            </h2>
-            <span className="text-[11px] font-medium text-slate-500">
-              {copy.doctorsSubtitle}
+          <h2
+            id="profiles-doctors-heading"
+            className="flex items-center gap-2 text-sm font-bold text-[#0B192C]"
+          >
+            <Stethoscope className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
+            <span>
+              {copy.doctorsHeading} ({doctors.length})
             </span>
-          </div>
+          </h2>
 
           <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {doctors.map((doc) => {
@@ -727,7 +718,7 @@ export function ProfilesDirectory({
               return (
                 <article
                   key={doc.id}
-                  className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-[#D7E4F2] bg-white p-4 transition hover:bg-[#E1EBF2]"
+                  className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:border-slate-300"
                 >
                   <div className="flex items-start gap-3">
                     <button
@@ -759,7 +750,7 @@ export function ProfilesDirectory({
                           actionLabel: copy.bookDoctorAction,
                         })
                       }
-                      className="h-12 w-12 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-slate-200 bg-slate-100 ring-teal-700 transition hover:ring-2 focus:outline-none focus:ring-2"
+                      className="h-12 w-12 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-slate-200 bg-slate-100 ring-[#0066CC] transition hover:ring-2 focus:outline-none focus:ring-2"
                     >
                       <img
                         src={docPhoto}
@@ -768,33 +759,28 @@ export function ProfilesDirectory({
                       />
                     </button>
 
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="truncate text-sm font-bold text-slate-900">
-                          <button
-                            type="button"
-                            onClick={() => openPractitionerDossier(doc)}
-                            className="text-start hover:text-teal-800 hover:underline"
-                          >
-                            <bdi dir="auto">{doc.fullName}</bdi>
-                          </button>
-                        </h3>
-                        <UiBadge tone="teal">{localizedSpec}</UiBadge>
-                      </div>
-                      <p className="truncate text-xs text-slate-600">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <h3 className="truncate text-sm font-bold text-[#0B192C]">
+                        <button
+                          type="button"
+                          onClick={() => openPractitionerDossier(doc)}
+                          className="text-start hover:text-[#0066CC] hover:underline"
+                        >
+                          <bdi dir="auto">{doc.fullName}</bdi>
+                        </button>
+                      </h3>
+                      <p className="truncate text-xs font-semibold text-[#0066CC]">
+                        <bdi dir="auto">{localizedSpec}</bdi>
+                      </p>
+                      <p className="truncate text-xs text-slate-500">
                         <bdi dir="auto">
                           {doc.facilityName ??
                             `${doc.countryCode} ${copy.medicalClinicSuffix}`}
                         </bdi>
                       </p>
-                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
-                        <span className="rounded-xl bg-white px-2 py-0.5 font-medium text-slate-700 shadow-2xs">
-                          {copy.careModesShort}
-                        </span>
-                        <span className="font-mono-tabular font-bold text-[#0066CC]">
-                          {formatMoney(doc.consultationFeeMinor, currencyCode)}
-                        </span>
-                      </div>
+                      <span dir="ltr" className="inline-block pt-0.5 font-mono-tabular text-xs font-bold text-[#0B192C]">
+                        {formatMoney(doc.consultationFeeMinor, currencyCode)}
+                      </span>
                     </div>
                   </div>
 
@@ -839,20 +825,15 @@ export function ProfilesDirectory({
 
       {!loading && showNurses && nurses.length > 0 ? (
         <section className="space-y-2.5" aria-labelledby="profiles-nurses-heading">
-          <div className="flex items-center justify-between">
-            <h2
-              id="profiles-nurses-heading"
-              className="flex items-center gap-2 text-sm font-bold text-slate-900"
-            >
-              <Home className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
-              <span>
-                {copy.nursesHeading} ({nurses.length})
-              </span>
-            </h2>
-            <span className="text-[11px] font-medium text-slate-500">
-              {copy.nursesSubtitle}
+          <h2
+            id="profiles-nurses-heading"
+            className="flex items-center gap-2 text-sm font-bold text-[#0B192C]"
+          >
+            <Home className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
+            <span>
+              {copy.nursesHeading} ({nurses.length})
             </span>
-          </div>
+          </h2>
 
           <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {nurses.map((nurse) => {
@@ -866,7 +847,7 @@ export function ProfilesDirectory({
               return (
                 <article
                   key={nurse.id}
-                  className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-[#D7E4F2] bg-white p-4 transition hover:bg-[#E1EBF2]"
+                  className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:border-slate-300"
                 >
                   <div className="flex items-start gap-3">
                     <button
@@ -898,7 +879,7 @@ export function ProfilesDirectory({
                           actionLabel: copy.requestNurseAction,
                         })
                       }
-                      className="h-12 w-12 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-emerald-200 bg-slate-100 ring-emerald-700 transition hover:ring-2 focus:outline-none focus:ring-2"
+                      className="h-12 w-12 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-slate-200 bg-slate-100 ring-emerald-700 transition hover:ring-2 focus:outline-none focus:ring-2"
                     >
                       <img
                         src={nursePhoto}
@@ -907,31 +888,27 @@ export function ProfilesDirectory({
                       />
                     </button>
 
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="truncate text-sm font-bold text-slate-900">
-                          <button
-                            type="button"
-                            onClick={() => openPractitionerDossier(nurse)}
-                            className="text-start hover:text-emerald-800 hover:underline"
-                          >
-                            <bdi dir="auto">{nurse.fullName}</bdi>
-                          </button>
-                        </h3>
-                        <UiBadge tone="emerald">{copy.homeVisitBadge}</UiBadge>
-                      </div>
-                      <p className="truncate text-xs text-slate-600">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <h3 className="truncate text-sm font-bold text-[#0B192C]">
+                        <button
+                          type="button"
+                          onClick={() => openPractitionerDossier(nurse)}
+                          className="text-start hover:text-emerald-800 hover:underline"
+                        >
+                          <bdi dir="auto">{nurse.fullName}</bdi>
+                        </button>
+                      </h3>
+                      <p className="truncate text-xs font-semibold text-emerald-700">
+                        <bdi dir="auto">{localizedNurseSpec}</bdi>
+                      </p>
+                      <p className="truncate text-xs text-slate-500">
                         <bdi dir="auto">
-                          {localizedNurseSpec} · {copy.dispatchFromPrefix}{" "}
                           {nurse.facilityName ?? countryCode}
                         </bdi>
                       </p>
-                      <div className="flex items-center gap-2 pt-0.5 text-[11px]">
-                        <span className="font-mono-tabular font-bold text-emerald-800">
-                          {formatMoney(nurse.consultationFeeMinor, currencyCode)}{" "}
-                          {copy.perHomeVisit}
-                        </span>
-                      </div>
+                      <span dir="ltr" className="inline-block pt-0.5 font-mono-tabular text-xs font-bold text-[#0B192C]">
+                        {formatMoney(nurse.consultationFeeMinor, currencyCode)}
+                      </span>
                     </div>
                   </div>
 
@@ -981,16 +958,13 @@ export function ProfilesDirectory({
           <div className="flex items-center justify-between">
             <h2
               id="profiles-drivers-heading"
-              className="flex items-center gap-2 text-sm font-bold text-slate-900"
+              className="flex items-center gap-2 text-sm font-bold text-[#0B192C]"
             >
               <Ambulance className="h-4 w-4 text-rose-700" aria-hidden="true" />
               <span>
                 {copy.driversHeading} ({filteredDrivers.length})
               </span>
             </h2>
-            <span className="text-[11px] font-medium text-slate-500">
-              {copy.driversSubtitle}
-            </span>
           </div>
 
           <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -1001,7 +975,7 @@ export function ProfilesDirectory({
               return (
                 <article
                   key={drv.id}
-                  className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-[#D7E4F2] bg-white p-4 transition hover:bg-[#E1EBF2]"
+                  className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:border-slate-300"
                 >
                   <div className="flex items-start gap-3">
                     <button
@@ -1029,7 +1003,7 @@ export function ProfilesDirectory({
                           actionLabel: copy.trackOnLiveMapAction,
                         })
                       }
-                      className="h-12 w-12 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-slate-200 bg-slate-100 ring-teal-700 transition hover:ring-2 focus:outline-none focus:ring-2"
+                      className="h-12 w-12 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-slate-200 bg-slate-100 ring-[#0066CC] transition hover:ring-2 focus:outline-none focus:ring-2"
                     >
                       <img
                         src={driverPhoto}
@@ -1038,24 +1012,28 @@ export function ProfilesDirectory({
                       />
                     </button>
 
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="truncate text-sm font-bold text-slate-900">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          title={
+                            drv.liveStatus
+                              ? formatDriverStatus(drv.liveStatus, locale)
+                              : copy.standbyStatus
+                          }
+                          className={`h-2 w-2 shrink-0 rounded-full ${
+                            drv.liveStatus === "AVAILABLE" ? "bg-emerald-500" : "bg-amber-500"
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <h3 className="truncate text-sm font-bold text-[#0B192C]">
                           <button
                             type="button"
                             onClick={() => openDriverDossier(drv)}
-                            className="text-start hover:text-teal-800 hover:underline"
+                            className="text-start hover:text-[#0066CC] hover:underline"
                           >
                             <bdi dir="auto">{drv.fullName}</bdi>
                           </button>
                         </h3>
-                        <UiBadge
-                          tone={drv.liveStatus === "AVAILABLE" ? "emerald" : "amber"}
-                        >
-                          {drv.liveStatus
-                            ? formatDriverStatus(drv.liveStatus, locale)
-                            : copy.standbyStatus}
-                        </UiBadge>
                       </div>
                       <p className="truncate text-xs font-medium text-slate-700">
                         {drv.vehicleLabel}
@@ -1067,7 +1045,7 @@ export function ProfilesDirectory({
                   </div>
 
                   <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                    <span className="rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-800">
+                    <span className="text-[11px] font-semibold text-rose-700">
                       {drv.vehicleType === "AMBULANCE"
                         ? copy.emsAmbulance
                         : copy.medicalShuttle}
@@ -1111,9 +1089,6 @@ export function ProfilesDirectory({
                 {copy.facilitiesHeading} ({filteredFacilities.length})
               </span>
             </h2>
-            <span className="text-[11px] font-medium text-slate-500">
-              {copy.facilitiesSubtitle}
-            </span>
           </div>
 
           <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -1131,7 +1106,7 @@ export function ProfilesDirectory({
               return (
                 <article
                   key={fac.id}
-                  className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-[#D7E4F2] bg-white p-4 transition hover:bg-[#E1EBF2]"
+                  className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:border-slate-300"
                 >
                   <div className="flex items-start gap-3">
                     <button
@@ -1157,7 +1132,7 @@ export function ProfilesDirectory({
                         })
                       }
                       aria-label={`${copy.inspectPrefix} ${fac.name}`}
-                      className="h-14 w-14 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-slate-200 bg-slate-100 ring-teal-700 transition hover:ring-2 focus:outline-none focus:ring-2"
+                      className="h-14 w-14 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-slate-200 bg-slate-100 ring-[#0066CC] transition hover:ring-2 focus:outline-none focus:ring-2"
                     >
                       <img
                         src={facPhoto}
@@ -1166,28 +1141,30 @@ export function ProfilesDirectory({
                       />
                     </button>
 
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="truncate text-sm font-bold text-slate-900">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          title={formatOpenStatus(fac.openStatus, locale)}
+                          className={`h-2 w-2 shrink-0 rounded-full ${
+                            fac.openStatus === "OPEN" ? "bg-emerald-500" : "bg-amber-500"
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <h3 className="truncate text-sm font-bold text-[#0B192C]">
                           <button
                             type="button"
                             onClick={() => openFacilityDossier(fac)}
-                            className="text-start hover:text-teal-800 hover:underline"
+                            className="text-start hover:text-[#0066CC] hover:underline"
                           >
                             <bdi dir="auto">{fac.name}</bdi>
                           </button>
                         </h3>
-                        <UiBadge
-                          tone={fac.openStatus === "OPEN" ? "emerald" : "amber"}
-                        >
-                          {formatOpenStatus(fac.openStatus, locale)}
-                        </UiBadge>
                       </div>
-                      <p className="truncate text-xs text-slate-600">
-                        <bdi dir="auto">{fac.address}</bdi>
+                      <p className="truncate text-xs font-medium text-[#0066CC]">
+                        {kindLabel}
                       </p>
-                      <p className="font-mono-tabular text-[11px] text-slate-500">
-                        {kindLabel} · {fac.licenseNumber}
+                      <p className="truncate text-xs text-slate-500">
+                        <bdi dir="auto">{fac.address}</bdi>
                       </p>
                     </div>
                   </div>

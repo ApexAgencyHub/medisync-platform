@@ -189,7 +189,11 @@ export async function listPharmacyProducts(
          $8::text[] IS NULL
          OR translate(COALESCE(f.city, ''), 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿÀÂÄÁÃÅÇÉÈÊËÍÌÎÏÑÓÒÔÖÕÚÙÛÜÝ', 'aaaaaaceeeeiiiinooooouuuuyyAAAAAACEEEEIIIINOOOOOUUUUY') ILIKE ANY($8::text[])
        )
-     ORDER BY p.is_active DESC, p.requires_prescription ASC, p.name ASC
+     ORDER BY
+       (CASE WHEN $7::boolean IS TRUE THEN p.is_active END) ASC,
+       p.is_active DESC,
+       p.requires_prescription ASC,
+       p.name ASC
      LIMIT $6`,
     [
       query.countryCode ?? null,

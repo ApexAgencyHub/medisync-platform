@@ -9,11 +9,11 @@ import {
   CalendarCheck2,
   ChevronRight,
   FlaskConical,
-  Globe,
   HeartHandshake,
   HeartPulse,
   Home,
   Hospital,
+  LogIn,
   LogOut,
   Map as MapIcon,
   Menu,
@@ -25,14 +25,11 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { resolveCountryPack } from "@medisync/country-packs";
-import { resolveEffectiveCountryCode } from "../config/deployment";
 import { BrandMark } from "./BrandMark";
 import { EntityAvatar } from "./EntityAvatar";
 import { isPendingStaffVerification } from "./VerificationGateNotice";
 import { LocaleTogglePill } from "../i18n/LocaleTogglePill";
 import { useLocale } from "../i18n/locale-store";
-import { formatRoleLabel } from "../i18n/human-labels";
 import {
   getAllowedMenuRoutes,
   getPrimaryWorkspaceForUser,
@@ -154,7 +151,7 @@ export const ATLAS_NAV_ITEMS: readonly OsNavItem[] = [
     code: "PR",
     labelKey: "nav.pro",
     subtitleKey: "navSub./pro",
-    icon: ShieldCheck,
+    icon: Stethoscope,
   },
   {
     href: "/profile",
@@ -165,68 +162,13 @@ export const ATLAS_NAV_ITEMS: readonly OsNavItem[] = [
   },
 ];
 
-const ROUTE_MEDICAL_LABEL: Record<
-  "en" | "fr" | "ar",
-  Record<AppRouteKey, string>
-> = {
-  en: {
-    "/": "Morocco Healthcare Network",
-    "/patient": "Patient Health Hub",
-    "/profiles": "Verified Care Directory",
-    "/profile": "My Medical Account",
-    "/map": "Live Care Map & Dispatch",
-    "/driver": "Medical Transport Console",
-    "/hospital": "Hospital Reception Desk",
-    "/booking": "Doctor Appointments",
-    "/clinical": "Physician Workspace",
-    "/nurse": "Nursing Care Station",
-    "/lab": "Diagnostic Laboratory",
-    "/pharmacy": "24/7 Duty Pharmacy",
-    "/admin": "Clinical Operations & Compliance",
-    "/portal": "Patient Sign In",
-    "/pro": "Healthcare Professionals",
-  },
-  fr: {
-    "/": "Réseau de Santé Maroc",
-    "/patient": "Espace Santé Patient",
-    "/profiles": "Annuaire Médical Vérifié",
-    "/profile": "Mon Compte Médical",
-    "/map": "Carte des Soins en Direct",
-    "/driver": "Transport Sanitaire",
-    "/hospital": "Accueil Hospitalier",
-    "/booking": "Rendez-vous Médicaux",
-    "/clinical": "Espace Médecin",
-    "/nurse": "Soins Infirmiers",
-    "/lab": "Laboratoire d'Analyses",
-    "/pharmacy": "Pharmacies de Garde 24/7",
-    "/admin": "Conformité & Opérations",
-    "/portal": "Connexion Patient",
-    "/pro": "Professionnels de Santé",
-  },
-  ar: {
-    "/": "شبكة الرعاية الصحية بالمغرب",
-    "/patient": "بوابة صحة المريض",
-    "/profiles": "دليل الأطباء والمرافق",
-    "/profile": "حسابي الصحي",
-    "/map": "خريطة الرعاية المباشرة",
-    "/driver": "النقل الطبي والإسعاف",
-    "/hospital": "استقبال المستشفى",
-    "/booking": "مواعيد الأطباء",
-    "/clinical": "عيادة الطبيب",
-    "/nurse": "محطة التمريض",
-    "/lab": "مختبر التحاليل",
-    "/pharmacy": "صيدليات الحراسة 24/7",
-    "/admin": "الإدارة والامتثال الطبي",
-    "/portal": "دخول المرضى",
-    "/pro": "المهنيون الصحيون",
-  },
-};
-
 const CONSUMER_CARE_ROUTES: ReadonlySet<AppRouteKey> = new Set([
   "/",
   "/map",
   "/booking",
   "/pharmacy",
+  "/patient",
+  "/profiles",
 ]);
 
 function DrawerNavRow({
@@ -250,117 +192,32 @@ function DrawerNavRow({
       aria-current={isActive ? "page" : undefined}
       className={
         isActive
-          ? "group flex min-h-[46px] items-center gap-3 rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] px-3 py-2 text-start"
-          : "group flex min-h-[46px] items-center gap-3 rounded-xl border border-transparent px-3 py-2 text-start transition-colors hover:border-[#D7E4F2] hover:bg-[#F3F8FD]"
+          ? "group flex min-h-[44px] items-center gap-3 rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2 text-start"
+          : "group flex min-h-[44px] items-center gap-3 rounded-xl border border-transparent px-3 py-2 text-start transition-colors hover:bg-slate-50"
       }
     >
       <span
         className={
           isActive
-            ? "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0066CC] text-white shadow-xs"
-            : "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#D7E4F2] bg-white text-[#4A627D] group-hover:border-[#BFDBFE] group-hover:text-[#0066CC]"
+            ? "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0066CC] text-white shadow-xs"
+            : "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 group-hover:text-[#0066CC]"
         }
       >
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
-      <span className="min-w-0 flex-1">
-        <span
-          className={
-            isActive
-              ? "block truncate text-sm font-semibold text-[#0052A3]"
-              : "block truncate text-sm font-medium text-[#0F243E]"
-          }
-        >
-          {label}
-        </span>
-        <span className="block truncate text-[11.5px] leading-tight text-[#6B829D]">
-          {t(item.subtitleKey)}
-        </span>
+      <span
+        className={
+          isActive
+            ? "min-w-0 flex-1 truncate text-sm font-semibold text-[#0052A3]"
+            : "min-w-0 flex-1 truncate text-sm font-medium text-[#0B192C]"
+        }
+      >
+        {label}
       </span>
       <ChevronRight
         className={`h-4 w-4 shrink-0 rtl:rotate-180 ${
-          isActive ? "text-[#0066CC]" : "text-[#B7CDE4] group-hover:text-[#0066CC]"
+          isActive ? "text-[#0066CC]" : "text-slate-300 group-hover:text-[#0066CC]"
         }`}
-        aria-hidden="true"
-      />
-    </Link>
-  );
-}
-
-function DrawerAccountStrip({
-  sessionUser,
-  onNavigate,
-}: {
-  sessionUser: AuthenticatedUser | null;
-  onNavigate: () => void;
-}) {
-  const { locale, t } = useLocale();
-
-  if (!sessionUser) {
-    return (
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#D7E4F2] bg-[#F3F8FD] px-3.5 py-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#D7E4F2] bg-white text-[#0066CC]">
-            <User className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-[#0F243E]">
-              {t("menu.guestTitle")}
-            </p>
-            <p className="truncate text-[11px] text-[#6B829D]">
-              {t("menu.guestSubtitle")}
-            </p>
-          </div>
-        </div>
-        <Link
-          href="/portal"
-          onClick={onNavigate}
-          className="shrink-0 rounded-xl bg-[#0066CC] px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#0052A3]"
-        >
-          {t("menu.signInCta")}
-        </Link>
-      </div>
-    );
-  }
-
-  const pendingStaff = isPendingStaffVerification(sessionUser);
-
-  return (
-    <Link
-      href="/profile"
-      onClick={onNavigate}
-      className="group flex items-center justify-between gap-3 rounded-2xl border border-[#D7E4F2] bg-[#F3F8FD] px-3.5 py-3 transition-colors hover:border-[#BFDBFE] hover:bg-white"
-    >
-      <div className="flex min-w-0 items-center gap-2.5">
-        <EntityAvatar
-          name={sessionUser.fullName}
-          role={sessionUser.role}
-          avatarUrl={sessionUser.avatarUrl}
-          size="xs"
-        />
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-[#0F243E]">
-            <bdi dir="auto">{sessionUser.fullName}</bdi>
-          </p>
-          <p className="flex items-center gap-1.5 truncate text-[11px] text-[#6B829D]">
-            <span className="truncate font-medium text-[#4A627D]">
-              {formatRoleLabel(sessionUser.role, locale)}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span
-              className={
-                pendingStaff
-                  ? "font-medium text-amber-700"
-                  : "font-medium text-[#0066CC]"
-              }
-            >
-              {pendingStaff ? t("menu.staffPending") : t("menu.manageAccount")}
-            </span>
-          </p>
-        </div>
-      </div>
-      <ChevronRight
-        className="h-4 w-4 shrink-0 text-[#87A0BC] rtl:rotate-180"
         aria-hidden="true"
       />
     </Link>
@@ -373,7 +230,7 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({ activeRoute, statusPill }: AppHeaderProps) {
-  const { locale, t } = useLocale();
+  const { locale, t, isRtl } = useLocale();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sessionUser, setSessionUser] = useState<AuthenticatedUser | null>(
     null,
@@ -398,20 +255,11 @@ export function AppHeader({ activeRoute, statusPill }: AppHeaderProps) {
       "/driver": "nav.driver",
       "/admin": "admin.heading",
     };
-    if (activeRoute === "/pharmacy" && sessionUser?.role === "PHARMACIST") {
-      document.title =
-        locale === "fr"
-          ? "Comptoir Pharmacie & Stock — MediSync Global"
-          : locale === "ar"
-            ? "مكتب الصيدلي والمخزون — MediSync Global"
-            : "Pharmacist Dispense & Inventory Desk — MediSync Global";
-      return;
-    }
     const localized = t(navKeyMap[activeRoute]);
     if (localized && localized !== navKeyMap[activeRoute]) {
-      document.title = `${localized} — MediSync Global`;
+      document.title = `${localized} — MediSync`;
     }
-  }, [activeRoute, locale, sessionUser?.role, t]);
+  }, [activeRoute, locale, t]);
 
   useEffect(() => {
     const syncSession = () => {
@@ -439,6 +287,9 @@ export function AppHeader({ activeRoute, statusPill }: AppHeaderProps) {
   const visibleNavItems = ATLAS_NAV_ITEMS.filter((item) =>
     allowedRoutes.has(item.href),
   );
+  const dockItems = visibleNavItems.filter(
+    (item) => item.href !== "/portal" && item.href !== "/pro",
+  );
   const showConsumerRecruitment = isConsumerUserOrGuest(sessionUser);
   const brandHomeHref = showConsumerRecruitment
     ? "/"
@@ -450,60 +301,93 @@ export function AppHeader({ activeRoute, statusPill }: AppHeaderProps) {
     (item) => !CONSUMER_CARE_ROUTES.has(item.href),
   );
 
-  const routeMedicalTitle =
-    (ROUTE_MEDICAL_LABEL[locale] ?? ROUTE_MEDICAL_LABEL.en)[activeRoute];
-  const emergencyHotline = resolveCountryPack(
-    resolveEffectiveCountryCode(sessionUser?.countryCode),
-  ).emergencyHotlines.ambulance;
-  const emergencyBadgeLabel =
-    locale === "fr"
-      ? `Urgences ${emergencyHotline}`
-      : locale === "ar"
-        ? `إسعاف ${emergencyHotline}`
-        : `24/7 Emergency ${emergencyHotline}`;
+  const proLabel =
+    locale === "ar" ? "بوابة المهنيين" : locale === "fr" ? "Espace Pro" : "MediSync Pro";
+  const signInLabel =
+    locale === "ar" ? "تسجيل الدخول" : locale === "fr" ? "Connexion" : "Sign In";
+  const signOutLabel =
+    locale === "ar" ? "تسجيل الخروج" : locale === "fr" ? "Déconnexion" : "Sign Out";
 
   return (
     <>
-      <header className="sticky top-0 z-[45] w-full shrink-0 border-b border-[#D7E4F2] bg-white/95 text-[#0F243E] shadow-[0_2px_12px_-6px_rgba(0,102,204,0.08)] backdrop-blur-md">
-        <div className="flex h-14 items-center justify-between gap-2.5 px-3 sm:px-5 xl:h-16 xl:gap-3 xl:px-6">
+      <header
+        dir={isRtl ? "rtl" : "ltr"}
+        className="sticky top-0 z-[45] w-full shrink-0 border-b border-slate-200/80 bg-white/90 text-[#0B192C] backdrop-blur-md"
+      >
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-5 xl:px-6">
           <Link href={brandHomeHref} className="min-w-0 shrink-0">
             <BrandMark />
           </Link>
 
-          {/* Clean Medical Status Pill (pure status metadata, zero nav/lang controls) */}
+          {/* Center Icon-Only Floating Navigation Dock (desktop) */}
           <div
-            aria-hidden="true"
-            className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-[#D7E4F2] bg-[#F3F8FD] px-3 py-1 text-[11.5px] font-medium text-[#4A627D] lg:flex xl:gap-2.5 xl:px-4 xl:py-1.5 xl:text-xs"
+            role="navigation"
+            aria-label="Primary icon navigation"
+            className="hidden md:flex items-center gap-1 rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-1"
           >
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F243E]">
-              <HeartPulse className="h-3.5 w-3.5 text-[#0066CC]" />
-              <span>{routeMedicalTitle}</span>
-            </span>
-            <span className="text-[#B7CDE4]">·</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2 py-0.5 text-[10.5px] font-semibold text-[#DC2626] ring-1 ring-rose-200 xl:px-2.5 xl:text-[11px]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
-              <span>{emergencyBadgeLabel}</span>
-            </span>
+            {dockItems.map((item) => {
+              const Icon = item.icon;
+              const active = item.href === activeRoute;
+              const label = t(item.labelKey);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  title={label}
+                  aria-label={label}
+                  aria-current={active ? "page" : undefined}
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-xl transition-all active:scale-95 ${
+                    active
+                      ? "bg-[#0066CC] text-white shadow-xs"
+                      : "text-slate-500 hover:bg-white hover:text-[#0066CC]"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="sr-only">{label}</span>
+                </Link>
+              );
+            })}
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="hidden sm:block">
+              <LocaleTogglePill compact />
+            </div>
+
+            {showConsumerRecruitment ? (
+              <Link
+                href="/pro"
+                title={proLabel}
+                aria-label={proLabel}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-[#0B192C] text-white transition-colors hover:bg-[#172A45] active:scale-95"
+              >
+                <Stethoscope className="h-4 w-4" aria-hidden="true" />
+                <span className="sr-only">{proLabel}</span>
+              </Link>
+            ) : null}
+
             {sessionUser ? (
-              <div className="hidden items-center gap-1 rounded-full border border-[#D7E4F2] bg-[#F3F8FD] ps-2.5 pe-1 py-0.5 text-[11.5px] font-medium text-[#0F243E] sm:inline-flex xl:ps-3 xl:text-xs">
+              <div className="inline-flex items-center gap-1">
                 <Link
                   href="/profile"
-                  className="inline-flex items-center gap-1.5 py-0.5 hover:text-[#0066CC]"
+                  title={sessionUser.fullName}
+                  aria-label={sessionUser.fullName}
+                  className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white hover:border-[#0066CC]"
                 >
+                  <EntityAvatar
+                    name={sessionUser.fullName}
+                    role={sessionUser.role}
+                    avatarUrl={sessionUser.avatarUrl}
+                    size="xs"
+                  />
                   <span
                     aria-hidden="true"
-                    className={`h-2 w-2 rounded-full ${
+                    className={`absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white ${
                       isPendingStaffVerification(sessionUser)
                         ? "bg-amber-500"
                         : "bg-[#0F9D88]"
                     }`}
                   />
-                  <span className="max-w-[115px] truncate font-semibold xl:max-w-[150px]">
-                    <bdi dir="auto">{sessionUser.fullName}</bdi>
-                  </span>
                 </Link>
                 <button
                   type="button"
@@ -511,24 +395,34 @@ export function AppHeader({ activeRoute, statusPill }: AppHeaderProps) {
                     revokeClientSession();
                     setSessionUser(null);
                   }}
-                  aria-label="Sign out"
-                  title="Sign out"
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#556E89] transition-colors hover:bg-rose-50 hover:text-[#DC2626] active:scale-95 xl:h-7 xl:w-7"
+                  aria-label={signOutLabel}
+                  title={signOutLabel}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-[#DC2626] active:scale-95"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
-            ) : null}
+            ) : (
+              <Link
+                href="/portal"
+                title={signInLabel}
+                aria-label={signInLabel}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#0066CC] transition-colors hover:border-[#0066CC] hover:bg-sky-50 active:scale-95"
+              >
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                <span className="sr-only">{signInLabel}</span>
+              </Link>
+            )}
 
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label={t("menu.open")}
+              title={t("menu.open")}
               aria-expanded={sidebarOpen}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#CBDDF0] bg-white px-3 text-xs font-semibold text-[#0F243E] shadow-2xs transition-colors hover:border-[#0066CC] hover:bg-[#F3F8FD] active:scale-[0.98] xl:h-10 xl:gap-2 xl:px-3.5"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#0B192C] transition-colors hover:border-[#0066CC] hover:bg-slate-50 active:scale-95 md:hidden"
             >
-              <Menu className="h-4 w-4 shrink-0 text-[#0066CC]" aria-hidden="true" />
-              <span className="hidden min-[360px]:inline">{t("menu.title")}</span>
+              <Menu className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -539,85 +433,41 @@ export function AppHeader({ activeRoute, statusPill }: AppHeaderProps) {
           role="dialog"
           aria-modal="true"
           aria-label={t("menu.title")}
-          className="ms-backdrop-in fixed inset-0 z-[70] flex justify-end bg-[#0F243E]/25 backdrop-blur-[2px]"
+          className="ms-backdrop-in fixed inset-0 z-[70] flex justify-end bg-[#0B192C]/25 backdrop-blur-[2px]"
           onClick={() => setSidebarOpen(false)}
         >
           <aside
-            className="ms-drawer-in flex h-dvh w-[368px] max-w-[92vw] flex-col border-s border-[#D7E4F2] bg-white text-[#0F243E] shadow-[-16px_0_40px_-12px_rgba(15,36,62,0.16)]"
+            className="ms-drawer-in flex h-dvh w-[320px] max-w-[90vw] flex-col border-s border-slate-200 bg-white text-[#0B192C] shadow-[-16px_0_40px_-12px_rgba(11,25,44,0.18)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="shrink-0 space-y-3 border-b border-[#D7E4F2] px-4 py-4">
-              <div className="flex items-center justify-between gap-2">
-                <BrandMark />
-                <button
-                  type="button"
-                  onClick={() => setSidebarOpen(false)}
-                  aria-label={t("menu.close")}
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] text-[#4A627D] hover:border-[#0066CC] hover:bg-white hover:text-[#0F243E]"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5">
+              <BrandMark />
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(false)}
+                aria-label={t("menu.close")}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-[#FAFBFD] text-slate-500 hover:border-[#0066CC] hover:text-[#0B192C]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
 
-              <DrawerAccountStrip
-                sessionUser={sessionUser}
-                onNavigate={() => setSidebarOpen(false)}
-              />
-
-              {statusPill ? (
-                <p className="rounded-full border border-[#BFDBFE] bg-[#EBF4FF] px-3 py-1 text-center text-[11px] font-semibold text-[#0052A3]">
+            {statusPill ? (
+              <div className="px-4 pt-3">
+                <p className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-center text-[11px] font-semibold text-[#0052A3]">
                   {t(statusPill)}
                 </p>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
 
             <nav
               aria-label="Sidebar Workspace Navigation"
-              className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3.5 [scrollbar-width:thin]"
+              className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3 [scrollbar-width:thin]"
             >
               {showConsumerRecruitment ? (
                 <>
-                  <section className="space-y-1">
-                    <p className="px-3 pb-1 text-[11px] font-semibold text-[#6B829D]">
-                      {t("menu.sectionCare")}
-                    </p>
-                    <div className="space-y-1">
-                      {consumerCareItems.map((item) => (
-                        <DrawerNavRow
-                          key={item.href}
-                          item={item}
-                          isActive={item.href === activeRoute}
-                          onNavigate={() => setSidebarOpen(false)}
-                        />
-                      ))}
-                    </div>
-                  </section>
-
-                  <section className="space-y-1 border-t border-[#E8F1FA] pt-3">
-                    <p className="px-3 pb-1 text-[11px] font-semibold text-[#6B829D]">
-                      {t("menu.sectionAccount")}
-                    </p>
-                    <div className="space-y-1">
-                      {consumerAccountItems.map((item) => (
-                        <DrawerNavRow
-                          key={item.href}
-                          item={item}
-                          isActive={item.href === activeRoute}
-                          onNavigate={() => setSidebarOpen(false)}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                </>
-              ) : (
-                <section className="space-y-1">
-                  <p className="px-3 pb-1 text-[11px] font-semibold text-[#6B829D]">
-                    {sessionUser
-                      ? formatRoleLabel(sessionUser.role, locale)
-                      : t("menu.navigation")}
-                  </p>
                   <div className="space-y-1">
-                    {visibleNavItems.map((item) => (
+                    {consumerCareItems.map((item) => (
                       <DrawerNavRow
                         key={item.href}
                         item={item}
@@ -626,65 +476,49 @@ export function AppHeader({ activeRoute, statusPill }: AppHeaderProps) {
                       />
                     ))}
                   </div>
-                </section>
+                  <div className="space-y-1 border-t border-slate-100 pt-2.5">
+                    {consumerAccountItems.map((item) => (
+                      <DrawerNavRow
+                        key={item.href}
+                        item={item}
+                        isActive={item.href === activeRoute}
+                        onNavigate={() => setSidebarOpen(false)}
+                      />
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-1">
+                  {visibleNavItems.map((item) => (
+                    <DrawerNavRow
+                      key={item.href}
+                      item={item}
+                      isActive={item.href === activeRoute}
+                      onNavigate={() => setSidebarOpen(false)}
+                    />
+                  ))}
+                </div>
               )}
             </nav>
 
-            <div className="shrink-0 space-y-3 border-t border-[#D7E4F2] bg-[#F3F8FD] px-4 py-4">
-              <div className="space-y-1.5">
-                <p className="flex items-center gap-1.5 px-0.5 text-[11px] font-semibold text-[#4A627D]">
-                  <Globe className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
-                  <span>{t("menu.language")}</span>
-                </p>
-                <LocaleTogglePill />
-              </div>
+            <div className="shrink-0 space-y-2.5 border-t border-slate-100 bg-[#FAFBFD] px-4 py-3.5">
+              <LocaleTogglePill />
 
               {showConsumerRecruitment ? (
-                <div className="space-y-2">
-                  {sessionUser ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        revokeClientSession();
-                        setSessionUser(null);
-                        setSidebarOpen(false);
-                      }}
-                      className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-[#DC2626] hover:bg-rose-50 active:scale-[0.98]"
-                    >
-                      <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>
-                        {locale === "fr"
-                          ? "Se déconnecter"
-                          : locale === "ar"
-                            ? "تسجيل الخروج"
-                            : "Sign Out"}
-                      </span>
-                    </button>
-                  ) : null}
-                  <Link
-                    href="/pro"
-                    onClick={() => setSidebarOpen(false)}
-                    className="group flex items-center justify-between gap-2.5 rounded-xl border border-[#D7E4F2] bg-white px-3 py-2.5 transition-colors hover:border-[#0066CC]"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0066CC] text-white">
-                        <UserPlus className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-[#0F243E]">
-                          {t("menu.partnerTitle")}
-                        </p>
-                        <p className="truncate text-[11px] text-[#6B829D]">
-                          {t("menu.partnerSubtitle")}
-                        </p>
-                      </div>
-                    </div>
-                    <ChevronRight
-                      className="h-4 w-4 shrink-0 text-[#87A0BC] rtl:rotate-180"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </div>
+                <Link
+                  href="/pro"
+                  onClick={() => setSidebarOpen(false)}
+                  className="group flex items-center justify-between gap-2.5 rounded-xl bg-[#0B192C] px-3 py-2.5 text-white transition-colors hover:bg-[#172A45]"
+                >
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold">
+                    <UserPlus className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                    <span>{proLabel}</span>
+                  </span>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-slate-400 rtl:rotate-180"
+                    aria-hidden="true"
+                  />
+                </Link>
               ) : (
                 <button
                   type="button"
@@ -693,10 +527,10 @@ export function AppHeader({ activeRoute, statusPill }: AppHeaderProps) {
                     setSessionUser(null);
                     setSidebarOpen(false);
                   }}
-                  className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-[#DC2626] hover:bg-rose-50 active:scale-[0.98]"
+                  className="flex min-h-[38px] w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-[#DC2626] hover:bg-rose-50"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t("menu.signOutStaff")}</span>
+                  <span>{signOutLabel}</span>
                 </button>
               )}
             </div>

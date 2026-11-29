@@ -1415,6 +1415,7 @@ describe("phase 8 enterprise medical backend: EHR, insurance, billing, MinIO for
       authSecret: TEST_AUTH_SECRET,
       corsOrigins: [corsOrigin],
       s3Config: TEST_S3_CONFIG,
+      s3AutoConfigureCors: true,
       pool,
       redis,
       runDbMigrations: false,

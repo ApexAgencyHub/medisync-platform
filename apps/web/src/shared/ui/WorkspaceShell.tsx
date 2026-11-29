@@ -11,7 +11,7 @@ interface WorkspaceShellProps {
 }
 
 /**
- * Pure White & Clinical Sky Medical Workspace Shell.
+ * Minimalist Swiss-Medical Ceramic Workspace Shell.
  */
 export function WorkspaceShell({
   activeRoute,
@@ -21,16 +21,16 @@ export function WorkspaceShell({
   hideRail = false,
 }: WorkspaceShellProps) {
   return (
-    <div className="min-h-dvh bg-[#F3F8FD] text-[#0F243E]">
+    <div className="min-h-dvh bg-[#FAFBFD] text-[#0B192C]">
       <AppHeader
         activeRoute={activeRoute}
         {...(statusPill ? { statusPill } : {})}
       />
-      <div className="flex min-h-[calc(100dvh-3.5rem)] xl:min-h-[calc(100dvh-4rem)]">
+      <div className="flex min-h-[calc(100dvh-3.5rem)]">
         {!hideRail ? <ClinicalOsRail activeRoute={activeRoute} /> : null}
         <main className="min-w-0 flex-1">
           <div
-            className={`mx-auto ${maxWidthClass} px-3 py-2.5 sm:px-5 sm:py-3.5 xl:px-7 xl:py-4`}
+            className={`mx-auto ${maxWidthClass} px-3 py-3 sm:px-5 sm:py-4 xl:px-7 xl:py-5`}
           >
             {children}
           </div>

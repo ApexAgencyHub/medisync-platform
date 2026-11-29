@@ -16,7 +16,6 @@ import {
   Building2,
   Clock,
   Globe,
-  Hospital,
   Languages,
   Mail,
   MapPin,
@@ -41,7 +40,6 @@ import {
   resolveVehiclePicture,
 } from "@/shared/ui/EntityAvatar";
 import { EntityMediaPair } from "@/shared/ui/EntityMediaPair";
-import { UiBadge } from "@/shared/ui/primitives";
 import { MAPS_COPY, type MapsUiCopy } from "../maps-i18n";
 
 export type MapEnrichedFacility = ViewportFacilityItem & {
@@ -119,21 +117,6 @@ function getFacilityPortalAction(
     return { href: "/lab", label: copy.viewDiagnosticLab };
   }
   return { href: "/booking", label: copy.bookAppointment };
-}
-
-function getStatusBadgeTone(
-  status: string,
-): "emerald" | "amber" | "red" | "slate" {
-  if (status === "AVAILABLE" || status === "OPEN" || status === "VERIFIED") {
-    return "emerald";
-  }
-  if (status === "BUSY" || status === "ASSIGNED" || status === "PENDING_REVIEW") {
-    return "amber";
-  }
-  if (status === "EN_ROUTE" || status === "CLOSED" || status === "SUSPENDED") {
-    return "red";
-  }
-  return "slate";
 }
 
 function DetailRow({
@@ -223,53 +206,56 @@ export function MapEntityDetailsCard({
       className="pointer-events-auto absolute z-35 flex flex-col overflow-hidden rounded-xl bg-white/95 shadow-[0_18px_46px_rgba(15,23,42,0.14)] ring-1 ring-slate-900/[0.08] backdrop-blur-2xl max-sm:inset-x-2.5 max-sm:bottom-2.5 max-sm:max-h-[58dvh] sm:top-[var(--hud-top)] sm:bottom-auto sm:start-3.5 sm:w-[376px] sm:max-h-[calc(100%-var(--hud-top)-54px)]"
     >
       {/* Card Header */}
-      <div className="flex shrink-0 items-start justify-between gap-2.5 border-b border-slate-200/70 bg-slate-50/90 px-4 py-3.5">
+      <div className="flex shrink-0 items-start justify-between gap-2.5 border-b border-slate-200/70 bg-[#FAFBFD] px-4 py-3.5">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold">
             {entity.kind === "DRIVER" ? (
               <>
-                <UiBadge tone="emerald">
-                  <Ambulance className="me-1 h-3 w-3" aria-hidden="true" />
+                <span
+                  title={formatDriverStatus(entity.status, locale)}
+                  className={`h-2 w-2 shrink-0 rounded-full ${
+                    entity.status === "AVAILABLE" ? "bg-emerald-500" : "bg-amber-500"
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="truncate text-[#0066CC]">
                   {entity.vehicleType === "MEDICAL_SHUTTLE"
                     ? copy.medicalShuttle
                     : copy.ambulanceUnit}
-                </UiBadge>
-                <UiBadge tone={getStatusBadgeTone(entity.status)}>
+                </span>
+                <span className="text-slate-400">·</span>
+                <span className="truncate text-slate-500">
                   {formatDriverStatus(entity.status, locale)}
-                </UiBadge>
+                </span>
               </>
             ) : entity.kind === "FACILITY" ? (
               <>
-                <UiBadge tone="emerald">
-                  <Hospital className="me-1 h-3 w-3" aria-hidden="true" />
+                <span
+                  title={formatOpenStatus(entity.facility.openStatus, locale)}
+                  className={`h-2 w-2 shrink-0 rounded-full ${
+                    entity.facility.openStatus === "OPEN" ? "bg-emerald-500" : "bg-amber-500"
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="truncate text-[#0066CC]">
                   {formatFacilityKind(entity.facility.kind, locale)}
-                </UiBadge>
-                <UiBadge tone={getStatusBadgeTone(entity.facility.openStatus)}>
-                  {formatOpenStatus(entity.facility.openStatus, locale)}
-                </UiBadge>
+                </span>
                 {entity.facility.verificationStatus === "VERIFIED" ? (
-                  <UiBadge tone="emerald">
-                    <BadgeCheck className="me-0.5 h-3 w-3" aria-hidden="true" />
-                    {copy.verifiedBadge}
-                  </UiBadge>
+                  <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label={copy.verifiedBadge} />
                 ) : null}
               </>
             ) : (
               <>
-                <UiBadge tone="emerald">
-                  <Stethoscope className="me-1 h-3 w-3" aria-hidden="true" />
+                <span className="truncate text-[#0066CC]">
                   {formatSpecialtyLabel(entity.doctor.specialty, locale)}
-                </UiBadge>
+                </span>
                 {entity.doctor.credentialVerified ? (
-                  <UiBadge tone="emerald">
-                    <BadgeCheck className="me-0.5 h-3 w-3" aria-hidden="true" />
-                    {copy.verifiedBadge}
-                  </UiBadge>
+                  <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label={copy.verifiedBadge} />
                 ) : null}
               </>
             )}
           </div>
-          <h2 className="mt-1.5 truncate text-sm font-bold text-slate-950 sm:text-base">
+          <h2 className="mt-1 truncate text-sm font-bold text-[#0B192C] sm:text-base">
             <bdi dir="auto">{title}</bdi>
           </h2>
         </div>
@@ -406,18 +392,18 @@ export function MapEntityDetailsCard({
                 <p className="text-xs font-semibold text-slate-800">
                   {entity.facility.address}
                 </p>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-500">
                   {entity.facility.is24_7 ? (
-                    <UiBadge tone="emerald">{copy.badge247}</UiBadge>
+                    <span className="text-emerald-700">{copy.badge247}</span>
                   ) : null}
                   {entity.facility.acceptsEmergency ? (
-                    <UiBadge tone="red">{copy.badgeEmergencyCare}</UiBadge>
+                    <span className="text-rose-700">{copy.badgeEmergencyCare}</span>
                   ) : null}
                   {entity.facility.telehealthEnabled ? (
-                    <UiBadge tone="emerald">{copy.badgeTelehealth}</UiBadge>
+                    <span className="text-[#0066CC]">{copy.badgeTelehealth}</span>
                   ) : null}
                   {entity.facility.homeVisitEnabled ? (
-                    <UiBadge tone="slate">{copy.badgeHomeVisits}</UiBadge>
+                    <span>{copy.badgeHomeVisits}</span>
                   ) : null}
                 </div>
               </div>

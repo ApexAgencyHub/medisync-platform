@@ -8,8 +8,7 @@ import type {
   ReactNode,
 } from "react";
 import type { AuthResponse } from "@medisync/contracts";
-import { LogOut, UserCheck } from "lucide-react";
-import { formatRoleLabel } from "../i18n/human-labels";
+import { LogOut, RefreshCw, UserCheck } from "lucide-react";
 import { useLocale } from "../i18n/locale-store";
 import { EntityAvatar } from "./EntityAvatar";
 
@@ -37,28 +36,28 @@ export type UiButtonSize = "sm" | "md" | "lg";
 
 const BUTTON_VARIANTS: Record<UiButtonVariant, string> = {
   primary:
-    "bg-[#0066CC] text-white border border-[#0058B0] shadow-[0_6px_16px_-6px_rgba(0,102,204,0.4)] hover:bg-[#0052A3]",
+    "bg-[#0066CC] text-white border border-[#0058B0] shadow-[0_6px_16px_-6px_rgba(0,102,204,0.35)] hover:bg-[#0052A3]",
   obsidian:
-    "bg-[#0F243E] text-white border border-[#0F243E] hover:bg-[#1B375B]",
+    "bg-[#0B192C] text-white border border-[#0B192C] hover:bg-[#172A45]",
   phosphor:
-    "bg-[#0066CC] text-white border border-[#0058B0] shadow-[0_6px_16px_-6px_rgba(0,102,204,0.4)] hover:bg-[#0052A3]",
+    "bg-[#0066CC] text-white border border-[#0058B0] shadow-[0_6px_16px_-6px_rgba(0,102,204,0.35)] hover:bg-[#0052A3]",
   secondary:
-    "border border-[#D7E4F2] bg-[#E8F1FA] text-[#0F243E] hover:bg-[#DCE9F7]",
+    "border border-slate-200 bg-slate-100 text-[#0B192C] hover:bg-slate-200/80",
   outline:
-    "border border-[#CBDDF0] bg-white text-[#0F243E] hover:border-[#0066CC] hover:bg-[#F3F8FD]",
+    "border border-slate-200 bg-white text-[#0B192C] hover:border-[#0066CC] hover:bg-slate-50",
   chassis:
-    "border border-[#CBDDF0] bg-white text-[#0F243E] hover:border-[#0066CC] hover:bg-[#F3F8FD]",
+    "border border-slate-200 bg-white text-[#0B192C] hover:border-[#0066CC] hover:bg-slate-50",
   danger:
     "bg-[#DC2626] text-white border border-[#B91C1C] hover:bg-[#B91C1C]",
   ghost:
-    "text-[#4A627D] border border-transparent hover:bg-[#E8F1FA] hover:text-[#0F243E]",
-  soft: "border border-[#D7E4F2] bg-[#F3F8FD] text-[#0F243E] hover:bg-[#E8F1FA]",
+    "text-slate-600 border border-transparent hover:bg-slate-100 hover:text-[#0B192C]",
+  soft: "border border-slate-200/80 bg-[#FAFBFD] text-[#0B192C] hover:bg-slate-100",
 };
 
 const BUTTON_SIZES: Record<UiButtonSize, string> = {
-  sm: "min-h-[36px] px-3.5 py-1.5 text-xs",
-  md: "min-h-[40px] px-4 py-2 text-[13px]",
-  lg: "min-h-[44px] px-5 py-2.5 text-sm",
+  sm: "min-h-[34px] px-3 py-1.5 text-xs",
+  md: "min-h-[38px] px-4 py-2 text-[13px]",
+  lg: "min-h-[42px] px-5 py-2 text-sm",
 };
 
 function buttonClassNames({
@@ -125,7 +124,7 @@ export function UiInput({
 }: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
-      className={`h-10 w-full rounded-xl border border-[#CBDDF0] bg-white px-3.5 text-sm text-[#0F243E] placeholder:text-[#7D96B2] focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/18 disabled:bg-[#E8F1FA] disabled:text-[#6B829D] ${className}`}
+      className={`h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-[#0B192C] placeholder:text-slate-400 focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/15 disabled:bg-slate-100 disabled:text-slate-500 ${className}`}
       {...rest}
     />
   );
@@ -156,26 +155,26 @@ export function UiSwitch({
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="inline-flex min-h-[40px] items-center gap-2.5 rounded-xl border border-[#CBDDF0] bg-white px-3 py-1.5 text-left transition-colors hover:border-[#0066CC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0066CC]/30 disabled:opacity-50"
+      className="inline-flex min-h-[38px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-start transition-colors hover:border-[#0066CC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0066CC]/30 disabled:opacity-50"
     >
       <span
         aria-hidden="true"
-        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-          checked ? "bg-[#0066CC]" : "bg-[#B7CDE4]"
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+          checked ? "bg-[#0066CC]" : "bg-slate-300"
         }`}
       >
         <span
-          className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform ${
-            checked ? "translate-x-4.5" : "translate-x-0.5"
+          className={`inline-block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+            checked ? "translate-x-5 rtl:-translate-x-5" : "translate-x-0"
           }`}
         />
       </span>
       <span className="min-w-0">
-        <span className="block text-xs font-semibold text-[#0F243E]">
+        <span className="block whitespace-nowrap text-xs font-semibold text-[#0B192C]">
           {label}
         </span>
         {caption ? (
-          <span className="block text-[11px] text-[#6B829D]">{caption}</span>
+          <span className="block text-[11px] text-slate-500">{caption}</span>
         ) : null}
       </span>
     </button>
@@ -185,11 +184,11 @@ export function UiSwitch({
 export type UiBadgeTone = "teal" | "emerald" | "amber" | "red" | "slate";
 
 const BADGE_TONES: Record<UiBadgeTone, string> = {
-  teal: "border border-[#BFDBFE] bg-[#EBF4FF] text-[#0052A3]",
-  emerald: "border border-[#B2E5DC] bg-[#E6F7F4] text-[#0B6B5C]",
-  amber: "border border-amber-200 bg-amber-50 text-amber-900",
-  red: "border border-rose-200 bg-rose-50 text-[#B91C1C]",
-  slate: "border border-[#D7E4F2] bg-[#F3F8FD] text-[#2F4661]",
+  teal: "border border-sky-200/80 bg-sky-50 text-[#0052A3]",
+  emerald: "border border-emerald-200/80 bg-emerald-50 text-emerald-800",
+  amber: "border border-amber-200/80 bg-amber-50 text-amber-800",
+  red: "border border-rose-200/80 bg-rose-50 text-rose-700",
+  slate: "border border-slate-200/80 bg-slate-50 text-slate-600",
 };
 
 export function UiBadge({
@@ -203,7 +202,7 @@ export function UiBadge({
 }) {
   return (
     <span
-      className={`inline-flex max-w-full items-center truncate rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${BADGE_TONES[tone]} ${className}`}
+      className={`inline-flex max-w-full items-center gap-1 truncate rounded-full px-2 py-0.5 text-[11px] font-medium ${BADGE_TONES[tone]} ${className}`}
     >
       {children}
     </span>
@@ -223,12 +222,12 @@ export function SectionCard({
 }) {
   return (
     <section
-      className={`rounded-2xl border border-[#D7E4F2] bg-white p-5 shadow-[0_4px_20px_-10px_rgba(15,36,62,0.08)] ${className}`}
+      className={`rounded-2xl border border-slate-200/85 bg-white p-4 shadow-[0_2px_16px_-8px_rgba(11,25,44,0.06)] sm:p-5 ${className}`}
     >
       {title || actions ? (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#E8F1FA] pb-3">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           {title ? (
-            <h2 className="font-editorial text-[15px] font-bold tracking-[-0.015em] text-[#0F243E]">
+            <h2 className="font-editorial text-[15px] font-bold tracking-[-0.015em] text-[#0B192C]">
               {title}
             </h2>
           ) : (
@@ -249,9 +248,6 @@ export interface StatStripItem {
   tone?: "neutral" | "emerald" | "amber" | "crimson" | undefined;
 }
 
-/**
- * Pure White Medical KPI Summary Strip.
- */
 export function StatStrip({
   items,
   ariaLabel,
@@ -271,7 +267,7 @@ export function StatStrip({
   return (
     <section
       aria-label={ariaLabel}
-      className={`grid gap-2 sm:gap-2.5 ${colClass}`}
+      className={`grid gap-2.5 sm:gap-3 ${colClass}`}
     >
       {items.map((item) => {
         const valueColor =
@@ -281,7 +277,7 @@ export function StatStrip({
               ? "text-amber-700"
               : item.tone === "crimson"
                 ? "text-[#DC2626]"
-                : "text-[#0066CC]";
+                : "text-[#0B192C]";
         const dotColor =
           item.tone === "emerald"
             ? "bg-[#0F9D88]"
@@ -294,25 +290,25 @@ export function StatStrip({
         return (
           <article
             key={item.label}
-            className="flex flex-col justify-between rounded-xl border border-[#D7E4F2] bg-white px-3 py-2.5 shadow-[0_4px_16px_-10px_rgba(15,36,62,0.08)] sm:rounded-2xl sm:px-3.5 sm:py-3 xl:px-4 xl:py-3.5"
+            className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white px-4 py-3 shadow-[0_2px_12px_-6px_rgba(11,25,44,0.06)]"
           >
-            <div className="flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotColor}`}
-              />
-              <p className="truncate text-[11px] font-semibold leading-tight text-[#556E89] xl:text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <p className="truncate text-[11px] font-medium text-slate-500">
                 {item.label}
               </p>
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 shrink-0 rounded-full ${dotColor}`}
+              />
             </div>
             <p
               dir="ltr"
-              className={`mt-1.5 font-editorial font-mono-tabular text-lg font-bold leading-none tracking-tight sm:text-xl xl:text-2xl ${valueColor}`}
+              className={`mt-2 font-editorial font-mono-tabular text-xl font-bold leading-none tracking-tight sm:text-2xl ${valueColor}`}
             >
               {item.value}
             </p>
             {item.detail ? (
-              <p className="mt-1 truncate text-[10.5px] leading-tight text-[#6B829D] xl:text-[11px]">
+              <p className="mt-1 truncate text-[11px] text-slate-400">
                 {item.detail}
               </p>
             ) : null}
@@ -336,23 +332,21 @@ export function KpiMetricTile({
         ? "text-amber-700"
         : tone === "crimson"
           ? "text-[#DC2626]"
-          : "text-[#0066CC]";
+          : "text-[#0B192C]";
 
   return (
-    <article className="rounded-xl border border-[#D7E4F2] bg-white px-3 py-2.5 shadow-[0_4px_16px_-10px_rgba(15,36,62,0.08)] sm:rounded-2xl sm:px-3.5 sm:py-3">
-      <p className="truncate text-[11px] font-semibold leading-tight text-[#556E89] xl:text-xs">
+    <article className="rounded-2xl border border-slate-200/85 bg-white px-4 py-3 shadow-[0_2px_12px_-6px_rgba(11,25,44,0.06)]">
+      <p className="truncate text-[11px] font-medium text-slate-500">
         {label}
       </p>
       <p
         dir="ltr"
-        className={`mt-1.5 font-editorial font-mono-tabular text-lg font-bold leading-none tracking-tight sm:text-xl xl:text-2xl ${valueColor}`}
+        className={`mt-2 font-editorial font-mono-tabular text-xl font-bold leading-none tracking-tight sm:text-2xl ${valueColor}`}
       >
         {value}
       </p>
       {detail ? (
-        <p className="mt-1 truncate text-[10.5px] leading-tight text-[#6B829D] xl:text-[11px]">
-          {detail}
-        </p>
+        <p className="mt-1 truncate text-[11px] text-slate-400">{detail}</p>
       ) : null}
     </article>
   );
@@ -382,7 +376,7 @@ export function UiTabBar<T extends string>({
       <div
         role="tablist"
         aria-label={ariaLabel}
-        className="atlas-no-scrollbar flex max-w-full snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-2xl border border-[#D7E4F2] bg-white p-1 pe-7 shadow-2xs lg:flex-wrap lg:overflow-visible lg:pe-1"
+        className="atlas-no-scrollbar flex max-w-full snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white p-1 pe-6 shadow-2xs lg:flex-wrap lg:overflow-visible lg:pe-1"
       >
         {tabs.map((tab) => {
           const selected = tab.id === activeTab;
@@ -395,8 +389,8 @@ export function UiTabBar<T extends string>({
               onClick={() => onSelect(tab.id)}
               className={
                 selected
-                  ? "inline-flex min-h-[32px] shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0066CC] px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-xs transition-transform duration-100 hover:bg-[#0052A3] active:scale-[0.97] xl:min-h-[36px] xl:px-3.5 xl:text-xs"
-                  : "inline-flex min-h-[32px] shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-xl bg-transparent px-2.5 py-1 text-[11.5px] font-semibold text-[#4A627D] transition-transform duration-100 hover:bg-[#F3F8FD] hover:text-[#0F243E] active:scale-[0.97] xl:min-h-[36px] xl:px-3.5 xl:text-xs"
+                  ? "inline-flex min-h-[34px] shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0066CC] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-transform duration-100 hover:bg-[#0052A3] active:scale-[0.97]"
+                  : "inline-flex min-h-[34px] shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-xl bg-transparent px-3 py-1.5 text-xs font-medium text-slate-600 transition-transform duration-100 hover:bg-slate-100 hover:text-[#0B192C] active:scale-[0.97]"
               }
             >
               {tab.icon}
@@ -405,11 +399,6 @@ export function UiTabBar<T extends string>({
           );
         })}
       </div>
-      {/* Subtle scroll-cue fade on narrow screens so hidden tabs are discoverable */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-1 end-1 w-8 rounded-e-xl bg-gradient-to-l from-white via-white/80 to-transparent lg:hidden rtl:bg-gradient-to-r"
-      />
     </div>
   );
 }
@@ -436,25 +425,25 @@ export function SessionAccountBar({
   const labels =
     locale === "ar"
       ? {
-          defaultPrompt: "سجّل الدخول للمتابعة.",
-          signInPortal: "تسجيل الدخول",
+          defaultPrompt: "سجّل الدخول للمتابعة",
+          signInPortal: "دخول",
           pendingVerify: "قيد المراجعة",
-          switchAccount: "تبديل",
+          switchAccount: "تبديل الحساب",
           signOut: "خروج",
         }
       : locale === "fr"
         ? {
-            defaultPrompt: "Connectez-vous pour continuer.",
+            defaultPrompt: "Connectez-vous pour continuer",
             signInPortal: "Connexion",
-            pendingVerify: "Validation en attente",
-            switchAccount: "Changer",
-            signOut: "Sortir",
+            pendingVerify: "En attente",
+            switchAccount: "Changer de compte",
+            signOut: "Déconnexion",
           }
         : {
-            defaultPrompt: "Sign in to continue.",
+            defaultPrompt: "Sign in to continue",
             signInPortal: "Sign In",
-            pendingVerify: "Pending Verification",
-            switchAccount: "Switch",
+            pendingVerify: "Pending",
+            switchAccount: "Switch Account",
             signOut: "Sign Out",
           };
   const resolvedPrompt = prompt ?? labels.defaultPrompt;
@@ -463,15 +452,15 @@ export function SessionAccountBar({
     return (
       <div
         dir={isRtl ? "rtl" : "ltr"}
-        className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#D7E4F2] bg-white px-4 py-3"
+        className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200/85 bg-white px-4 py-2.5"
       >
-        <div className="flex min-w-0 items-center gap-2 text-xs text-[#4A627D]">
+        <div className="flex min-w-0 items-center gap-2 text-xs text-slate-600">
           <UserCheck className="h-4 w-4 shrink-0 text-[#0066CC]" aria-hidden="true" />
           <span className="truncate">{resolvedPrompt}</span>
         </div>
         <Link
           href={resolvedPortalHref}
-          className="inline-flex min-h-[34px] shrink-0 items-center rounded-xl bg-[#0066CC] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0052A3]"
+          className="inline-flex h-8 shrink-0 items-center rounded-xl bg-[#0066CC] px-3.5 text-xs font-semibold text-white hover:bg-[#0052A3]"
         >
           {labels.signInPortal}
         </Link>
@@ -489,10 +478,10 @@ export function SessionAccountBar({
   return (
     <div
       dir={isRtl ? "rtl" : "ltr"}
-      className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 ${
         isPendingStaff
-          ? "border-amber-200 bg-amber-50/80"
-          : "border-[#D7E4F2] bg-white"
+          ? "border-amber-200 bg-amber-50/70"
+          : "border-slate-200/85 bg-white"
       }`}
     >
       <div className="flex min-w-0 items-center gap-2.5">
@@ -500,44 +489,39 @@ export function SessionAccountBar({
           name={session.user.fullName}
           role={session.user.role}
           avatarUrl={session.user.avatarUrl}
-          subtitle={`${formatRoleLabel(session.user.role, locale)} · ${session.user.countryCode}`}
           size="xs"
         />
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <p className="truncate text-xs font-bold text-[#0F243E]">
-              <bdi dir="auto">{session.user.fullName}</bdi>
-            </p>
-            {isPendingStaff ? (
-              <Link
-                href={resolvedPortalHref}
-                className="rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[10.5px] font-semibold text-amber-950"
-              >
-                {labels.pendingVerify}
-              </Link>
-            ) : null}
-          </div>
-          <p className="truncate text-[11.5px] font-medium text-[#6B829D]">
-            {formatRoleLabel(session.user.role, locale)} · {session.user.countryCode}
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="truncate text-xs font-bold text-[#0B192C]">
+            <bdi dir="auto">{session.user.fullName}</bdi>
           </p>
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 shrink-0 rounded-full ${
+              isPendingStaff ? "bg-amber-500" : "bg-[#0F9D88]"
+            }`}
+          />
         </div>
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
         <Link
           href={resolvedPortalHref}
-          className="inline-flex min-h-[32px] items-center rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-3 py-1 text-xs font-semibold text-[#0F243E] hover:bg-white"
+          aria-label={labels.switchAccount}
+          title={labels.switchAccount}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-[#FAFBFD] text-slate-600 hover:border-[#0066CC] hover:text-[#0066CC]"
         >
-          {labels.switchAccount}
+          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
         {onSignOut ? (
           <button
             type="button"
             onClick={onSignOut}
-            className="inline-flex min-h-[32px] items-center gap-1 rounded-xl border border-[#D7E4F2] bg-white px-3 py-1 text-xs font-semibold text-[#4A627D] hover:border-rose-300 hover:bg-rose-50 hover:text-[#DC2626]"
+            aria-label={labels.signOut}
+            title={labels.signOut}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-rose-300 hover:bg-rose-50 hover:text-[#DC2626]"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{labels.signOut}</span>
           </button>
         ) : null}
       </div>

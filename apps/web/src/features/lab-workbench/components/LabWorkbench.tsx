@@ -78,7 +78,6 @@ import {
   WorkspaceHeader,
   useToastSetter,
 } from "@/shared/ui/primitives";
-import { MoroccanComplianceBadge } from "@/shared/ui/TactileControls";
 import {
   isPendingStaffVerification,
   VerificationGateNotice,
@@ -719,12 +718,9 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
             {/* Industrial Bench Control Bar: Row 1 (Title + Badge + Board/List), Row 2 (Search + Status Pills) */}
             <section className="space-y-3 rounded-2xl border border-[#D7E4F2] bg-white p-4 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]">
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-editorial text-sm font-bold text-[#0F243E]">
-                    {c.queueHeading(filteredOrders.length)}
-                  </h2>
-                  <MoroccanComplianceBadge domain="lab" locale={locale} />
-                </div>
+                <h2 className="font-editorial text-sm font-bold text-[#0F243E]">
+                  {c.queueHeading(filteredOrders.length)}
+                </h2>
 
                 <div className="inline-flex w-fit shrink-0 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-1">
                   <button

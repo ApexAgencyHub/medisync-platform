@@ -12,3 +12,4 @@ test-results/
 !.env.production.example
 *.tsbuildinfo
 .expo/
+apps/web/AGENTS.md

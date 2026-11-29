@@ -44,10 +44,7 @@ import {
   UiButton,
   UiSwitch,
 } from "@/shared/ui/primitives";
-import {
-  ClinicalStepper,
-  MoroccanComplianceBadge,
-} from "@/shared/ui/TactileControls";
+import { ClinicalStepper } from "@/shared/ui/TactileControls";
 import { CLINICAL_COPY } from "../clinical-i18n";
 
 interface ClinicalConsultationDeskProps {
@@ -537,10 +534,6 @@ export function ClinicalConsultationDesk({
                 {isNurse ? ui.nurseHeading : c.doctorTab.heading}
               </h2>
             </div>
-            <MoroccanComplianceBadge
-              domain={isNurse ? "nurse" : "doctor"}
-              locale={locale}
-            />
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -884,9 +877,9 @@ export function ClinicalConsultationDesk({
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E8F1FA] bg-white px-3 py-2 text-xs"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold text-[#0F243E]">
+                      <p className="font-bold text-[#0F243E]">
                       {idx + 1}. {item.name}{" "}
-                      <span className="font-mono-tabular text-[#0066CC]">
+                      <span dir="ltr" className="inline-block font-mono-tabular text-[#0066CC]">
                         {item.dosage}
                       </span>
                     </p>
@@ -937,6 +930,7 @@ export function ClinicalConsultationDesk({
                 <input
                   id="clin-rx-dosage"
                   type="text"
+                  dir="ltr"
                   required={rxQueue.length === 0}
                   value={rxDosage}
                   onChange={(e) => setRxDosage(e.target.value)}

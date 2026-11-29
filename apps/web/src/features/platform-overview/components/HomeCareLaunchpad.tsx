@@ -21,7 +21,7 @@ import {
   Ambulance,
   ArrowRight,
   ArrowUpRight,
-  CalendarClock,
+  Building2,
   Compass,
   FlaskConical,
   Hospital,
@@ -72,11 +72,6 @@ import {
   resolveVehiclePicture,
 } from "@/shared/ui/EntityAvatar";
 import { MoroccanPlacePicker } from "@/shared/ui/MoroccanPlacePicker";
-import {
-  UiBadge,
-  UiButton,
-  UiLinkButton,
-} from "@/shared/ui/primitives";
 
 interface HomeCareLaunchpadProps {
   packs: readonly CountryPack[];
@@ -247,65 +242,105 @@ const FALLBACK_CASABLANCA_DRIVERS: readonly DirectoryDriverSummary[] = [
 
 const HERO_COPY = {
   en: {
-    searchPlaceholder: "City, district, hospital, doctor, or pharmacy...",
+    searchPlaceholder: "City, doctor, clinic, pharmacy...",
     layers: [
-      { id: "ALL" as const, label: "All" },
+      { id: "ALL" as const, label: "All Care" },
       { id: "HOSPITAL" as const, label: "Hospitals" },
       { id: "CLINIC" as const, label: "Clinics" },
       { id: "PHARMACY" as const, label: "Pharmacy" },
       { id: "DIAGNOSTIC_LAB" as const, label: "Labs" },
       { id: "DOCTOR" as const, label: "Doctors" },
-      { id: "DRIVER" as const, label: "EMS 141" },
+      { id: "DRIVER" as const, label: "Ambulance" },
     ],
-    searchCta: "Search",
-    pharmacyCta: "24/7 Pharmacy",
-    fastBookCta: "Emergency Dispatch · 141",
-    liveFeedLabel: "Live",
-    readyFeedLabel: "Active",
-    hubsWord: "centers",
-    unitsWord: "units",
-    cityAria: "Jump live map to Moroccan city or district",
-    layerBarAria: "Filter care layers on live map",
-    openFullMap: "Open Full Map",
-    bookVisit: "Book Appointment",
-    openPharmacy: "Open Pharmacy",
-    viewLab: "View Diagnostic Lab",
-    fastBookHere: "1-Tap Dispatch Here",
-    closePreviewAria: "Close map pin preview",
-    tapPinHint: "Select any medical center on the map for details & booking",
-    placeBadge: "Morocco Place",
+    cityAria: "Select Moroccan city or neighborhood",
+    layerBarAria: "Care map layer filters",
+    openFullMap: "Map",
+    bookVisit: "Book",
+    openPharmacy: "Pharmacy",
+    viewLab: "Lab",
+    fastBookHere: "Dispatch",
+    closePreviewAria: "Close preview",
+    placeBadge: "Place",
+    tiles: [
+      {
+        href: "/map",
+        title: "Care Map",
+        image: "/media/scenes/saas-hero-campus.jpg",
+        iconArt: "/media/icons/icon-ambulance.webp",
+      },
+      {
+        href: "/booking",
+        title: "Booking",
+        image: "/media/scenes/telehealth-video.webp",
+        iconArt: "/media/icons/icon-consultation.webp",
+      },
+      {
+        href: "/pharmacy",
+        title: "Pharmacy",
+        image: "/media/facilities/pharmacy-interior.webp",
+        iconArt: "/media/icons/icon-pharmacy.webp",
+      },
+      {
+        href: "/patient",
+        title: "My Care",
+        image: "/media/scenes/ehr-digital-records.webp",
+        iconArt: "/media/icons/icon-ehr.webp",
+      },
+    ],
+    proTitle: "MediSync Pro",
+    proCta: "Workspace",
   },
   fr: {
-    searchPlaceholder: "Ville, quartier, hôpital, médecin ou pharmacie...",
+    searchPlaceholder: "Ville, médecin, clinique, pharmacie...",
     layers: [
       { id: "ALL" as const, label: "Tout" },
       { id: "HOSPITAL" as const, label: "Hôpitaux" },
       { id: "CLINIC" as const, label: "Cliniques" },
-      { id: "PHARMACY" as const, label: "Pharmacie" },
-      { id: "DIAGNOSTIC_LAB" as const, label: "Labos" },
+      { id: "PHARMACY" as const, label: "Pharmacies" },
+      { id: "DIAGNOSTIC_LAB" as const, label: "Laboratoires" },
       { id: "DOCTOR" as const, label: "Médecins" },
-      { id: "DRIVER" as const, label: "SAMU 141" },
+      { id: "DRIVER" as const, label: "Ambulance" },
     ],
-    searchCta: "Rechercher",
-    pharmacyCta: "Pharmacie 24/7",
-    fastBookCta: "Urgence 1-Clic · 141",
-    liveFeedLabel: "En direct",
-    readyFeedLabel: "Actif",
-    hubsWord: "centres",
-    unitsWord: "unités",
-    cityAria: "Centrer la carte sur une ville ou un quartier",
-    layerBarAria: "Filtrer les services médicaux sur la carte",
-    openFullMap: "Ouvrir la Carte",
-    bookVisit: "Prendre RDV",
-    openPharmacy: "Ouvrir Pharmacie",
-    viewLab: "Voir Laboratoire",
-    fastBookHere: "Trajet 1-Clic ici",
+    cityAria: "Choisir une ville ou un quartier",
+    layerBarAria: "Filtres de la carte",
+    openFullMap: "Carte",
+    bookVisit: "Réserver",
+    openPharmacy: "Pharmacie",
+    viewLab: "Labo",
+    fastBookHere: "Urgence",
     closePreviewAria: "Fermer l'aperçu",
-    tapPinHint: "Cliquez sur un établissement sur la carte pour réserver",
-    placeBadge: "Lieu Maroc",
+    placeBadge: "Lieu",
+    tiles: [
+      {
+        href: "/map",
+        title: "Carte Soins",
+        image: "/media/scenes/saas-hero-campus.jpg",
+        iconArt: "/media/icons/icon-ambulance.webp",
+      },
+      {
+        href: "/booking",
+        title: "Rendez-vous",
+        image: "/media/scenes/telehealth-video.webp",
+        iconArt: "/media/icons/icon-consultation.webp",
+      },
+      {
+        href: "/pharmacy",
+        title: "Pharmacie",
+        image: "/media/facilities/pharmacy-interior.webp",
+        iconArt: "/media/icons/icon-pharmacy.webp",
+      },
+      {
+        href: "/patient",
+        title: "Mon Suivi",
+        image: "/media/scenes/ehr-digital-records.webp",
+        iconArt: "/media/icons/icon-ehr.webp",
+      },
+    ],
+    proTitle: "MediSync Pro",
+    proCta: "Espace Pro",
   },
   ar: {
-    searchPlaceholder: "مدينة، حي، مستشفى، طبيب أو صيدلية...",
+    searchPlaceholder: "مدينة، طبيب، عيادة، صيدلية...",
     layers: [
       { id: "ALL" as const, label: "الكل" },
       { id: "HOSPITAL" as const, label: "مستشفيات" },
@@ -313,37 +348,65 @@ const HERO_COPY = {
       { id: "PHARMACY" as const, label: "صيدليات" },
       { id: "DIAGNOSTIC_LAB" as const, label: "مختبرات" },
       { id: "DOCTOR" as const, label: "أطباء" },
-      { id: "DRIVER" as const, label: "إسعاف 141" },
+      { id: "DRIVER" as const, label: "إسعاف" },
     ],
-    searchCta: "بحث",
-    pharmacyCta: "صيدلية 24/7",
-    fastBookCta: "طلب إسعاف فوري · 141",
-    liveFeedLabel: "مباشر",
-    readyFeedLabel: "نشط",
-    hubsWord: "مراكز",
-    unitsWord: "وحدات",
-    cityAria: "الانتقال إلى مدينة أو حي على الخريطة",
-    layerBarAria: "تصفية الخدمات الطبية على الخريطة",
-    openFullMap: "فتح الخريطة الكاملة",
-    bookVisit: "حجز موعد",
-    openPharmacy: "فتح الصيدلية",
-    viewLab: "عرض المختبر",
-    fastBookHere: "طلب نقل إلى هنا",
+    cityAria: "اختيار المدينة أو الحي",
+    layerBarAria: "تصفية الخريطة",
+    openFullMap: "الخريطة",
+    bookVisit: "حجز",
+    openPharmacy: "الصيدلية",
+    viewLab: "المختبر",
+    fastBookHere: "إسعاف",
     closePreviewAria: "إغلاق المعاينة",
-    tapPinHint: "انقر على أي مركز طبي على الخريطة لعرض التفاصيل والحجز",
-    placeBadge: "موقع بالمغرب",
+    placeBadge: "موقع",
+    tiles: [
+      {
+        href: "/map",
+        title: "خريطة الرعاية",
+        image: "/media/scenes/saas-hero-campus.jpg",
+        iconArt: "/media/icons/icon-ambulance.webp",
+      },
+      {
+        href: "/booking",
+        title: "المواعيد",
+        image: "/media/scenes/telehealth-video.webp",
+        iconArt: "/media/icons/icon-consultation.webp",
+      },
+      {
+        href: "/pharmacy",
+        title: "الصيدلية",
+        image: "/media/facilities/pharmacy-interior.webp",
+        iconArt: "/media/icons/icon-pharmacy.webp",
+      },
+      {
+        href: "/patient",
+        title: "صحتي",
+        image: "/media/scenes/ehr-digital-records.webp",
+        iconArt: "/media/icons/icon-ehr.webp",
+      },
+    ],
+    proTitle: "MediSync Pro",
+    proCta: "بوابة المهنيين",
   },
 } as const;
 
 const LAYER_ICONS: Record<HomeMapLayer, typeof Compass> = {
   ALL: Compass,
   HOSPITAL: Hospital,
-  CLINIC: Stethoscope,
+  CLINIC: Building2,
   PHARMACY: Pill,
   DIAGNOSTIC_LAB: FlaskConical,
   DOCTOR: Stethoscope,
   DRIVER: Ambulance,
 };
+
+const PRO_AVATARS = [
+  "/media/avatars/doctor-female.webp",
+  "/media/avatars/nurse-infirmier.webp",
+  "/media/avatars/pharmacist.webp",
+  "/media/avatars/lab-tech.webp",
+  "/media/avatars/driver-ems.webp",
+] as const;
 
 const MOBILE_CASABLANCA_VIEWPORT: ViewportBox = {
   districtLabel: "Casablanca Central Metro",
@@ -358,7 +421,7 @@ export function HomeCareLaunchpad({
   apiBaseUrl,
 }: HomeCareLaunchpadProps) {
   const router = useRouter();
-  const { locale, t, isRtl } = useLocale();
+  const { locale, isRtl } = useLocale();
   const copy = HERO_COPY[locale] ?? HERO_COPY.en;
   const activePack = resolveActivePack(packs);
   const countryCode = activePack?.code ?? ACTIVE_COUNTRY_CODE;
@@ -417,9 +480,7 @@ export function HomeCareLaunchpad({
   useEffect(() => {
     let cancelled = false;
     void checkBackendOnline().then((online) => {
-      if (!cancelled) {
-        setApiOnline(online);
-      }
+      if (!cancelled) setApiOnline(online);
     });
     return () => {
       cancelled = true;
@@ -493,8 +554,8 @@ export function HomeCareLaunchpad({
     const center = getViewportCenter(viewport);
     return doctors.map((doc, idx) => {
       const matched = doc.facilityId ? facMap.get(doc.facilityId) : undefined;
-      const spreadLat = ((idx % 3) - 1) * 0.0024 + 0.0018;
-      const spreadLng = (Math.floor(idx / 3) - 0.5) * 0.0032;
+      const spreadLat = ((idx % 3) - 1) * 0.0028 + 0.0022;
+      const spreadLng = (Math.floor(idx / 3) - 0.5) * 0.0036;
       return {
         id: doc.id,
         name: doc.fullName,
@@ -626,7 +687,7 @@ export function HomeCareLaunchpad({
         legKind: "pickup" as const,
       },
     };
-  }, [selectedEntity]);
+  }, [selectedEntity, viewport]);
 
   const normalizedSearch = searchTerm.trim().toLowerCase();
   const quickSuggestions = useMemo(() => {
@@ -638,7 +699,6 @@ export function HomeCareLaunchpad({
           match: MoroccanLocationMatch;
           title: string;
           subtitle: string;
-          badge: string;
           layer: HomeMapLayer;
           lat: number;
           lng: number;
@@ -649,7 +709,6 @@ export function HomeCareLaunchpad({
           id: string;
           title: string;
           subtitle: string;
-          badge: string;
           layer: HomeMapLayer;
           lat: number;
           lng: number;
@@ -660,25 +719,20 @@ export function HomeCareLaunchpad({
           id: string;
           title: string;
           subtitle: string;
-          badge: string;
           layer: HomeMapLayer;
           lat: number;
           lng: number;
         }
     > = [];
 
-    const locationMatches = searchMoroccanLocations(searchTerm, 4);
-    for (const loc of locationMatches) {
+    for (const loc of searchMoroccanLocations(searchTerm, 4)) {
       results.push({
         key: `loc-${loc.kind}-${loc.id}`,
         type: "LOCATION",
         match: loc,
         title: loc.labels[locale],
         subtitle:
-          loc.kind === "PLACE"
-            ? `${loc.cityLabels[locale]} · ${loc.region}`
-            : loc.region,
-        badge: copy.placeBadge,
+          loc.kind === "PLACE" ? loc.cityLabels[locale] : loc.region,
         layer: "ALL",
         lat: loc.lat,
         lng: loc.lng,
@@ -695,7 +749,6 @@ export function HomeCareLaunchpad({
           id: fac.id,
           title: fac.name,
           subtitle: fac.address,
-          badge: formatFacilityKind(fac.kind, locale),
           layer: fac.kind,
           lat: fac.lat,
           lng: fac.lng,
@@ -713,8 +766,7 @@ export function HomeCareLaunchpad({
           type: "DOCTOR",
           id: doc.id,
           title: doc.fullName,
-          subtitle: `${formatSpecialtyLabel(doc.specialty, locale)} · ${doc.facilityName ?? countryCode}`,
-          badge: formatRoleLabel(doc.role, locale),
+          subtitle: formatSpecialtyLabel(doc.specialty, locale),
           layer: "DOCTOR",
           lat: pin.lat,
           lng: pin.lng,
@@ -723,7 +775,7 @@ export function HomeCareLaunchpad({
     }
 
     return results.slice(0, 7);
-  }, [normalizedSearch, searchTerm, facilities, doctors, doctorPins, locale, countryCode, copy.placeBadge]);
+  }, [normalizedSearch, searchTerm, facilities, doctors, doctorPins, locale]);
 
   function withCountry(href: string) {
     const sep = href.includes("?") ? "&" : "?";
@@ -737,9 +789,7 @@ export function HomeCareLaunchpad({
       match.kind === "PLACE" ? match.labels[locale] : "",
     );
     setViewport(locationMatchToViewportBox(match));
-    setSelectedFacilityId(null);
-    setSelectedDoctorId(null);
-    setSelectedDriverId(null);
+    clearSelection();
   }
 
   function clearSelection() {
@@ -752,11 +802,10 @@ export function HomeCareLaunchpad({
     setViewport((prev) => {
       const halfLng = Math.min(0.048, (prev.maxLng - prev.minLng) / 2);
       const halfLat = Math.min(0.024, (prev.maxLat - prev.minLat) / 2);
-      const offsetLng = isRtl ? halfLng * 0.25 : -halfLng * 0.28;
       return {
         districtLabel: prev.districtLabel,
-        minLng: Number((lng + offsetLng - halfLng).toFixed(4)),
-        maxLng: Number((lng + offsetLng + halfLng).toFixed(4)),
+        minLng: Number((lng - halfLng).toFixed(4)),
+        maxLng: Number((lng + halfLng).toFixed(4)),
         minLat: Number((lat - halfLat).toFixed(4)),
         maxLat: Number((lat + halfLat).toFixed(4)),
       };
@@ -788,115 +837,53 @@ export function HomeCareLaunchpad({
       return;
     }
 
-    const specialty = cleaned
-      ? `&specialty=${encodeURIComponent(cleaned)}`
-      : "";
-    router.push(
-      `/booking?country=${encodeURIComponent(countryCode)}${specialty}`,
-    );
+    const specialty = cleaned ? `&specialty=${encodeURIComponent(cleaned)}` : "";
+    router.push(`/booking?country=${encodeURIComponent(countryCode)}${specialty}`);
   }
 
-  const commandCardBody = (
-    <div className="flex flex-col gap-2.5 xl:gap-3.5">
-      {/* Compact Live Telemetry Strip (avoids duplicating AppHeader's network & 141 pill) */}
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B2E5DC] bg-[#E6F7F4] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0B6B5C] xl:py-1 xl:text-[11px]">
-          <span
-            aria-hidden="true"
-            className="h-1.5 w-1.5 rounded-full bg-[#0F9D88]"
-          />
-          {apiOnline ? copy.liveFeedLabel : copy.readyFeedLabel}
-        </span>
-        <div
-          dir="ltr"
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#D7E4F2] bg-[#F3F8FD] px-2.5 py-0.5 font-mono-tabular text-[11px] font-semibold text-[#4A627D] xl:py-1"
-        >
-          <span className="text-[#0066CC]">{facilities.length}</span>
-          <span>{copy.hubsWord}</span>
-          <span className="text-[#B7CDE4]">·</span>
-          <span className="text-[#0F243E]">{liveDrivers.length}</span>
-          <span>{copy.unitsWord}</span>
-        </div>
-      </div>
-
-      {/* Crisp Clinical Sans Headline */}
-      <div>
-        <h1 className="font-editorial text-xl font-bold leading-[1.12] tracking-[-0.025em] text-[#0F243E] sm:text-2xl lg:text-[26px] xl:text-[34px]">
-          {locale === "en" ? (
-            <>
-              Global medical{" "}
-              <span className="text-[#0066CC]">coordination.</span>
-            </>
-          ) : (
-            t("home.title")
-          )}
-        </h1>
-        <p className="mt-1 line-clamp-2 text-xs leading-snug text-[#4A627D] xl:mt-1.5 xl:text-[13.5px] xl:leading-relaxed">
-          {t("home.subtitle")}
-        </p>
-      </div>
-
-      {/* Medical Search Box with Live Care Suggestions */}
-      <div ref={searchBoxRef} className="relative">
+  const commandDockContent = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div ref={searchBoxRef} className="relative min-w-0 flex-1 basis-[240px]">
         <form
           onSubmit={handleQuickLaunch}
-          className="flex items-center gap-1.5 rounded-xl border border-[#CBDDF0] bg-[#F3F8FD]/90 p-1.5 transition-colors focus-within:border-[#0066CC] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0066CC]/15"
+          className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-2.5 focus-within:border-[#0066CC] focus-within:ring-2 focus-within:ring-[#0066CC]/15"
         >
-          <div className="relative flex min-w-0 flex-1 items-center">
-            <label htmlFor="home-map-search" className="sr-only">
-              {copy.searchPlaceholder}
-            </label>
-            <Search
-              className="pointer-events-none absolute start-2.5 h-4 w-4 text-[#0066CC]"
-              aria-hidden="true"
-            />
-            <input
-              id="home-map-search"
-              type="text"
-              value={searchTerm}
-              onFocus={() => setSearchDropdownOpen(true)}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setSearchDropdownOpen(true);
+          <Search className="h-4 w-4 shrink-0 text-[#0066CC]" aria-hidden="true" />
+          <label htmlFor="home-map-search" className="sr-only">
+            {copy.searchPlaceholder}
+          </label>
+          <input
+            id="home-map-search"
+            type="text"
+            value={searchTerm}
+            onFocus={() => setSearchDropdownOpen(true)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setSearchDropdownOpen(true);
+            }}
+            placeholder={copy.searchPlaceholder}
+            className="min-w-0 flex-1 bg-transparent text-xs font-medium text-[#0B192C] placeholder:text-slate-400 focus:outline-none sm:text-[13px]"
+          />
+          {searchTerm ? (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                setSearchTerm("");
+                setSearchDropdownOpen(false);
               }}
-              placeholder={copy.searchPlaceholder}
-              className="min-h-[38px] w-full bg-transparent ps-9 pe-7 text-xs font-medium text-[#0F243E] placeholder:text-[#7D96B2] focus:outline-none sm:text-[13.5px]"
-            />
-            {searchTerm ? (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => {
-                  setSearchTerm("");
-                  setSearchDropdownOpen(false);
-                }}
-                className="absolute end-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full text-[#6B829D] hover:bg-[#E8F1FA] hover:text-[#0F243E]"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            ) : null}
-          </div>
-
-          <UiButton
-            type="submit"
-            variant="primary"
-            size="sm"
-            className="h-9 shrink-0 rounded-lg px-3.5"
-          >
-            <span>{copy.searchCta}</span>
-            <ArrowRight
-              className="h-3.5 w-3.5 rtl:rotate-180"
-              aria-hidden="true"
-            />
-          </UiButton>
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-[#0B192C]"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
         </form>
 
-        {/* Instant Map Pin Suggestions Dropdown */}
         {searchDropdownOpen && quickSuggestions.length > 0 ? (
           <div
             role="listbox"
             aria-label="Live map matches"
-            className="absolute inset-x-0 top-full z-40 mt-1.5 max-h-[240px] overflow-y-auto rounded-2xl border border-[#D7E4F2] bg-white/98 p-1.5 shadow-[0_18px_40px_rgba(15,36,62,0.16)] backdrop-blur-xl"
+            className="absolute inset-x-0 top-full z-40 mt-1.5 max-h-[240px] overflow-y-auto rounded-2xl border border-slate-200 bg-white/98 p-1.5 shadow-[0_18px_40px_rgba(11,25,44,0.16)] backdrop-blur-xl"
           >
             {quickSuggestions.map((item) => {
               const Icon =
@@ -926,21 +913,18 @@ export function HomeCareLaunchpad({
                     focusPinOnHomeMap(item.lat, item.lng);
                     setSearchDropdownOpen(false);
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start transition-colors hover:bg-[#EBF4FF]/80"
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start transition-colors hover:bg-slate-50"
                 >
-                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EBF4FF] text-[#0066CC]">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#0066CC]">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-bold text-[#0F243E]">
+                    <span className="block truncate text-xs font-semibold text-[#0B192C]">
                       {item.title}
                     </span>
-                    <span className="block truncate text-[11px] text-[#556E89]">
+                    <span className="block truncate text-[11px] text-slate-500">
                       {item.subtitle}
                     </span>
-                  </span>
-                  <span className="shrink-0 rounded-full border border-[#D7E4F2] bg-[#F3F8FD] px-2 py-0.5 text-[10.5px] font-semibold text-[#4A627D]">
-                    {item.badge}
                   </span>
                 </button>
               );
@@ -949,389 +933,401 @@ export function HomeCareLaunchpad({
         ) : null}
       </div>
 
-      {/* Primary Care Action Row */}
-      <div className="space-y-2">
-        <UiLinkButton
-          href={withCountry("/map")}
-          variant="primary"
-          size="md"
-          className="w-full justify-center"
+      <div className="flex flex-wrap items-center gap-1.5">
+        <MoroccanPlacePicker
+          value={selectedCityId}
+          displayLabel={selectedPlaceLabel || undefined}
+          allowAll={false}
+          includePlaces
+          variant="pill"
+          align="end"
+          ariaLabel={copy.cityAria}
+          onSelect={handleLocationJump}
+        />
+
+        {/* Icon-Only Map Layer Filters (zero text pills) */}
+        <div
+          role="group"
+          aria-label={copy.layerBarAria}
+          className="flex items-center gap-0.5 rounded-xl border border-slate-200/90 bg-white p-0.5"
         >
-          <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{t("home.ctaFindCare")}</span>
-        </UiLinkButton>
-
-        <div className="grid grid-cols-2 gap-2">
-          <UiLinkButton
-            href={withCountry("/booking")}
-            variant="outline"
-            size="md"
-            className="w-full justify-center px-2.5"
-          >
-            <CalendarClock
-              className="h-4 w-4 shrink-0 text-[#0066CC]"
-              aria-hidden="true"
-            />
-            <span className="truncate">{t("home.ctaBookDoctor")}</span>
-          </UiLinkButton>
-
-          <UiLinkButton
-            href={withCountry("/pharmacy")}
-            variant="outline"
-            size="md"
-            className="w-full justify-center px-2.5"
-          >
-            <Pill
-              className="h-4 w-4 shrink-0 text-[#0F9D88]"
-              aria-hidden="true"
-            />
-            <span className="truncate">{copy.pharmacyCta}</span>
-          </UiLinkButton>
+          {copy.layers.map((layer) => {
+            const Icon = LAYER_ICONS[layer.id];
+            const active = activeLayer === layer.id;
+            return (
+              <button
+                key={layer.id}
+                type="button"
+                title={layer.label}
+                aria-label={layer.label}
+                aria-pressed={active}
+                onClick={() => {
+                  setActiveLayer(layer.id);
+                  clearSelection();
+                }}
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors active:scale-95 ${
+                  active
+                    ? "bg-[#0066CC] text-white shadow-xs"
+                    : "text-slate-500 hover:bg-slate-100 hover:text-[#0066CC]"
+                }`}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </button>
+            );
+          })}
         </div>
-      </div>
 
-      {/* Emergency Dispatch Strip — full-width single CTA, zero split gap */}
-      <div className="border-t border-[#E8F1FA] pt-2.5">
+        {/* Compact Emergency 141 Trigger */}
         <Link
           href={withCountry("/map?fastBook=1")}
-          className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#DC2626] px-3.5 text-xs font-bold text-white shadow-[0_8px_20px_-6px_rgba(220,38,38,0.45)] transition hover:bg-[#B91C1C] active:scale-[0.98]"
+          aria-label="Emergency 141"
+          title="Emergency 141"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#DC2626] px-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#B91C1C] active:scale-95"
         >
           <Ambulance className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{copy.fastBookCta}</span>
+          <span dir="ltr">141</span>
         </Link>
       </div>
     </div>
   );
 
-  const mapLayerControls = (
-    <div
-      role="group"
-      aria-label={copy.layerBarAria}
-      className="flex flex-wrap items-center gap-1"
-    >
-      {copy.layers.map((layer) => {
-        const Icon = LAYER_ICONS[layer.id];
-        const active = activeLayer === layer.id;
-        return (
-          <button
-            key={layer.id}
-            type="button"
-            aria-pressed={active}
-            onClick={() => {
-              setActiveLayer(layer.id);
-              clearSelection();
-            }}
-            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-semibold transition-colors active:scale-[0.98] ${
-              active
-                ? "bg-[#0066CC] text-white shadow-xs"
-                : "text-[#3B5570] hover:bg-[#EBF4FF] hover:text-[#0052A3]"
-            }`}
-          >
-            <Icon
-              className={`h-3.5 w-3.5 shrink-0 ${active ? "text-white" : "text-[#0066CC]"}`}
-              aria-hidden="true"
-            />
-            <span className="whitespace-nowrap">{layer.label}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  const citySelector = (
-    <MoroccanPlacePicker
-      value={selectedCityId}
-      displayLabel={selectedPlaceLabel || undefined}
-      allowAll={false}
-      includePlaces
-      variant="pill"
-      align="end"
-      ariaLabel={copy.cityAria}
-      onSelect={handleLocationJump}
-    />
-  );
-
   return (
-    <section
+    <div
       dir={isRtl ? "rtl" : "ltr"}
-      data-home-map-hero="true"
-      className="relative isolate border-b border-[#D7E4F2] bg-white text-[#0F243E] lg:h-[calc(100dvh-3.5rem)] xl:h-[calc(100dvh-4rem)] lg:min-h-[520px] lg:max-h-[760px] lg:overflow-hidden lg:bg-[#edf1ee]"
+      className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-3 py-3 sm:px-5 sm:py-4 xl:px-6"
     >
-      {/* Single Command Card: Stacked cleanly on mobile (< lg), floating white medical card on desktop (lg+) */}
-      <aside className="relative z-30 border-b border-[#D7E4F2] bg-white px-4 py-4 sm:px-5 lg:pointer-events-auto lg:absolute lg:top-3.5 lg:start-3.5 lg:w-[368px] lg:rounded-2xl lg:border lg:bg-white/96 lg:p-4 lg:shadow-[0_22px_54px_-14px_rgba(0,102,204,0.18)] lg:backdrop-blur-xl xl:top-5 xl:start-5 xl:w-[412px] xl:p-5">
-        {commandCardBody}
-      </aside>
-
-      {/* Single Map Layer & All-Morocco City/Place Pill Bar (compact wrap — zero clipped labels, zero dead voids) */}
-      <div className="relative z-30 flex flex-wrap items-center gap-1.5 border-b border-[#D7E4F2] bg-[#F3F8FD] px-3 py-2 lg:pointer-events-auto lg:absolute lg:top-3.5 lg:end-3.5 lg:max-w-[calc(100%-25.25rem)] lg:rounded-2xl lg:border lg:bg-white/96 lg:px-2 lg:py-1.5 lg:shadow-[0_12px_32px_-8px_rgba(15,36,62,0.14)] lg:backdrop-blur-xl xl:top-5 xl:end-5 xl:max-w-[calc(100%-28rem)]">
-        {mapLayerControls}
-        <span
-          aria-hidden="true"
-          className="hidden h-5 w-px shrink-0 bg-[#D7E4F2] xl:block"
-        />
-        {citySelector}
-      </div>
-
-      {/* Full-Bleed Live Interactive Medical Street Map Stage */}
-      <div className="relative h-[380px] w-full scroll-mt-20 overflow-hidden sm:h-[450px] lg:absolute lg:inset-0 lg:h-full">
-        <div className="absolute inset-0">
-          <ViewportVectorMap
-            countryCode={countryCode}
-            viewport={viewport}
-            activeLayer={activeLayer}
-            facilities={mapFacilities}
-            allFacilities={facilities}
-            drivers={mapDrivers}
-            driverLabels={driverLabels}
-            doctorPins={mapDoctorPins}
-            selectedFacilityId={selectedFacilityId}
-            selectedDoctorId={selectedDoctorId}
-            selectedDriverId={selectedDriverId}
-            previewOrigin={previewRoute.origin}
-            previewDestination={previewRoute.destination}
-            postgisQueryMs={null}
-            redisQueryMs={null}
-            busy={false}
-            edgeToEdge
-            disableWheelZoom
-            hudTopPaddingPx={12}
-            hudStartOffsetClass={isRtl ? "" : "lg:pl-[25rem] xl:pl-[28.5rem]"}
-            onSelectFacility={(id) => {
-              setSelectedDoctorId(null);
-              setSelectedDriverId(null);
-              setSelectedFacilityId(id);
-              const fac = facilities.find((f) => f.id === id);
-              if (fac) focusPinOnHomeMap(fac.lat, fac.lng);
-            }}
-            onSelectDoctor={(id) => {
-              setSelectedFacilityId(null);
-              setSelectedDriverId(null);
-              setSelectedDoctorId(id);
-              const pin = doctorPins.find((p) => p.id === id);
-              if (pin) focusPinOnHomeMap(pin.lat, pin.lng);
-            }}
-            onSelectDriver={(id) => {
-              setSelectedFacilityId(null);
-              setSelectedDoctorId(null);
-              setSelectedDriverId(id);
-              const drv = liveDrivers.find((d) => d.driverId === id);
-              if (drv) focusPinOnHomeMap(drv.lat, drv.lng);
-            }}
-            onZoom={(factor) => setViewport((box) => zoomViewport(box, factor))}
-            onPan={(dLat, dLng) =>
-              setViewport((box) => panViewport(box, dLat, dLng))
-            }
-            onReset={() => {
-              if (
-                typeof window !== "undefined" &&
-                window.innerWidth < 1024 &&
-                selectedCityId === "casablanca"
-              ) {
-                setViewport(MOBILE_CASABLANCA_VIEWPORT);
-              } else {
-                const preset = getCityPresetById(selectedCityId);
-                setViewport(
-                  preset ? toViewportBox(preset) : getPresetForCountry(countryCode),
-                );
-              }
-              clearSelection();
-            }}
-            onViewportChange={setViewport}
-          />
+      {/* Zone 1: Live Interactive Care Map Canvas */}
+      <section
+        data-home-map-hero="true"
+        className="relative overflow-hidden rounded-3xl border border-slate-200/85 bg-white shadow-[0_24px_60px_-22px_rgba(11,25,44,0.14)]"
+      >
+        {/* Mobile stacked command dock */}
+        <div className="border-b border-slate-100 bg-white/95 p-2.5 lg:hidden">
+          {commandDockContent}
         </div>
 
-        {/* Interactive Floating Medical Pin Preview Card */}
-        {selectedEntity ? (
-          <div
-            data-home-pin-preview="true"
-            role="region"
-            aria-label="Selected care location preview"
-            className={`pointer-events-auto absolute z-30 w-[min(356px,calc(100%-1.5rem))] rounded-2xl border border-[#D7E4F2] bg-white/97 p-4 shadow-[0_22px_48px_-12px_rgba(15,36,62,0.2)] backdrop-blur-xl ${
-              isRtl
-                ? "bottom-3 start-3 sm:bottom-5 sm:start-16"
-                : "bottom-3 end-3 sm:bottom-5 sm:end-16"
-            }`}
-          >
-            {selectedEntity.kind === "FACILITY" ? (
-              <div className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <img
-                    src={resolveFacilityPicture(selectedEntity.facility.kind)}
-                    alt={selectedEntity.facility.name}
-                    className="h-14 w-16 shrink-0 rounded-xl border border-[#D7E4F2] object-cover"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <UiBadge tone="emerald">
-                        {formatOpenStatus(
-                          selectedEntity.facility.openStatus,
-                          locale,
-                        )}
-                      </UiBadge>
-                      <button
-                        type="button"
-                        aria-label={copy.closePreviewAria}
-                        onClick={clearSelection}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#6B829D] hover:bg-[#F3F8FD] hover:text-[#0F243E]"
-                      >
-                        <X className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                    <p className="mt-1 truncate text-sm font-bold text-[#0F243E]">
-                      {selectedEntity.facility.name}
-                    </p>
-                    <p className="truncate text-xs text-[#556E89]">
-                      {formatFacilityKind(
-                        selectedEntity.facility.kind,
-                        locale,
-                      )}{" "}
-                      · {selectedEntity.facility.address}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href={withCountry(
-                      selectedEntity.facility.kind === "PHARMACY"
-                        ? "/pharmacy"
-                        : selectedEntity.facility.kind === "DIAGNOSTIC_LAB"
-                          ? "/profiles?category=DIAGNOSTIC_LAB"
-                          : "/booking",
-                    )}
-                    className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-[#0066CC] px-3.5 text-xs font-semibold text-white hover:bg-[#0052A3]"
-                  >
-                    <span>
-                      {selectedEntity.facility.kind === "PHARMACY"
-                        ? copy.openPharmacy
-                        : selectedEntity.facility.kind === "DIAGNOSTIC_LAB"
-                          ? copy.viewLab
-                          : copy.bookVisit}
-                    </span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                  <Link
-                    href={withCountry(
-                      `/map?facilityId=${encodeURIComponent(selectedEntity.facility.id)}&layer=${encodeURIComponent(selectedEntity.facility.kind)}`,
-                    )}
-                    className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-[#CBDDF0] bg-white px-3 text-xs font-semibold text-[#0F243E] hover:border-[#0066CC] hover:text-[#0066CC]"
-                  >
-                    <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{copy.openFullMap}</span>
-                  </Link>
-                </div>
-              </div>
-            ) : selectedEntity.kind === "DOCTOR" ? (
-              <div className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <img
-                    src={resolveDefaultAvatar(selectedEntity.doctor.role)}
-                    alt={selectedEntity.doctor.fullName}
-                    className="h-14 w-14 shrink-0 rounded-xl border border-[#D7E4F2] object-cover"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <UiBadge tone="teal">
-                        {formatSpecialtyLabel(
-                          selectedEntity.doctor.specialty,
-                          locale,
-                        )}
-                      </UiBadge>
-                      <button
-                        type="button"
-                        aria-label={copy.closePreviewAria}
-                        onClick={clearSelection}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#6B829D] hover:bg-[#F3F8FD] hover:text-[#0F243E]"
-                      >
-                        <X className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                    <p className="mt-1 truncate text-sm font-bold text-[#0F243E]">
-                      {selectedEntity.doctor.fullName}
-                    </p>
-                    <p className="truncate text-xs text-[#556E89]">
-                      {selectedEntity.doctor.facilityName ?? countryCode}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Link
-                    href={withCountry(
-                      `/booking?specialty=${encodeURIComponent(selectedEntity.doctor.specialty)}`,
-                    )}
-                    className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-[#0066CC] px-3.5 text-xs font-semibold text-white hover:bg-[#0052A3]"
-                  >
-                    <span>{copy.bookVisit}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                  <Link
-                    href={withCountry("/map?layer=DOCTOR")}
-                    className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-[#CBDDF0] bg-white px-3 text-xs font-semibold text-[#0F243E] hover:border-[#0066CC] hover:text-[#0066CC]"
-                  >
-                    <span>{copy.openFullMap}</span>
-                  </Link>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <img
-                    src={resolveVehiclePicture(selectedEntity.vehicleType)}
-                    alt={selectedEntity.vehicleLabel}
-                    className="h-14 w-16 shrink-0 rounded-xl border border-[#D7E4F2] object-cover"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <UiBadge tone="emerald">
-                        {formatDriverStatus(selectedEntity.status, locale)}
-                      </UiBadge>
-                      <button
-                        type="button"
-                        aria-label={copy.closePreviewAria}
-                        onClick={clearSelection}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#6B829D] hover:bg-[#F3F8FD] hover:text-[#0F243E]"
-                      >
-                        <X className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                    <p className="mt-1 truncate text-sm font-bold text-[#0F243E]">
-                      {selectedEntity.fullName}
-                    </p>
-                    <p className="truncate text-xs text-[#556E89]">
-                      {selectedEntity.vehicleLabel} · {selectedEntity.serviceZone}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Link
-                    href={withCountry("/map?fastBook=1")}
-                    className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#DC2626] px-3.5 text-xs font-bold text-white hover:bg-[#B91C1C]"
-                  >
-                    <Ambulance className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{copy.fastBookHere}</span>
-                  </Link>
-                  <Link
-                    href={withCountry("/map?layer=DRIVER")}
-                    className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-[#CBDDF0] bg-white px-3 text-xs font-semibold text-[#0F243E] hover:border-[#0066CC] hover:text-[#0066CC]"
-                  >
-                    <span>{copy.openFullMap}</span>
-                  </Link>
-                </div>
-              </div>
-            )}
+        {/* Interactive Map Stage */}
+        <div className="relative h-[400px] w-full sm:h-[460px] lg:h-[calc(100dvh-19rem)] lg:min-h-[440px] lg:max-h-[580px]">
+          {/* Desktop floating frosted-glass command dock */}
+          <div className="pointer-events-auto hidden lg:block lg:absolute lg:top-3.5 lg:inset-x-3.5 z-30 rounded-2xl ms-glass-dock p-2">
+            {commandDockContent}
           </div>
-        ) : (
-          <div
-            className={`pointer-events-none hidden sm:flex absolute bottom-5 z-20 ${
-              isRtl ? "start-16" : "end-16"
-            }`}
-          >
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#D7E4F2] bg-white/95 px-3.5 py-2 text-xs font-medium text-[#4A627D] shadow-[0_8px_22px_rgba(15,36,62,0.1)] backdrop-blur-md">
-              <MapPin className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
-              <span>{copy.tapPinHint}</span>
+
+          <div className="absolute inset-0">
+            <ViewportVectorMap
+              countryCode={countryCode}
+              viewport={viewport}
+              activeLayer={activeLayer}
+              facilities={mapFacilities}
+              allFacilities={facilities}
+              drivers={mapDrivers}
+              driverLabels={driverLabels}
+              doctorPins={mapDoctorPins}
+              selectedFacilityId={selectedFacilityId}
+              selectedDoctorId={selectedDoctorId}
+              selectedDriverId={selectedDriverId}
+              previewOrigin={previewRoute.origin}
+              previewDestination={previewRoute.destination}
+              postgisQueryMs={null}
+              redisQueryMs={null}
+              busy={false}
+              edgeToEdge
+              disableWheelZoom
+              hudTopPaddingPx={76}
+              onSelectFacility={(id) => {
+                setSelectedDoctorId(null);
+                setSelectedDriverId(null);
+                setSelectedFacilityId(id);
+                const fac = facilities.find((f) => f.id === id);
+                if (fac) focusPinOnHomeMap(fac.lat, fac.lng);
+              }}
+              onSelectDoctor={(id) => {
+                setSelectedFacilityId(null);
+                setSelectedDriverId(null);
+                setSelectedDoctorId(id);
+                const pin = doctorPins.find((p) => p.id === id);
+                if (pin) focusPinOnHomeMap(pin.lat, pin.lng);
+              }}
+              onSelectDriver={(id) => {
+                setSelectedFacilityId(null);
+                setSelectedDoctorId(null);
+                setSelectedDriverId(id);
+                const drv = liveDrivers.find((d) => d.driverId === id);
+                if (drv) focusPinOnHomeMap(drv.lat, drv.lng);
+              }}
+              onZoom={(factor) => setViewport((box) => zoomViewport(box, factor))}
+              onPan={(dLat, dLng) =>
+                setViewport((box) => panViewport(box, dLat, dLng))
+              }
+              onReset={() => {
+                if (
+                  typeof window !== "undefined" &&
+                  window.innerWidth < 1024 &&
+                  selectedCityId === "casablanca"
+                ) {
+                  setViewport(MOBILE_CASABLANCA_VIEWPORT);
+                } else {
+                  const preset = getCityPresetById(selectedCityId);
+                  setViewport(
+                    preset ? toViewportBox(preset) : getPresetForCountry(countryCode),
+                  );
+                }
+                clearSelection();
+              }}
+              onViewportChange={setViewport}
+            />
+          </div>
+
+          {/* Interactive Photo Pin Preview Card */}
+          {selectedEntity ? (
+            <div
+              data-home-pin-preview="true"
+              role="region"
+              aria-label="Selected care location preview"
+              className={`pointer-events-auto absolute z-30 w-[min(332px,calc(100%-1.5rem))] rounded-2xl border border-slate-200 bg-white/96 p-3.5 shadow-[0_22px_48px_-12px_rgba(11,25,44,0.22)] backdrop-blur-xl ${
+                isRtl
+                  ? "bottom-3 start-3 sm:bottom-5 sm:start-16"
+                  : "bottom-3 end-3 sm:bottom-5 sm:end-16"
+              }`}
+            >
+              {selectedEntity.kind === "FACILITY" ? (
+                <div className="space-y-2.5">
+                  <div className="flex items-start gap-3">
+                    <img
+                      src={resolveFacilityPicture(selectedEntity.facility.kind)}
+                      alt={selectedEntity.facility.name}
+                      className="h-14 w-16 shrink-0 rounded-xl border border-slate-200 object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span
+                          title={formatOpenStatus(selectedEntity.facility.openStatus, locale)}
+                          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700"
+                        >
+                          <span className="h-2 w-2 rounded-full bg-[#0F9D88]" aria-hidden="true" />
+                          <span>{formatFacilityKind(selectedEntity.facility.kind, locale)}</span>
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={copy.closePreviewAria}
+                          onClick={clearSelection}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-[#0B192C]"
+                        >
+                          <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                      <p className="mt-0.5 truncate text-sm font-bold text-[#0B192C]">
+                        {selectedEntity.facility.name}
+                      </p>
+                      <p className="truncate text-xs text-slate-500">
+                        {selectedEntity.facility.address}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={withCountry(
+                        selectedEntity.facility.kind === "PHARMACY"
+                          ? "/pharmacy"
+                          : selectedEntity.facility.kind === "DIAGNOSTIC_LAB"
+                            ? "/profiles?category=DIAGNOSTIC_LAB"
+                            : "/booking",
+                      )}
+                      className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0052A3]"
+                    >
+                      <span>
+                        {selectedEntity.facility.kind === "PHARMACY"
+                          ? copy.openPharmacy
+                          : selectedEntity.facility.kind === "DIAGNOSTIC_LAB"
+                            ? copy.viewLab
+                            : copy.bookVisit}
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 rtl:scale-x-[-1]" aria-hidden="true" />
+                    </Link>
+                    <Link
+                      href={withCountry(
+                        `/map?facilityId=${encodeURIComponent(selectedEntity.facility.id)}&layer=${encodeURIComponent(selectedEntity.facility.kind)}`,
+                      )}
+                      aria-label={copy.openFullMap}
+                      title={copy.openFullMap}
+                      className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-[#0B192C] hover:border-[#0066CC] hover:text-[#0066CC]"
+                    >
+                      <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{copy.openFullMap}</span>
+                    </Link>
+                  </div>
+                </div>
+              ) : selectedEntity.kind === "DOCTOR" ? (
+                <div className="space-y-2.5">
+                  <div className="flex items-start gap-3">
+                    <img
+                      src={resolveDefaultAvatar(selectedEntity.doctor.role)}
+                      alt={selectedEntity.doctor.fullName}
+                      className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#0066CC]">
+                          <span className="h-2 w-2 rounded-full bg-[#0066CC]" aria-hidden="true" />
+                          <span>
+                            {formatSpecialtyLabel(selectedEntity.doctor.specialty, locale)}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={copy.closePreviewAria}
+                          onClick={clearSelection}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-[#0B192C]"
+                        >
+                          <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                      <p className="mt-0.5 truncate text-sm font-bold text-[#0B192C]">
+                        {selectedEntity.doctor.fullName}
+                      </p>
+                      <p className="truncate text-xs text-slate-500">
+                        {selectedEntity.doctor.facilityName ?? formatRoleLabel(selectedEntity.doctor.role, locale)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={withCountry(
+                        `/booking?specialty=${encodeURIComponent(selectedEntity.doctor.specialty)}`,
+                      )}
+                      className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0052A3]"
+                    >
+                      <span>{copy.bookVisit}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 rtl:scale-x-[-1]" aria-hidden="true" />
+                    </Link>
+                    <Link
+                      href={withCountry("/map?layer=DOCTOR")}
+                      className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-[#0B192C] hover:border-[#0066CC] hover:text-[#0066CC]"
+                    >
+                      <span>{copy.openFullMap}</span>
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <div className="flex items-start gap-3">
+                    <img
+                      src={resolveVehiclePicture(selectedEntity.vehicleType)}
+                      alt={selectedEntity.vehicleLabel}
+                      className="h-14 w-16 shrink-0 rounded-xl border border-slate-200 object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
+                          <span className="h-2 w-2 rounded-full bg-[#0F9D88]" aria-hidden="true" />
+                          <span>{formatDriverStatus(selectedEntity.status, locale)}</span>
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={copy.closePreviewAria}
+                          onClick={clearSelection}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-[#0B192C]"
+                        >
+                          <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                      <p className="mt-0.5 truncate text-sm font-bold text-[#0B192C]">
+                        {selectedEntity.fullName}
+                      </p>
+                      <p className="truncate text-xs text-slate-500">
+                        {selectedEntity.vehicleLabel}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={withCountry("/map?fastBook=1")}
+                      className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#DC2626] px-3 text-xs font-bold text-white hover:bg-[#B91C1C]"
+                    >
+                      <Ambulance className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{copy.fastBookHere}</span>
+                    </Link>
+                    <Link
+                      href={withCountry("/map?layer=DRIVER")}
+                      className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-[#0B192C] hover:border-[#0066CC] hover:text-[#0066CC]"
+                    >
+                      <span>{copy.openFullMap}</span>
+                    </Link>
+                  </div>
+                </div>
+              )}
             </div>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Zone 2: 4-Tile Photographic Bento Grid (zero descriptions, zero badge walls) */}
+      <section
+        aria-label="Care portals"
+        className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
+      >
+        {copy.tiles.map((tile) => (
+          <Link
+            key={tile.href}
+            href={withCountry(tile.href)}
+            className="group relative h-36 overflow-hidden rounded-2xl border border-slate-200/80 bg-[#0B192C] shadow-[0_10px_28px_-14px_rgba(11,25,44,0.22)] sm:h-44"
+          >
+            <img
+              src={tile.image}
+              alt={tile.title}
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-[#0B192C]/85 via-[#0B192C]/25 to-transparent"
+            />
+            <span className="absolute top-3 start-3 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/40 bg-white/90 p-1.5 shadow-sm backdrop-blur-md">
+              <img
+                src={tile.iconArt}
+                alt=""
+                className="h-7 w-7 object-contain"
+              />
+            </span>
+            <div className="absolute inset-x-3.5 bottom-3 flex items-center justify-between gap-2 text-white">
+              <span className="font-editorial truncate text-sm font-bold tracking-tight sm:text-base">
+                {tile.title}
+              </span>
+              <ArrowUpRight
+                className="h-4 w-4 shrink-0 text-white/85 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:scale-x-[-1]"
+                aria-hidden="true"
+              />
+            </div>
+          </Link>
+        ))}
+      </section>
+
+      {/* Zone 3: Strictly Separated MediSync Pro Strip */}
+      <Link
+        href="/pro"
+        className="group flex items-center justify-between gap-4 rounded-2xl bg-[#0B192C] px-4 py-3.5 text-white shadow-[0_16px_38px_-16px_rgba(11,25,44,0.45)] transition-colors hover:bg-[#132946] sm:px-6"
+      >
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div className="flex -space-x-2.5 rtl:space-x-reverse">
+            {PRO_AVATARS.map((src) => (
+              <img
+                key={src}
+                src={src}
+                alt=""
+                className="h-9 w-9 rounded-full border-2 border-[#0B192C] object-cover"
+              />
+            ))}
           </div>
-        )}
-      </div>
-    </section>
+          <span className="font-editorial truncate text-sm font-bold tracking-tight sm:text-base">
+            {copy.proTitle}
+          </span>
+        </div>
+
+        <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-bold text-[#0B192C] transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5">
+          <Stethoscope className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
+          <span>{copy.proCta}</span>
+          <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
+        </span>
+      </Link>
+    </div>
   );
 }

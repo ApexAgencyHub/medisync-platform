@@ -344,20 +344,20 @@ describe("api slice 2 maps-dispatch: PostGIS viewport, Redis Geo drivers & SSE s
       payload: { lat: 48.8566, lng: 2.3522, status: "AVAILABLE" },
     });
 
-    // Two MA drivers ping Ouarzazate (~0.5km vs ~4.9km from patient center 30.9335, -6.9370, isolated from all 6 seeded metro hubs)
+    // Two MA drivers ping remote Merzouga (~0.5km vs ~5.0km from patient center 31.1800, -3.9900, isolated from all seeded hubs)
     await app.inject({
       method: "POST",
       url: "/v1/dispatch/drivers/ping",
       headers: { authorization: `Bearer ${driverFar.token}` },
-      payload: { lat: 30.966, lng: -6.901, headingDeg: 90, status: "AVAILABLE" },
+      payload: { lat: 31.213, lng: -3.954, headingDeg: 90, status: "AVAILABLE" },
     });
     await app.inject({
       method: "POST",
       url: "/v1/dispatch/drivers/ping",
       headers: { authorization: `Bearer ${driverNear.token}` },
       payload: {
-        lat: 30.938,
-        lng: -6.939,
+        lat: 31.184,
+        lng: -3.992,
         headingDeg: 180,
         status: "AVAILABLE",
       },
@@ -385,7 +385,7 @@ describe("api slice 2 maps-dispatch: PostGIS viewport, Redis Geo drivers & SSE s
 
     const nearbyRes = await app.inject({
       method: "GET",
-      url: "/v1/dispatch/drivers/nearby?lat=30.9335&lng=-6.937&radiusKm=20",
+      url: "/v1/dispatch/drivers/nearby?lat=31.18&lng=-3.99&radiusKm=20",
       headers: { authorization: `Bearer ${patientMa.token}` },
     });
     expect(nearbyRes.statusCode).toBe(200);
@@ -402,11 +402,11 @@ describe("api slice 2 maps-dispatch: PostGIS viewport, Redis Geo drivers & SSE s
       method: "POST",
       url: "/v1/dispatch/drivers/ping",
       headers: { authorization: `Bearer ${driverFar.token}` },
-      payload: { lat: 30.966, lng: -6.901, status: "OFF_DUTY" },
+      payload: { lat: 31.213, lng: -3.954, status: "OFF_DUTY" },
     });
     const afterOffDuty = await app.inject({
       method: "GET",
-      url: "/v1/dispatch/drivers/nearby?lat=30.9335&lng=-6.937&radiusKm=20",
+      url: "/v1/dispatch/drivers/nearby?lat=31.18&lng=-3.99&radiusKm=20",
       headers: { authorization: `Bearer ${patientMa.token}` },
     });
     expect(

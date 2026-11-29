@@ -25,7 +25,6 @@ import { isNursingSpecialty } from "@/shared/config/morocco-standards";
 import { EntityAvatar } from "@/shared/ui/EntityAvatar";
 import { UiBadge, UiButton, UiInput } from "@/shared/ui/primitives";
 import { BOOKING_COPY } from "../booking-i18n";
-import { formatLanguageCodes } from "./booking-utils";
 
 export interface SelectedPractitionerInfo {
   key: string;
@@ -331,7 +330,9 @@ export function BookingScheduleModal({
                       aria-hidden="true"
                     />
                   ) : null}
-                  <UiBadge tone="emerald">{localizedSpecialty}</UiBadge>
+                  <span className="text-xs font-semibold text-[#0066CC]">
+                    {localizedSpecialty}
+                  </span>
                 </div>
                 <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-600">
                   <MapPin
@@ -344,7 +345,7 @@ export function BookingScheduleModal({
                       : practitioner.facilityName}
                   </span>
                   <span className="mx-1 text-slate-300">·</span>
-                  <span className="font-mono-tabular font-bold text-[#0066CC]">
+                  <span dir="ltr" className="font-mono-tabular font-bold text-[#0066CC]">
                     {(practitioner.consultationFeeMinor / 100).toFixed(0)}{" "}
                     {currencyCode}
                   </span>
@@ -362,33 +363,6 @@ export function BookingScheduleModal({
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-
-          {practitioner.acceptedInsurances.length > 0 ||
-          practitioner.languagesSpoken.length > 0 ||
-          practitioner.licenseNumber ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
-              <div className="flex flex-wrap items-center gap-1">
-                {practitioner.acceptedInsurances.map((ins) => (
-                  <span
-                    key={ins}
-                    className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-slate-700"
-                  >
-                    {ins}
-                  </span>
-                ))}
-                {practitioner.licenseNumber ? (
-                  <span className="font-mono-tabular text-[10px] font-medium text-slate-500">
-                    {copy.modalLicensePrefix} {practitioner.licenseNumber}
-                  </span>
-                ) : null}
-              </div>
-              {practitioner.languagesSpoken.length > 0 ? (
-                <span className="font-mono-tabular font-medium">
-                  {formatLanguageCodes(practitioner.languagesSpoken)}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
           {practitioner.bio ? (
             <p className="text-[11px] leading-snug text-slate-600">
               {practitioner.bio}

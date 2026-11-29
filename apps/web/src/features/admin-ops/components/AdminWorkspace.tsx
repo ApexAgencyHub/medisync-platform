@@ -64,10 +64,7 @@ import {
   WorkspaceHeader,
   useToastSetter,
 } from "@/shared/ui/primitives";
-import {
-  MoroccanComplianceBadge,
-  TactilePillGroup,
-} from "@/shared/ui/TactileControls";
+import { TactilePillGroup } from "@/shared/ui/TactileControls";
 import {
   formatByteSize,
   listAdminFacilityMedia,
@@ -1597,14 +1594,11 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
           {activeTab === "facilities" ? (
             <div className="space-y-4 rounded-2xl border border-[#D7E4F2] bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex items-center gap-2">
-                    <Building2 className="h-4 w-4 text-[#0066CC]" />
-                    <h2 className="text-base font-semibold text-slate-950">
-                      {a.facilities.heading}
-                    </h2>
-                  </div>
-                  <MoroccanComplianceBadge domain="admin" locale={locale} />
+                <div className="flex items-center gap-2">
+                  <Building2 className="h-4 w-4 text-[#0066CC]" />
+                  <h2 className="text-base font-semibold text-slate-950">
+                    {a.facilities.heading}
+                  </h2>
                 </div>
                 <span className="font-mono-tabular text-xs text-slate-500">
                   {a.facilities.showingCount(filteredFacilities.length, facilities.length)}

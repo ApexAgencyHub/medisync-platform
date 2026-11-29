@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Clock,
   Home,
-  Languages,
   MapPin,
   ShieldCheck,
   Stethoscope,
@@ -20,9 +19,9 @@ import {
   resolveFacilityPicture,
 } from "@/shared/ui/EntityAvatar";
 import { useImageLightbox } from "@/shared/ui/ImageLightboxProvider";
-import { UiBadge, UiButton } from "@/shared/ui/primitives";
+import { UiButton } from "@/shared/ui/primitives";
 import { BOOKING_COPY } from "../booking-i18n";
-import { formatLanguageCodes, isNurseSpecialty } from "./booking-utils";
+import { isNurseSpecialty } from "./booking-utils";
 
 export interface EnrichedProviderGroup {
   key: string;
@@ -131,21 +130,18 @@ export function PractitionerSlotCard({
               ) : null}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <UiBadge
-                tone="emerald"
-                className="max-w-full whitespace-normal text-start leading-tight"
-              >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-[#0066CC]">
                 {localizedSpecialty}
-              </UiBadge>
+              </span>
               {nurseTrack ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
                   <Home className="h-3 w-3 shrink-0 text-[#0066CC]" aria-hidden="true" />
                   <span>{formatVisitMode(firstMode, locale)}</span>
                 </span>
               ) : (
                 <>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
                     <Stethoscope className="h-3 w-3 shrink-0 text-[#0066CC]" aria-hidden="true" />
                     <span>{copy.visitWorkplace}</span>
                   </span>
@@ -184,7 +180,7 @@ export function PractitionerSlotCard({
 
         <div className="flex shrink-0 flex-col items-end gap-1.5">
           <div className="flex items-center gap-1.5">
-            <span className="font-mono-tabular text-sm font-bold text-slate-950">
+            <span dir="ltr" className="font-mono-tabular text-sm font-bold text-[#0B192C]">
               {(group.consultationFeeMinor / 100).toFixed(0)} {currencyCode}
             </span>
             <BookmarkButton
@@ -203,47 +199,6 @@ export function PractitionerSlotCard({
           </div>
         </div>
       </div>
-
-      {/* Real Database Insurance & Languages Strip (hidden when unconfigured) */}
-      {group.acceptedInsurances.length > 0 ||
-      group.languagesSpoken.length > 0 ||
-      group.licenseNumber ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3.5 py-2 text-[11px] ring-1 ring-slate-900/[0.05]">
-          <div className="flex flex-wrap items-center gap-1">
-            {group.acceptedInsurances.length > 0 ? (
-              <>
-                <span className="font-medium text-slate-500">
-                  {copy.cardCoverageLabel}
-                </span>
-                {group.acceptedInsurances.map((ins) => (
-                  <span
-                    key={ins}
-                    className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-slate-700"
-                  >
-                    {ins}
-                  </span>
-                ))}
-              </>
-            ) : group.licenseNumber ? (
-              <span className="font-mono-tabular text-[11px] font-medium text-slate-600">
-                {copy.cardLicenseLabel} {group.licenseNumber}
-              </span>
-            ) : null}
-          </div>
-
-          {group.languagesSpoken.length > 0 ? (
-            <span className="inline-flex items-center gap-1 font-medium text-slate-600">
-              <Languages
-                className="h-3.5 w-3.5 text-[#0066CC]"
-                aria-hidden="true"
-              />
-              <span className="font-mono-tabular">
-                {formatLanguageCodes(group.languagesSpoken)}
-              </span>
-            </span>
-          ) : null}
-        </div>
-      ) : null}
 
       {/* Footer Action Row */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">

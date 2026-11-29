@@ -52,7 +52,7 @@ export default function RootLayout({
       lang="en"
       className={`${plusJakartaSans.variable} ${dmSans.variable} ${ibmPlexArabic.variable}`}
     >
-      <body className="min-h-screen bg-[#F3F8FD] text-[#0F243E] antialiased selection:bg-[#0066CC]/15 selection:text-[#0F243E]">
+      <body className="min-h-screen bg-[#FAFBFD] text-[#0B192C] antialiased selection:bg-[#0066CC]/15 selection:text-[#0B192C]">
         <TopProgressBar />
         <ToastProvider>
           <ImageLightboxProvider>{children}</ImageLightboxProvider>

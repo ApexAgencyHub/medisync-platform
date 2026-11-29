@@ -123,7 +123,7 @@ export const DIRECTORY_COPY: Record<LocaleCode, DirectoryUiCopy> = {
     surfaceTitle: "Medical Care Directory",
     syncErrorToast:
       "Unable to refresh live directory records right now. Showing last synced profiles.",
-    searchPlaceholder: "Search doctors, nurses, drivers, clinics...",
+    searchPlaceholder: "Search doctors, clinics...",
     searchAria: "Search profiles directory",
     clearSearchAria: "Clear search",
     toggleFiltersAria: "Toggle directory filters",
@@ -242,7 +242,7 @@ export const DIRECTORY_COPY: Record<LocaleCode, DirectoryUiCopy> = {
     surfaceTitle: "Annuaire des Soins Médicaux",
     syncErrorToast:
       "Impossible d'actualiser l'annuaire pour l'instant. Affichage des profils en cache.",
-    searchPlaceholder: "Médecins, infirmiers, ambulanciers, cliniques...",
+    searchPlaceholder: "Médecins, infirmiers, cliniques...",
     searchAria: "Rechercher dans l'annuaire médical",
     clearSearchAria: "Effacer la recherche",
     toggleFiltersAria: "Afficher les filtres",
@@ -361,7 +361,7 @@ export const DIRECTORY_COPY: Record<LocaleCode, DirectoryUiCopy> = {
     surfaceTitle: "دليل الأطباء والمؤسسات الصحية",
     syncErrorToast:
       "تعذر تحديث بيانات الدليل الآن. يتم عرض آخر الملفات المحفوظة.",
-    searchPlaceholder: "ابحث عن طبيب، تخصص (قلب، أطفال...)، ممرض، عيادة...",
+    searchPlaceholder: "ابحث عن طبيب، ممرض، عيادة...",
     searchAria: "البحث في الدليل الطبي",
     clearSearchAria: "مسح البحث",
     toggleFiltersAria: "إظهار فلاتر الدليل",

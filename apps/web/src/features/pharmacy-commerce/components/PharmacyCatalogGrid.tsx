@@ -3,7 +3,6 @@
 import {
   Building2,
   Eye,
-  Info,
   Search,
   ShieldCheck,
   ShoppingCart,
@@ -24,8 +23,7 @@ import { matchesMoroccanCity } from "@/shared/config/morocco-standards";
 import { useLocale } from "@/shared/i18n/locale-store";
 import { ProductThumbnail } from "@/shared/ui/EntityAvatar";
 import { MoroccanPlacePicker } from "@/shared/ui/MoroccanPlacePicker";
-import { UiBadge, UiButton, UiSelect } from "@/shared/ui/primitives";
-import { MoroccanComplianceBadge } from "@/shared/ui/TactileControls";
+import { UiButton, UiSelect } from "@/shared/ui/primitives";
 import { PHARMA_COPY } from "../pharmacy-i18n";
 import {
   formatMinorMoney,
@@ -136,42 +134,44 @@ export function PharmacyCatalogGrid({
 
   return (
     <div className="min-w-0 w-full space-y-3 md:col-span-7 lg:col-span-8">
-      {/* Dispensing Pharmacy Verification Banner */}
+      {/* Selected Pharmacy Strip */}
       {selectedFacility ? (
-        <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2.5 overflow-hidden rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-4 py-3">
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2.5 overflow-hidden rounded-2xl border border-slate-200/80 bg-[#FAFBFD] px-4 py-3">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0066CC] text-white shadow-xs">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <p className="truncate text-xs font-bold text-slate-950">
+              <div className="flex items-center gap-1.5">
+                {selectedFacility.openStatus === "OPEN" ? (
+                  <span
+                    title={formatOpenStatus(selectedFacility.openStatus, locale)}
+                    className="h-2 w-2 shrink-0 rounded-full bg-emerald-500"
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <p className="truncate text-xs font-bold text-[#0B192C]">
                   <bdi dir="auto">{selectedFacility.name}</bdi>
                 </p>
-                <UiBadge tone="emerald">
-                  {formatOpenStatus(selectedFacility.openStatus, locale)}
-                </UiBadge>
               </div>
-              <p className="text-[11px] leading-snug text-slate-600">
-                {selectedFacility.address} · {copy.licensePrefix}{" "}
-                <span className="font-mono-tabular font-medium">
-                  {selectedFacility.licenseNumber}
-                </span>
+              <p className="truncate text-[11px] text-slate-500">
+                <bdi dir="auto">{selectedFacility.address}</bdi>
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <MoroccanComplianceBadge domain="pharmacy" locale={locale} />
-            {selectedFacility.acceptedInsurances.slice(0, 3).map((ins) => (
-              <span
-                key={ins}
-                className="rounded-xl bg-white px-2.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-slate-700 shadow-2xs"
-              >
-                {ins}
-              </span>
-            ))}
-          </div>
+          {selectedFacility.acceptedInsurances.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1">
+              {selectedFacility.acceptedInsurances.slice(0, 3).map((ins) => (
+                <span
+                  key={ins}
+                  className="rounded-full border border-slate-200 bg-white px-2 py-0.5 font-mono-tabular text-[10px] font-semibold text-slate-600"
+                >
+                  {ins}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -396,102 +396,87 @@ export function PharmacyCatalogGrid({
                       />
                     </button>
 
-                    <div className="pointer-events-none absolute top-2.5 start-2.5 flex flex-wrap gap-1">
-                      <UiBadge
-                        tone={product.requiresPrescription ? "amber" : "teal"}
-                        className="uppercase shadow-xs"
-                      >
-                        {product.requiresPrescription
-                          ? copy.rxRequiredBadge
-                          : copy.otcShortBadge}
-                      </UiBadge>
-                      {product.category === "COLD_CHAIN" ? (
-                        <UiBadge tone="emerald" className="shadow-xs">
-                          <Snowflake className="me-1 inline h-3 w-3" />
-                          2-8°C
-                        </UiBadge>
-                      ) : null}
-                    </div>
+                    {(product.requiresPrescription || product.category === "COLD_CHAIN") ? (
+                      <div className="pointer-events-none absolute top-2.5 start-2.5 flex items-center gap-1.5">
+                        {product.requiresPrescription ? (
+                          <span
+                            title={copy.rxRequiredBadge}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-amber-50/95 text-[10px] font-bold text-amber-800 shadow-xs backdrop-blur-xs"
+                          >
+                            Rx
+                          </span>
+                        ) : null}
+                        {product.category === "COLD_CHAIN" ? (
+                          <span
+                            title="2-8°C"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-cyan-50/95 text-cyan-800 shadow-xs backdrop-blur-xs"
+                          >
+                            <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
 
                     <button
                       type="button"
                       onClick={() => onInspectProduct(product)}
                       aria-label={`${copy.detailsForAriaPrefix} ${product.name}`}
-                      className="absolute end-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-xl bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-xs backdrop-blur-xs transition hover:text-[#0066CC] active:scale-95"
+                      className="absolute end-2.5 bottom-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-xs backdrop-blur-xs transition hover:text-[#0066CC] active:scale-95"
                     >
-                      <Eye className="h-3 w-3 text-[#0066CC]" aria-hidden="true" />
-                      <span>{copy.detailsBtn}</span>
+                      <Eye className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
                     </button>
-                  </div>
-
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-[11px] font-semibold text-[#0066CC]">
-                      {copy.categories[product.category]}
-                    </span>
-                    <span className="shrink-0 font-mono-tabular text-[11px] font-medium text-slate-400">
-                      {product.sku}
-                    </span>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => onInspectProduct(product)}
-                    className="mt-0.5 block w-full min-w-0 text-start hover:text-emerald-800"
+                    className="block w-full min-w-0 text-start hover:text-[#0066CC]"
                   >
-                    <h2 className="truncate text-sm font-bold text-slate-950">
+                    <h2 className="truncate text-sm font-bold text-[#0B192C]">
                       <bdi dir="auto">{product.name}</bdi>
                     </h2>
                   </button>
 
-                  <p className="mt-0.5 truncate text-xs text-slate-600">
-                    {product.genericName ?? product.dosageForm} ·{" "}
-                    {product.strength} · {product.dosageForm}
+                  <p className="mt-0.5 truncate text-xs text-slate-500">
+                    <bdi dir="auto">
+                      {product.strength} · {product.dosageForm}
+                    </bdi>
                   </p>
 
-                  <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-700">
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <Building2
-                        className="h-3.5 w-3.5 shrink-0 text-[#0066CC]"
-                        aria-hidden="true"
-                      />
-                      <span className="truncate font-medium">
-                        {product.facilityName}
-                      </span>
-                    </span>
-                    {product.requiresPrescription ? (
-                      <span
-                        title={copy.qrRxTooltip}
-                        className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-amber-800"
-                      >
-                        <Info className="h-3 w-3" aria-hidden="true" />
-                        <span>{copy.qrRxShort}</span>
-                      </span>
-                    ) : null}
-                  </div>
+                  <p className="mt-1.5 flex items-center gap-1.5 truncate text-[11px] font-medium text-slate-600">
+                    <Building2
+                      className="h-3 w-3 shrink-0 text-[#0066CC]"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{product.facilityName}</span>
+                  </p>
                 </div>
 
                 <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                  <div>
-                    <p className="font-mono-tabular text-sm font-bold text-slate-900">
+                  <div className="flex items-center gap-2">
+                    <span
+                      title={
+                        product.stockQty === 0
+                          ? copy.outOfStock
+                          : `${product.stockQty} ${copy.inStockSuffix}`
+                      }
+                      className={`h-2 w-2 shrink-0 rounded-full ${
+                        product.stockQty === 0
+                          ? "bg-rose-500"
+                          : lowStock
+                            ? "bg-amber-500"
+                            : "bg-emerald-500"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <p
+                      dir="ltr"
+                      className="font-mono-tabular text-sm font-bold text-[#0B192C]"
+                    >
                       {formatMinorMoney(
                         product.priceMinor,
                         product.currencyCode,
                       )}
-                    </p>
-                    <p
-                      className={`font-mono-tabular text-[11px] font-medium ${
-                        product.stockQty === 0
-                          ? "text-rose-600"
-                          : lowStock
-                            ? "text-amber-700"
-                            : "text-slate-500"
-                      }`}
-                    >
-                      {product.stockQty === 0
-                        ? copy.outOfStock
-                        : lowStock
-                          ? `${copy.onlyLeftPrefix} ${product.stockQty} ${copy.onlyLeftSuffix}`
-                          : `${product.stockQty} ${copy.inStockSuffix}`}
                     </p>
                   </div>
 

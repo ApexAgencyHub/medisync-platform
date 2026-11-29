@@ -915,10 +915,10 @@ export function PatientHubWorkspace({
       >
         <VerificationGateNotice user={session?.user} compact />
 
-        {/* Compact Single-Row In-Page Care Quick-Jumps (no ClinicalOsRail route duplication, zero trailing void) */}
+        {/* Compact Single-Row Ceramic Quick-Jump Dock */}
         <nav
           aria-label="Patient homepage menu"
-          className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#D7E4F2] bg-white p-1.5 sm:grid-cols-4"
+          className="grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200/80 bg-white/95 p-1.5 shadow-[0_8px_24px_-16px_rgba(11,25,44,0.12)] sm:grid-cols-4"
         >
           {(
             [
@@ -926,40 +926,40 @@ export function PatientHubWorkspace({
                 href: "#patient-search",
                 label:
                   locale === "ar"
-                    ? "ابحث عن رعاية"
+                    ? "ابحث"
                     : locale === "fr"
-                      ? "Rechercher un soin"
-                      : "Search Care",
+                      ? "Rechercher"
+                      : "Search",
                 icon: Search,
               },
               {
                 href: "#patient-nearby",
                 label:
                   locale === "ar"
-                    ? "رعاية قريبة منك"
+                    ? "بالقرب"
                     : locale === "fr"
-                      ? "Soins à proximité"
-                      : "Nearby Care",
+                      ? "Proche"
+                      : "Nearby",
                 icon: MapPin,
               },
               {
                 href: "#patient-activity",
                 label:
                   locale === "ar"
-                    ? "مواعيدي والرحلات"
+                    ? "الزيارات"
                     : locale === "fr"
-                      ? "Rendez-vous & Trajets"
-                      : "Visits & Rides",
+                      ? "Visites"
+                      : "Visits",
                 icon: CalendarClock,
               },
               {
                 href: "#patient-folder",
                 label:
                   locale === "ar"
-                    ? "ملفي الصحي"
+                    ? "ملفي"
                     : locale === "fr"
-                      ? "Dossier Médical"
-                      : "Health Folder",
+                      ? "Dossier"
+                      : "Folder",
                 icon: FileText,
               },
             ] as const
@@ -969,7 +969,7 @@ export function PatientHubWorkspace({
               <a
                 key={jump.href}
                 href={jump.href}
-                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-[#F3F8FD] px-3 text-xs font-semibold text-[#0F243E] transition-colors hover:bg-[#EBF4FF] hover:text-[#0066CC]"
+                className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-[#F3F6FA] px-3 text-xs font-semibold text-[#0B192C] transition-colors hover:bg-[#EBF4FF] hover:text-[#0066CC]"
               >
                 <Icon
                   className="h-3.5 w-3.5 shrink-0 text-[#0066CC]"

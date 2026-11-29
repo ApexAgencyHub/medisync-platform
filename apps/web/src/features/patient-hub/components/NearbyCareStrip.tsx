@@ -8,7 +8,6 @@ import type {
 } from "@medisync/contracts";
 import { ArrowRight, MapPin, Stethoscope, Video } from "lucide-react";
 import { isNursingSpecialty } from "@/shared/config/morocco-standards";
-import { UiBadge } from "@/shared/ui/primitives";
 import {
   resolveDefaultAvatar,
   resolveFacilityPicture,
@@ -46,17 +45,14 @@ export function NearbyCareStrip({
       aria-label={copy.nearbyTitle}
       className="space-y-4 py-2"
     >
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div className="space-y-0.5">
-          <h2 className="text-lg font-bold tracking-tight text-slate-950 sm:text-xl">
-            {copy.nearbyTitle}
-          </h2>
-          <p className="text-xs text-slate-600">{copy.nearbySubtitle}</p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold tracking-tight text-[#0B192C] sm:text-xl">
+          {copy.nearbyTitle}
+        </h2>
 
         <Link
           href="/profiles"
-          className="inline-flex items-center gap-1 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] px-4 py-1.5 text-xs font-semibold text-slate-900 transition hover:bg-[#E1EBF2]"
+          className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0B192C] transition hover:bg-[#F3F6FA]"
         >
           <span>{copy.nearbyBrowseAll}</span>
           <ArrowRight
@@ -188,19 +184,21 @@ export function NearbyCareStrip({
                     className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                   />
                 </div>
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center gap-1.5">
                     {fac.openStatus === "OPEN" ? (
-                      <UiBadge tone="emerald" className="text-[10px]">
-                        {copy.openNowLabel}
-                      </UiBadge>
+                      <span
+                        title={copy.openNowLabel}
+                        className="h-2 w-2 shrink-0 rounded-full bg-emerald-500"
+                        aria-hidden="true"
+                      />
                     ) : null}
+                    <p className="truncate text-xs font-bold text-[#0B192C] sm:text-sm">
+                      <bdi dir="auto">{fac.name}</bdi>
+                    </p>
                   </div>
-                  <p className="truncate text-xs font-bold text-slate-950 sm:text-sm">
-                    <bdi dir="auto">{fac.name}</bdi>
-                  </p>
                   <p className="flex items-center gap-1 truncate text-[11px] text-slate-500">
-                    <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <MapPin className="h-3 w-3 shrink-0 text-[#0066CC]" aria-hidden="true" />
                     <span className="truncate">
                       <bdi dir="auto">{fac.address}</bdi>
                     </span>

@@ -10,22 +10,22 @@
   --font-mono:
     var(--font-sans), system-ui, -apple-system, sans-serif;
 
-  --color-slate-50: #f3f8fd;
-  --color-slate-100: #e8f1fa;
-  --color-slate-200: #d7e4f2;
-  --color-slate-300: #b7cde4;
-  --color-slate-400: #87a0bc;
-  --color-slate-500: #6b829d;
-  --color-slate-600: #4a627d;
-  --color-slate-700: #2f4661;
-  --color-slate-800: #1b314d;
-  --color-slate-900: #122844;
-  --color-slate-950: #0f243e;
+  --color-slate-50: #fafbfd;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #0b192c;
 }
 
 html {
-  background-color: #ffffff;
-  color: var(--ms-ink-primary);
+  background-color: #fafbfd;
+  color: #0b192c;
   font-family: var(--font-sans);
   scroll-behavior: smooth;
   text-rendering: optimizeLegibility;
@@ -53,23 +53,25 @@ html[dir="rtl"] .font-editorial {
   font-variant-numeric: tabular-nums;
 }
 
-/* Soft Clinical Medical Surfaces */
-.atlas-medical-grid {
+.ms-ceramic-card {
   background-color: #ffffff;
-  background-image: radial-gradient(
-    circle at top right,
-    rgba(0, 102, 204, 0.055),
-    transparent 52%
-  );
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  box-shadow: 0 2px 16px -8px rgba(11, 25, 44, 0.06);
+}
+
+.ms-glass-dock {
+  background-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow: 0 18px 42px -18px rgba(11, 25, 44, 0.16);
+}
+
+.atlas-medical-grid {
+  background-color: #fafbfd;
 }
 
 .atlas-ice-grid {
-  background-color: #f3f8fd;
-  background-image: radial-gradient(
-    circle at top right,
-    rgba(0, 102, 204, 0.075),
-    transparent 58%
-  );
+  background-color: #fafbfd;
 }
 
 .atlas-no-scrollbar {
@@ -81,7 +83,7 @@ html[dir="rtl"] .font-editorial {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ms-accent-primary);
+  outline: 2px solid #0066cc;
   outline-offset: 2px;
 }
 

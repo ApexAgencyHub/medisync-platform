@@ -17,8 +17,8 @@ import { ATLAS_NAV_ITEMS, type AppRouteKey } from "./AppHeader";
 import { isPendingStaffVerification } from "./VerificationGateNotice";
 
 /**
- * Pure White Persistent Left Medical Care Navigation Rail.
- * Enforces strict single-role isolation with crisp Clinical Blue active states.
+ * Pure Ceramic Permanent 64px Icon-Only Medical Navigation Rail.
+ * Zero label bloat on desktop — clean tooltips & screen-reader labels only.
  */
 export function ClinicalOsRail({
   activeRoute,
@@ -50,24 +50,21 @@ export function ClinicalOsRail({
 
   const railTitle = isConsumerOrGuest
     ? locale === "fr"
-      ? "Services de soins"
+      ? "Services"
       : locale === "ar"
-        ? "خدمات الرعاية"
-        : "Care Services"
+        ? "الخدمات"
+        : "Care"
     : sessionUser
       ? formatRoleLabel(sessionUser.role, locale)
-      : "Medical Workspace";
+      : "Workspace";
 
   return (
     <aside
       aria-label="Medical Navigation Sidebar"
-      className="hidden lg:sticky lg:top-14 xl:top-16 lg:flex lg:h-[calc(100dvh-3.5rem)] xl:h-[calc(100dvh-4rem)] lg:w-[64px] xl:w-[208px] lg:shrink-0 lg:flex-col border-e border-[#D7E4F2] bg-white text-[#0F243E] transition-[width] duration-150"
+      className="hidden lg:sticky lg:top-14 lg:flex lg:h-[calc(100dvh-3.5rem)] lg:w-16 lg:shrink-0 lg:flex-col border-e border-slate-200/80 bg-white/95 text-[#0B192C]"
     >
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3 xl:px-3 xl:py-3.5 [scrollbar-width:thin]">
-        <div className="mb-2.5 flex items-center justify-center xl:justify-between xl:px-2.5">
-          <span className="hidden truncate text-[11px] font-semibold text-[#6B829D] xl:inline">
-            {railTitle}
-          </span>
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3 [scrollbar-width:none]">
+        <div className="mb-3 flex items-center justify-center">
           <span
             aria-hidden="true"
             title={railTitle}
@@ -77,7 +74,7 @@ export function ClinicalOsRail({
           />
         </div>
 
-        <ul className="space-y-1">
+        <ul className="space-y-1.5">
           {railItems.map((item) => {
             const Icon = item.icon;
             const active = item.href === activeRoute;
@@ -87,24 +84,16 @@ export function ClinicalOsRail({
                 <Link
                   href={item.href}
                   title={label}
+                  aria-label={label}
                   aria-current={active ? "page" : undefined}
-                  className={`group flex min-h-[38px] items-center justify-center gap-2.5 rounded-xl px-2 py-2 text-[12.5px] font-medium transition-colors xl:justify-start xl:px-3 ${
+                  className={`group flex h-10 w-10 mx-auto items-center justify-center rounded-xl transition-all active:scale-95 ${
                     active
-                      ? "border border-[#BFDBFE] bg-[#EBF4FF] font-semibold text-[#0052A3]"
-                      : "border border-transparent text-[#4A627D] hover:bg-[#F3F8FD] hover:text-[#0F243E]"
+                      ? "bg-[#0066CC] text-white shadow-[0_6px_16px_-6px_rgba(0,102,204,0.55)]"
+                      : "text-slate-500 hover:bg-slate-100 hover:text-[#0066CC]"
                   }`}
                 >
-                  <Icon
-                    className={`h-4 w-4 shrink-0 ${
-                      active
-                        ? "text-[#0066CC]"
-                        : "text-[#7D96B2] group-hover:text-[#0066CC]"
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span className="sr-only min-w-0 flex-1 truncate xl:not-sr-only">
-                    {label}
-                  </span>
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="sr-only">{label}</span>
                 </Link>
               </li>
             );

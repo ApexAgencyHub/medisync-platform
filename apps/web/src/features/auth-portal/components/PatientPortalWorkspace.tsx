@@ -226,47 +226,20 @@ export function PatientPortalWorkspace({
       <div dir={isRtl ? "rtl" : "ltr"} className="mx-auto max-w-5xl py-2 sm:py-5">
         <div className="grid overflow-hidden rounded-2xl border border-[#D7E4F2] bg-white shadow-[0_14px_36px_-16px_rgba(15,36,62,0.12)] lg:grid-cols-12">
           {/* Pure White / Soft Clinical Sky Care Column */}
-          <aside className="atlas-ice-grid flex flex-col justify-start gap-6 border-b border-[#D7E4F2] text-[#0F243E] lg:col-span-5 lg:border-e lg:border-b-0">
-            <div className="p-6 sm:p-7">
-              <p className="inline-flex items-center gap-2 rounded-full border border-[#BFDBFE] bg-[#EBF4FF] px-3 py-1 text-xs font-semibold text-[#0052A3]">
-                <span className="h-2 w-2 rounded-full bg-[#0066CC]" />
-                <span>
-                  {locale === "ar"
-                    ? `بوابة رعاية المرضى · ${activeCountryCode}`
-                    : locale === "fr"
-                      ? `Portail Patient · ${activeCountryCode}`
-                      : `Patient Care Portal · ${activeCountryCode}`}
-                </span>
-              </p>
-              <p className="font-editorial mt-3.5 text-2xl font-bold leading-snug text-[#0F243E] sm:text-[28px]">
+          <aside className="relative flex flex-col justify-end overflow-hidden border-b border-slate-200/80 bg-[#0B192C] text-white lg:col-span-5 lg:border-e lg:border-b-0">
+            <img
+              src="/media/facilities/clinic-interior.webp"
+              alt={consumer.photoAlt}
+              width={960}
+              height={720}
+              className="h-52 w-full object-cover lg:absolute lg:inset-0 lg:h-full lg:w-full"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B192C]/90 via-[#0B192C]/35 to-transparent" />
+            <div className="relative z-10 p-6 sm:p-7">
+              <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
+              <p className="font-editorial mt-2.5 text-xl font-semibold leading-snug text-white sm:text-2xl">
                 {consumer.photoCaption}
               </p>
-              <div className="mt-4 flex flex-wrap gap-1.5 text-[11px] font-semibold text-[#4A627D]">
-                <span className="rounded-full border border-[#D7E4F2] bg-white px-2.5 py-1">
-                  {locale === "ar"
-                    ? "محمي بقانون CNDP 09-08"
-                    : locale === "fr"
-                      ? "Protégé Loi CNDP 09-08"
-                      : "CNDP 09-08 Protected"}
-                </span>
-                <span className="rounded-full border border-[#D7E4F2] bg-white px-2.5 py-1">
-                  {locale === "ar"
-                    ? "رمز SMS · جوجل"
-                    : locale === "fr"
-                      ? "SMS OTP · Google"
-                      : "Phone OTP · Google"}
-                </span>
-              </div>
-            </div>
-
-            <div className="relative hidden overflow-hidden border-t border-[#D7E4F2] lg:block">
-              <img
-                src="/media/facilities/clinic-interior.webp"
-                alt={consumer.photoAlt}
-                width={960}
-                height={720}
-                className="aspect-[16/10] w-full object-cover"
-              />
             </div>
           </aside>
 
@@ -294,11 +267,9 @@ export function PatientPortalWorkspace({
                 </div>
               ) : null}
 
-              <div className="mb-5">
-                <p className="font-mono-tabular text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#0066CC]">
-                  {consumer.eyebrow}
-                </p>
-                <h1 className="font-editorial mt-1 text-3xl leading-[1.08] text-[#0F243E] sm:text-[34px]">
+              <div className="mb-5 flex items-center gap-2.5">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#0066CC]" aria-hidden="true" />
+                <h1 className="font-editorial text-2xl font-bold leading-tight text-[#0B192C] sm:text-3xl">
                   {showRecovery ? consumer.recoveryTitle : consumer.title}
                 </h1>
               </div>

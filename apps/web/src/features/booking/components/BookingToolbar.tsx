@@ -15,7 +15,7 @@ import { useLocale } from "@/shared/i18n/locale-store";
 import type { SpecialtyOption } from "@/shared/i18n/specialties";
 import { MoroccanPlacePicker } from "@/shared/ui/MoroccanPlacePicker";
 import { UiSelect, UiSwitch } from "@/shared/ui/primitives";
-import { MoroccanComplianceBadge, TactilePillGroup } from "@/shared/ui/TactileControls";
+import { TactilePillGroup } from "@/shared/ui/TactileControls";
 import { BOOKING_COPY } from "../booking-i18n";
 import type { BookingTab, ProviderCategoryFilter } from "./booking-utils";
 
@@ -176,8 +176,6 @@ export function BookingToolbar({
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
-
-              <MoroccanComplianceBadge domain="patient" locale={locale} />
 
               {availableInsurances.length > 0 ? (
                 <div className="space-y-1.5">

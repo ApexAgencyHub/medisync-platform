@@ -4,10 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch --experimental-strip-types src/main.ts",
+    "dev": "node scripts/dev.mjs",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.cpSync('src/shared/db/migrations','dist/shared/db/migrations',{recursive:true});\"",
-    "seed": "node --experimental-strip-types src/shared/db/seed-cli.ts",
+    "seed": "pnpm run build && node dist/shared/db/seed-cli.js",
     "test": "vitest run"
   },
   "dependencies": {
