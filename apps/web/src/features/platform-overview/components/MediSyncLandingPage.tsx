@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Volume2, VolumeX } from "lucide-react";
 import { useLocale } from "@/shared/i18n/locale-store";
@@ -212,17 +212,64 @@ const DEMO_SLOTS = ["09:30", "10:15", "11:00", "14:30"] as const;
 
 export interface MediSyncLandingPageProps {
   heroVideoSrc?: string;
+  heroVideoPlaylist?: readonly string[];
 }
 
 /** Minimalist SaaS landing page with an optional hero cinema video stage and interactive product preview. */
 export function MediSyncLandingPage({
   heroVideoSrc,
+  heroVideoPlaylist,
 }: MediSyncLandingPageProps) {
   const { locale, isRtl } = useLocale();
   const copy = LANDING_COPY[locale];
   const [stageMode, setStageMode] = useState<StageMode>("consult");
   const [selectedSlot, setSelectedSlot] = useState<string>("10:15");
   const [muted, setMuted] = useState(true);
+  const [activeClipIndex, setActiveClipIndex] = useState(0);
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+  const prevClipIndexRef = useRef(0);
+
+  const videoSources =
+    heroVideoPlaylist && heroVideoPlaylist.length > 0
+      ? heroVideoPlaylist
+      : heroVideoSrc
+        ? [heroVideoSrc]
+        : [];
+
+  useEffect(() => {
+    if (videoSources.length === 0) return;
+
+    const activeVideo = videoRefs.current[activeClipIndex];
+    if (activeVideo) {
+      if (prevClipIndexRef.current !== activeClipIndex) {
+        activeVideo.currentTime = 0;
+      }
+      void activeVideo.play().catch(() => {});
+    }
+    prevClipIndexRef.current = activeClipIndex;
+
+    const pauseTimer = window.setTimeout(() => {
+      videoRefs.current.forEach((video, index) => {
+        if (video && index !== activeClipIndex) {
+          video.pause();
+        }
+      });
+    }, 750);
+
+    return () => {
+      window.clearTimeout(pauseTimer);
+    };
+  }, [activeClipIndex, videoSources.length]);
+
+  useEffect(() => {
+    if (videoSources.length === 0) return;
+
+    videoRefs.current.forEach((video) => {
+      if (video) {
+        video.muted = muted;
+      }
+    });
+  }, [muted, videoSources.length]);
 
   return (
     <div
@@ -262,21 +309,70 @@ export function MediSyncLandingPage({
 
         {/* Widescreen Cinema / Interactive Stage */}
         <div className="mt-14 overflow-hidden rounded-[28px] bg-[#07111F] text-white ring-1 ring-slate-900/10 shadow-[0_36px_96px_-28px_rgba(11,25,44,0.34)] sm:mt-16 sm:rounded-[34px]">
-          {heroVideoSrc ? (
+          {videoSources.length > 0 ? (
             <div className="relative aspect-video w-full bg-[#07111F]">
-              <video
-                src={heroVideoSrc}
-                autoPlay
-                muted={muted}
-                loop
-                playsInline
-                className="h-full w-full object-cover"
+              {videoSources.map((src, index) => {
+                const isActive = index === activeClipIndex;
+                return (
+                  <video
+                    key={src}
+                    ref={(el) => {
+                      videoRefs.current[index] = el;
+                    }}
+                    src={src}
+                    autoPlay={index === 0}
+                    muted={muted}
+                    loop={videoSources.length === 1}
+                    playsInline
+                    preload={isActive ? "auto" : "metadata"}
+                    onEnded={() => {
+                      if (index === activeClipIndex && videoSources.length > 1) {
+                        setActiveClipIndex((prev) => (prev + 1) % videoSources.length);
+                      }
+                    }}
+                    className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-out ${
+                      isActive ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"
+                    }`}
+                  />
+                );
+              })}
+
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-20 bg-gradient-to-t from-black/35 to-transparent"
               />
+
+              {videoSources.length > 1 ? (
+                <div className="absolute bottom-5 start-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rtl:translate-x-1/2">
+                  {videoSources.map((src, index) => {
+                    const isActive = index === activeClipIndex;
+                    return (
+                      <button
+                        key={src}
+                        type="button"
+                        aria-label={`Scene ${index + 1}`}
+                        aria-pressed={isActive}
+                        onClick={() => setActiveClipIndex(index)}
+                        className="py-2"
+                      >
+                        <span
+                          className={`block h-1 w-8 rounded-full transition-all ${
+                            isActive
+                              ? "bg-white"
+                              : "bg-white/35 hover:bg-white/65"
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+
               <button
                 type="button"
                 aria-label={muted ? "Unmute video" : "Mute video"}
                 onClick={() => setMuted((prev) => !prev)}
-                className="absolute bottom-5 end-5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition hover:bg-black/65"
+                className="absolute bottom-5 end-5 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition hover:bg-black/65"
               >
                 {muted ? (
                   <VolumeX className="h-4 w-4" aria-hidden="true" />
