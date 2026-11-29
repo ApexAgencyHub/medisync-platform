@@ -11,13 +11,7 @@ export default function HomePage() {
 
       <main className="flex flex-1 flex-col">
         <ConsumerHomeRedirect />
-        <MediSyncLandingPage
-          heroVideoPlaylist={[
-            "/media/videos/hero-clinic-arrival.mp4",
-            "/media/videos/hero-consultation.mp4",
-            "/media/videos/hero-hospital-hub.mp4",
-          ]}
-        />
+        <MediSyncLandingPage />
       </main>
     </div>
   );

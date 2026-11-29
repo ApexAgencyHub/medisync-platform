@@ -1,32 +1,42 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Volume2, VolumeX } from "lucide-react";
+import { ArrowUpRight, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useLocale } from "@/shared/i18n/locale-store";
 
-type StageMode = "consult" | "dispense" | "dispatch";
+export type ServiceClipId = "consult" | "pharmacy" | "ambulance" | "nursing";
+
+export interface ServiceClipSource {
+  id: ServiceClipId;
+  src: string;
+}
+
+export const DEFAULT_SERVICE_CLIPS: readonly ServiceClipSource[] = [
+  { id: "consult", src: "/media/videos/service-consultation.mp4" },
+  { id: "pharmacy", src: "/media/videos/service-pharmacy.mp4" },
+  { id: "ambulance", src: "/media/videos/service-ambulance.mp4" },
+  { id: "nursing", src: "/media/videos/service-nursing.mp4" },
+];
+
+interface ServiceChapterCopy {
+  title: string;
+  body: string;
+  cta: string;
+  href: string;
+}
 
 interface LandingCopy {
   headline: string;
   subtitle: string;
   ctaPrimary: string;
   ctaSecondary: string;
-  modes: Record<StageMode, string>;
-  consultDoctor: string;
-  consultRole: string;
-  consultAction: string;
-  dispenseTitle: string;
-  dispenseDetail: string;
-  dispenseAction: string;
-  dispatchRoute: string;
-  dispatchAction: string;
-  pillars: ReadonlyArray<{
-    title: string;
-    body: string;
-    cta: string;
-    href: string;
-  }>;
+  playLabel: string;
+  pauseLabel: string;
+  muteLabel: string;
+  unmuteLabel: string;
+  reelAriaLabel: string;
+  services: Record<ServiceClipId, ServiceChapterCopy>;
   proTitle: string;
   proSubtitle: string;
   proCta: string;
@@ -38,42 +48,40 @@ const LANDING_COPY: Record<"en" | "fr" | "ar", LandingCopy> = {
   en: {
     headline: "Healthcare, in motion.",
     subtitle:
-      "Appointments, pharmacy fulfillment, and emergency response in one quiet system.",
+      "Specialist booking, connected pharmacy pickup, live ambulance dispatch, and home nursing in one quiet system.",
     ctaPrimary: "Book Care",
     ctaSecondary: "MediSync Pro",
-    modes: {
-      consult: "Consult",
-      dispense: "Dispense",
-      dispatch: "Dispatch",
-    },
-    consultDoctor: "Dr. Salma Benali",
-    consultRole: "Cardiology · Casablanca",
-    consultAction: "Reserve",
-    dispenseTitle: "Amoxicillin 500 mg",
-    dispenseDetail: "Pharmacie Maarif · Ready for pickup",
-    dispenseAction: "Open Pharmacy",
-    dispatchRoute: "Casablanca Central → CHU Ibn Rochd",
-    dispatchAction: "Open Dispatch",
-    pillars: [
-      {
-        title: "Clinical Booking",
-        body: "Direct scheduling with verified specialists, video consultations, and home nurses.",
-        cta: "Schedule",
+    playLabel: "Play video",
+    pauseLabel: "Pause video",
+    muteLabel: "Mute audio",
+    unmuteLabel: "Unmute audio",
+    reelAriaLabel: "Interactive platform service showcase",
+    services: {
+      consult: {
+        title: "Specialist Care",
+        body: "Book verified Moroccan cardiologists and physicians in clinic or on video.",
+        cta: "Book a doctor",
         href: "/booking",
       },
-      {
+      pharmacy: {
         title: "Connected Pharmacy",
-        body: "Digital prescriptions routed immediately to nearby dispensing pharmacies.",
-        cta: "Browse",
+        body: "Send digital prescriptions directly to nearby pharmacies for ready pickup.",
+        cta: "Open Pharmacy",
         href: "/pharmacy",
       },
-      {
-        title: "Urgent Dispatch",
-        body: "Live medical transport coordination across thirty-five Moroccan cities.",
-        cta: "Network",
-        href: "/map",
+      ambulance: {
+        title: "Ambulance Dispatch",
+        body: "Request urgent medical transport tracked live to the nearest hospital bay.",
+        cta: "Open Live Dispatch",
+        href: "/map?layer=DRIVER",
       },
-    ],
+      nursing: {
+        title: "Home Nursing",
+        body: "Schedule licensed nurses for home vitals, recovery monitoring, and follow-up care.",
+        cta: "Request Home Nurse",
+        href: "/booking",
+      },
+    },
     proTitle: "Built for clinical teams.",
     proSubtitle:
       "Separate portals for consultations, nursing rounds, dispensing, lab diagnostics, and hospital oversight.",
@@ -95,42 +103,40 @@ const LANDING_COPY: Record<"en" | "fr" | "ar", LandingCopy> = {
   fr: {
     headline: "La santé, en mouvement.",
     subtitle:
-      "Rendez-vous, pharmacie connectée et réponse d'urgence dans un système unifié.",
+      "Rendez-vous spécialistes, pharmacie connectée, régulation SMUR et soins infirmiers à domicile dans un seul système.",
     ctaPrimary: "Prendre rendez-vous",
     ctaSecondary: "MediSync Pro",
-    modes: {
-      consult: "Consulter",
-      dispense: "Pharmacie",
-      dispatch: "Urgences",
-    },
-    consultDoctor: "Dr. Salma Benali",
-    consultRole: "Cardiologie · Casablanca",
-    consultAction: "Réserver",
-    dispenseTitle: "Amoxicilline 500 mg",
-    dispenseDetail: "Pharmacie Maarif · Prête au retrait",
-    dispenseAction: "Ouvrir Pharmacie",
-    dispatchRoute: "Casablanca Centre → CHU Ibn Rochd",
-    dispatchAction: "Voir le réseau",
-    pillars: [
-      {
-        title: "Prise de rendez-vous",
-        body: "Accès direct aux spécialistes vérifiés, téléconsultations et infirmiers à domicile.",
-        cta: "Planifier",
+    playLabel: "Lire la vidéo",
+    pauseLabel: "Mettre en pause",
+    muteLabel: "Couper le son",
+    unmuteLabel: "Activer le son",
+    reelAriaLabel: "Présentation interactive des services de la plateforme",
+    services: {
+      consult: {
+        title: "Spécialistes vérifiés",
+        body: "Prenez rendez-vous avec nos médecins au cabinet ou en téléconsultation.",
+        cta: "Consulter un médecin",
         href: "/booking",
       },
-      {
+      pharmacy: {
         title: "Pharmacie connectée",
-        body: "Ordonnances numériques transmises instantanément aux officines ouvertes.",
-        cta: "Explorer",
+        body: "Transférez vos ordonnances numériques vers les officines prêtes au retrait.",
+        cta: "Ouvrir la pharmacie",
         href: "/pharmacy",
       },
-      {
-        title: "Régulation médicale",
-        body: "Coordination des transports sanitaires en direct dans plus de trente-cinq villes.",
-        cta: "Réseau",
-        href: "/map",
+      ambulance: {
+        title: "Régulation ambulancière",
+        body: "Déclenchez une prise en charge urgente suivie en direct jusqu'aux urgences.",
+        cta: "Régulation en direct",
+        href: "/map?layer=DRIVER",
       },
-    ],
+      nursing: {
+        title: "Soins à domicile",
+        body: "Planifiez une infirmière diplômée pour le suivi des constantes à la maison.",
+        cta: "Soins à domicile",
+        href: "/booking",
+      },
+    },
     proTitle: "Conçu pour les équipes médicales.",
     proSubtitle:
       "Des espaces dédiés aux consultations, soins infirmiers, délivrance, biologie et pilotage hospitalier.",
@@ -152,42 +158,40 @@ const LANDING_COPY: Record<"en" | "fr" | "ar", LandingCopy> = {
   ar: {
     headline: "الرعاية الصحية، بحركة مستمرة.",
     subtitle:
-      "المواعيد الطبية، الصيدلية المتصلة، والإسعاف الفوري في منظومة واحدة هادئة.",
+      "حجز الأطباء، الصيدلية المتصلة، توجيه سيارات الإسعاف، والتمريض المنزلي في منظومة واحدة هادئة.",
     ctaPrimary: "احجز موعداً",
     ctaSecondary: "بوابة المهنيين",
-    modes: {
-      consult: "استشارة",
-      dispense: "الصيدلية",
-      dispatch: "التوجيه",
-    },
-    consultDoctor: "د. سلمى بنعلي",
-    consultRole: "أمراض القلب · الدار البيضاء",
-    consultAction: "تأكيد الموعد",
-    dispenseTitle: "Amoxicillin 500 mg",
-    dispenseDetail: "صيدلية المعاريف · جاهز للاستلام",
-    dispenseAction: "فتح الصيدلية",
-    dispatchRoute: "وسط الدار البيضاء ← مستشفى ابن رشد",
-    dispatchAction: "خريطة التوجيه",
-    pillars: [
-      {
-        title: "حجز المواعيد",
-        body: "حجز مباشر مع الأطباء المعتمدين والاستشارات المرئية والتمريض المنزلي.",
-        cta: "احجز الآن",
+    playLabel: "تشغيل الفيديو",
+    pauseLabel: "إيقاف مؤقت",
+    muteLabel: "كتم الصوت",
+    unmuteLabel: "تشغيل الصوت",
+    reelAriaLabel: "عرض تفاعلي لخدمات المنصة",
+    services: {
+      consult: {
+        title: "استشارة طبية",
+        body: "احجز مع أطباء قلب وأخصائيين معتمدين بالعيادة أو عبر الاستشارة المرئية.",
+        cta: "احجز طبيباً",
         href: "/booking",
       },
-      {
-        title: "الصيدلية الرقمية",
-        body: "إرسال الوصفات الطبية مباشرة إلى أقرب الصيدليات المتاحة.",
-        cta: "تصفح",
+      pharmacy: {
+        title: "الصيدلية المتصلة",
+        body: "أرسل الوصفات الرقمية مباشرة إلى أقرب صيدلية جاهزة للتسليم.",
+        cta: "فتح الصيدلية",
         href: "/pharmacy",
       },
-      {
-        title: "الإسعاف الفوري",
-        body: "توجيه النقل الطبي المباشر عبر أكثر من خمس وثلاثين مدينة مغربية.",
-        cta: "الشبكة",
-        href: "/map",
+      ambulance: {
+        title: "توجيه الإسعاف",
+        body: "اطلب نقلًا طبياً عاجلاً مع تتبع مباشر حتى بوابة المستشفى.",
+        cta: "التوجيه الفوري",
+        href: "/map?layer=DRIVER",
       },
-    ],
+      nursing: {
+        title: "تمريض منزلي",
+        body: "رتّب زيارات ممرضين معتمدين لمتابعة الضغط والرعاية داخل المنزل.",
+        cta: "طلب تمريض منزلي",
+        href: "/booking",
+      },
+    },
     proTitle: "مصمم للفرق الطبية.",
     proSubtitle:
       "بوابات منفصلة للاستشارات والتمريض والصيدلية والمختبر وإدارة المستشفيات.",
@@ -208,49 +212,71 @@ const LANDING_COPY: Record<"en" | "fr" | "ar", LandingCopy> = {
   },
 };
 
-const DEMO_SLOTS = ["09:30", "10:15", "11:00", "14:30"] as const;
-
 export interface MediSyncLandingPageProps {
-  heroVideoSrc?: string;
-  heroVideoPlaylist?: readonly string[];
+  serviceClips?: readonly ServiceClipSource[];
 }
 
-/** Minimalist SaaS landing page with an optional hero cinema video stage and interactive product preview. */
+/** Interactive 4-service video showcase landing page in Ceramic minimalism with EN/FR/AR RTL parity. */
 export function MediSyncLandingPage({
-  heroVideoSrc,
-  heroVideoPlaylist,
+  serviceClips = DEFAULT_SERVICE_CLIPS,
 }: MediSyncLandingPageProps) {
   const { locale, isRtl } = useLocale();
   const copy = LANDING_COPY[locale];
-  const [stageMode, setStageMode] = useState<StageMode>("consult");
-  const [selectedSlot, setSelectedSlot] = useState<string>("10:15");
-  const [muted, setMuted] = useState(true);
-  const [activeClipIndex, setActiveClipIndex] = useState(0);
-  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
-  const prevClipIndexRef = useRef(0);
+  const clips = serviceClips.length > 0 ? serviceClips : DEFAULT_SERVICE_CLIPS;
 
-  const videoSources =
-    heroVideoPlaylist && heroVideoPlaylist.length > 0
-      ? heroVideoPlaylist
-      : heroVideoSrc
-        ? [heroVideoSrc]
-        : [];
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [muted, setMuted] = useState(true);
+  const [clipProgress, setClipProgress] = useState(0);
+
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+  const prevIndexRef = useRef(0);
+
+  const safeIndex = activeIndex < clips.length ? activeIndex : 0;
+  const activeClip = clips[safeIndex] ?? DEFAULT_SERVICE_CLIPS[0]!;
+  const activeService = copy.services[activeClip.id];
+
+  function selectClip(index: number) {
+    if (index < 0 || index >= clips.length) return;
+    setActiveIndex(index);
+    setClipProgress(0);
+    setIsPlaying(true);
+  }
+
+  function handleChapterKeyDown(
+    event: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const forward = isRtl
+      ? event.key === "ArrowLeft"
+      : event.key === "ArrowRight";
+    const nextIndex = forward
+      ? (index + 1) % clips.length
+      : (index - 1 + clips.length) % clips.length;
+    selectClip(nextIndex);
+  }
 
   useEffect(() => {
-    if (videoSources.length === 0) return;
+    if (clips.length === 0) return;
 
-    const activeVideo = videoRefs.current[activeClipIndex];
+    const activeVideo = videoRefs.current[safeIndex];
     if (activeVideo) {
-      if (prevClipIndexRef.current !== activeClipIndex) {
+      if (prevIndexRef.current !== safeIndex) {
         activeVideo.currentTime = 0;
       }
-      void activeVideo.play().catch(() => {});
+      if (isPlaying) {
+        void activeVideo.play().catch(() => {});
+      } else {
+        activeVideo.pause();
+      }
     }
-    prevClipIndexRef.current = activeClipIndex;
+    prevIndexRef.current = safeIndex;
 
     const pauseTimer = window.setTimeout(() => {
       videoRefs.current.forEach((video, index) => {
-        if (video && index !== activeClipIndex) {
+        if (video && index !== safeIndex) {
           video.pause();
         }
       });
@@ -259,17 +285,15 @@ export function MediSyncLandingPage({
     return () => {
       window.clearTimeout(pauseTimer);
     };
-  }, [activeClipIndex, videoSources.length]);
+  }, [safeIndex, isPlaying, clips.length]);
 
   useEffect(() => {
-    if (videoSources.length === 0) return;
-
     videoRefs.current.forEach((video) => {
       if (video) {
         video.muted = muted;
       }
     });
-  }, [muted, videoSources.length]);
+  }, [muted, clips.length]);
 
   return (
     <div
@@ -281,10 +305,10 @@ export function MediSyncLandingPage({
         className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(ellipse_at_top,rgba(0,102,204,0.07),transparent_65%)]"
       />
 
-      {/* Editorial Hero */}
-      <section className="relative mx-auto max-w-6xl px-5 pt-14 pb-16 sm:px-8 sm:pt-24 sm:pb-24">
+      {/* Editorial Hero & Interactive 4-Service Cinema Showcase */}
+      <section className="relative mx-auto max-w-6xl px-5 pt-10 pb-16 sm:px-8 sm:pt-16 sm:pb-24">
         <div className="mx-auto max-w-3xl text-center">
-          <h1 className="font-editorial text-4xl font-semibold leading-[1.03] tracking-[-0.04em] text-[#0B192C] sm:text-6xl lg:text-[70px]">
+          <h1 className="font-editorial text-4xl font-semibold leading-[1.03] tracking-[-0.04em] text-[#0B192C] sm:text-6xl lg:text-[68px]">
             {copy.headline}
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-slate-500 sm:text-lg">
@@ -307,72 +331,89 @@ export function MediSyncLandingPage({
           </div>
         </div>
 
-        {/* Widescreen Cinema / Interactive Stage */}
-        <div className="mt-14 overflow-hidden rounded-[28px] bg-[#07111F] text-white ring-1 ring-slate-900/10 shadow-[0_36px_96px_-28px_rgba(11,25,44,0.34)] sm:mt-16 sm:rounded-[34px]">
-          {videoSources.length > 0 ? (
-            <div className="relative aspect-video w-full bg-[#07111F]">
-              {videoSources.map((src, index) => {
-                const isActive = index === activeClipIndex;
-                return (
-                  <video
-                    key={src}
-                    ref={(el) => {
-                      videoRefs.current[index] = el;
-                    }}
-                    src={src}
-                    autoPlay={index === 0}
-                    muted={muted}
-                    loop={videoSources.length === 1}
-                    playsInline
-                    preload={isActive ? "auto" : "metadata"}
-                    onEnded={() => {
-                      if (index === activeClipIndex && videoSources.length > 1) {
-                        setActiveClipIndex((prev) => (prev + 1) % videoSources.length);
-                      }
-                    }}
-                    className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-out ${
-                      isActive ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"
-                    }`}
-                  />
-                );
-              })}
+        {/* Interactive Widescreen Service Cinema */}
+        <div
+          aria-label={copy.reelAriaLabel}
+          className="mt-10 overflow-hidden rounded-[28px] bg-[#07111F] text-white ring-1 ring-slate-900/10 shadow-[0_36px_96px_-28px_rgba(11,25,44,0.34)] sm:mt-12 sm:rounded-[34px]"
+        >
+          <div className="relative aspect-video w-full bg-[#07111F]">
+            {clips.map((clip, index) => {
+              const isActive = index === safeIndex;
+              return (
+                <video
+                  key={clip.id}
+                  ref={(el) => {
+                    videoRefs.current[index] = el;
+                  }}
+                  src={clip.src}
+                  autoPlay={index === 0}
+                  muted={muted}
+                  loop={clips.length === 1}
+                  playsInline
+                  preload={isActive ? "auto" : "metadata"}
+                  onClick={() => {
+                    if (isActive) {
+                      setIsPlaying((prev) => !prev);
+                    }
+                  }}
+                  onTimeUpdate={(event) => {
+                    if (index !== safeIndex) return;
+                    const el = event.currentTarget;
+                    if (el.duration > 0) {
+                      setClipProgress(
+                        Math.min(100, (el.currentTime / el.duration) * 100),
+                      );
+                    }
+                  }}
+                  onEnded={() => {
+                    if (index === safeIndex && isPlaying && clips.length > 1) {
+                      setClipProgress(0);
+                      setActiveIndex((prev) => (prev + 1) % clips.length);
+                    }
+                  }}
+                  className={`absolute inset-0 h-full w-full cursor-pointer object-cover transition-opacity duration-700 ease-out ${
+                    isActive
+                      ? "z-10 opacity-100"
+                      : "pointer-events-none z-0 opacity-0"
+                  }`}
+                />
+              );
+            })}
 
-              <div
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-black/60 via-black/20 to-transparent"
+            />
+
+            <Link
+              href={activeService.href}
+              className="absolute bottom-4 start-4 z-30 inline-flex h-10 items-center gap-1.5 rounded-full bg-white/92 px-5 text-xs font-semibold text-[#0B192C] shadow-lg backdrop-blur-md transition hover:bg-white sm:bottom-6 sm:start-6 sm:text-sm"
+            >
+              <span>{activeService.cta}</span>
+              <ArrowUpRight
+                className="h-4 w-4 rtl:-scale-x-100"
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-20 bg-gradient-to-t from-black/35 to-transparent"
               />
+            </Link>
 
-              {videoSources.length > 1 ? (
-                <div className="absolute bottom-5 start-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rtl:translate-x-1/2">
-                  {videoSources.map((src, index) => {
-                    const isActive = index === activeClipIndex;
-                    return (
-                      <button
-                        key={src}
-                        type="button"
-                        aria-label={`Scene ${index + 1}`}
-                        aria-pressed={isActive}
-                        onClick={() => setActiveClipIndex(index)}
-                        className="py-2"
-                      >
-                        <span
-                          className={`block h-1 w-8 rounded-full transition-all ${
-                            isActive
-                              ? "bg-white"
-                              : "bg-white/35 hover:bg-white/65"
-                          }`}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : null}
-
+            <div className="absolute bottom-4 end-4 z-30 flex items-center gap-2 sm:bottom-6 sm:end-6">
               <button
                 type="button"
-                aria-label={muted ? "Unmute video" : "Mute video"}
+                aria-label={isPlaying ? copy.pauseLabel : copy.playLabel}
+                onClick={() => setIsPlaying((prev) => !prev)}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition hover:bg-black/65"
+              >
+                {isPlaying ? (
+                  <Pause className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Play className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+              <button
+                type="button"
+                aria-label={muted ? copy.unmuteLabel : copy.muteLabel}
                 onClick={() => setMuted((prev) => !prev)}
-                className="absolute bottom-5 end-5 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition hover:bg-black/65"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition hover:bg-black/65"
               >
                 {muted ? (
                   <VolumeX className="h-4 w-4" aria-hidden="true" />
@@ -381,207 +422,62 @@ export function MediSyncLandingPage({
                 )}
               </button>
             </div>
-          ) : (
-            <div className="relative flex min-h-[380px] flex-col justify-between p-6 sm:min-h-[460px] sm:p-10">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(0,102,204,0.22),transparent_48%),radial-gradient(circle_at_82%_78%,rgba(15,157,136,0.16),transparent_45%)]"
-              />
-
-              {/* Clean Minimal Mode Switcher — Zero Icons, Zero Badges */}
-              <div className="relative z-10 flex items-center justify-between gap-4 border-b border-white/10 pb-5">
-                <div className="flex items-center gap-6">
-                  {(["consult", "dispense", "dispatch"] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setStageMode(mode)}
-                      className={`text-sm font-medium transition-colors ${
-                        stageMode === mode
-                          ? "text-white"
-                          : "text-white/45 hover:text-white/80"
-                      }`}
-                    >
-                      {copy.modes[mode]}
-                    </button>
-                  ))}
-                </div>
-                <span dir="ltr" className="font-mono-tabular text-xs text-white/40">
-                  MA · 35+
-                </span>
-              </div>
-
-              {/* Dynamic Interactive Preview Canvas */}
-              <div className="relative z-10 my-auto py-8">
-                {stageMode === "consult" ? (
-                  <div className="mx-auto flex max-w-2xl flex-col gap-7 rounded-2xl bg-white/[0.05] p-6 ring-1 ring-white/10 backdrop-blur-md sm:p-8">
-                    <div className="flex flex-wrap items-baseline justify-between gap-4">
-                      <div>
-                        <p className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
-                          {copy.consultDoctor}
-                        </p>
-                        <p className="mt-1 text-sm text-white/60">
-                          {copy.consultRole}
-                        </p>
-                      </div>
-                      <span dir="ltr" className="font-mono-tabular text-sm font-medium text-emerald-300">
-                        350 MAD
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                      {DEMO_SLOTS.map((slot) => {
-                        const active = selectedSlot === slot;
-                        return (
-                          <button
-                            key={slot}
-                            type="button"
-                            onClick={() => setSelectedSlot(slot)}
-                            dir="ltr"
-                            className={`h-11 rounded-xl font-mono-tabular text-sm font-medium transition ${
-                              active
-                                ? "bg-white text-[#0B192C]"
-                                : "bg-white/[0.06] text-white/75 hover:bg-white/[0.12]"
-                            }`}
-                          >
-                            {slot}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="flex items-center justify-end">
-                      <Link
-                        href="/booking"
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-white hover:text-sky-300"
-                      >
-                        <span>{copy.consultAction}</span>
-                        <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
-                      </Link>
-                    </div>
-                  </div>
-                ) : stageMode === "dispense" ? (
-                  <div className="mx-auto flex max-w-2xl flex-col items-start justify-between gap-6 rounded-2xl bg-white/[0.05] p-6 ring-1 ring-white/10 backdrop-blur-md sm:flex-row sm:items-center sm:p-8">
-                    <div className="space-y-2">
-                      <p dir="ltr" className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
-                        {copy.dispenseTitle}
-                      </p>
-                      <p className="text-sm text-white/60">
-                        {copy.dispenseDetail}
-                      </p>
-                      <Link
-                        href="/pharmacy"
-                        className="inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-white hover:text-emerald-300"
-                      >
-                        <span>{copy.dispenseAction}</span>
-                        <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
-                      </Link>
-                    </div>
-
-                    <svg
-                      viewBox="0 0 88 88"
-                      className="h-24 w-24 shrink-0 rounded-2xl bg-white p-2.5 text-[#0B192C]"
-                      aria-hidden="true"
-                    >
-                      <rect x="6" y="6" width="24" height="24" rx="4" fill="none" stroke="currentColor" strokeWidth="5" />
-                      <rect x="13" y="13" width="10" height="10" rx="1.5" fill="currentColor" />
-                      <rect x="58" y="6" width="24" height="24" rx="4" fill="none" stroke="currentColor" strokeWidth="5" />
-                      <rect x="65" y="13" width="10" height="10" rx="1.5" fill="currentColor" />
-                      <rect x="6" y="58" width="24" height="24" rx="4" fill="none" stroke="currentColor" strokeWidth="5" />
-                      <rect x="13" y="65" width="10" height="10" rx="1.5" fill="currentColor" />
-                      <rect x="40" y="10" width="8" height="8" rx="1.5" fill="currentColor" />
-                      <rect x="40" y="26" width="8" height="8" rx="1.5" fill="currentColor" />
-                      <rect x="38" y="42" width="12" height="12" rx="2" fill="#0066CC" />
-                      <rect x="12" y="40" width="8" height="8" rx="1.5" fill="currentColor" />
-                      <rect x="60" y="42" width="8" height="8" rx="1.5" fill="currentColor" />
-                      <rect x="56" y="60" width="10" height="10" rx="2" fill="currentColor" />
-                      <rect x="72" y="60" width="10" height="10" rx="2" fill="currentColor" />
-                      <rect x="64" y="74" width="18" height="8" rx="2" fill="currentColor" />
-                    </svg>
-                  </div>
-                ) : (
-                  <div className="mx-auto flex max-w-2xl flex-col gap-6 rounded-2xl bg-white/[0.05] p-6 ring-1 ring-white/10 backdrop-blur-md sm:p-8">
-                    <div className="flex flex-wrap items-baseline justify-between gap-4">
-                      <p className="text-lg font-medium text-white sm:text-xl">
-                        {copy.dispatchRoute}
-                      </p>
-                      <span dir="ltr" className="font-mono-tabular text-sm font-medium text-emerald-300">
-                        1.8 km · 4 min
-                      </span>
-                    </div>
-
-                    <svg
-                      viewBox="0 0 560 96"
-                      className="h-24 w-full"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M 28 68 Q 280 8 532 42"
-                        fill="none"
-                        stroke="rgba(255,255,255,0.22)"
-                        strokeWidth="2"
-                        strokeDasharray="5 6"
-                      />
-                      <path
-                        d="M 28 68 Q 200 24 345 34"
-                        fill="none"
-                        stroke="#38BDF8"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                      />
-                      <circle cx="28" cy="68" r="6" fill="#34D399" />
-                      <circle cx="345" cy="34" r="6" fill="#FFFFFF" />
-                      <circle cx="532" cy="42" r="7" fill="#0066CC" />
-                    </svg>
-
-                    <div className="flex items-center justify-end">
-                      <Link
-                        href="/map?layer=DRIVER"
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-white hover:text-sky-300"
-                      >
-                        <span>{copy.dispatchAction}</span>
-                        <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
-                      </Link>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-white/40">
-                <span dir="ltr" className="font-mono-tabular">
-                  152 · CNDP 09-08
-                </span>
-                <span dir="ltr" className="font-mono-tabular">
-                  EN · FR · AR
-                </span>
-              </div>
-            </div>
-          )}
+          </div>
         </div>
-      </section>
 
-      {/* Clean Editorial Three-Column Pillars — Pure Typography & Hairlines */}
-      <section className="mx-auto max-w-6xl px-5 pb-20 sm:px-8 sm:pb-28">
-        <div className="grid gap-10 border-t border-slate-200/80 pt-12 md:grid-cols-3 md:gap-12">
-          {copy.pillars.map((pillar) => (
-            <div key={pillar.href} className="flex flex-col justify-between gap-5">
-              <div>
-                <h2 className="text-lg font-semibold tracking-tight text-[#0B192C]">
-                  {pillar.title}
-                </h2>
-                <p className="mt-2.5 text-sm leading-relaxed text-slate-500">
-                  {pillar.body}
-                </p>
+        {/* Synchronized 4-Service Interactive Chapter Strip */}
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:mt-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+          {clips.map((clip, index) => {
+            const isActive = index === safeIndex;
+            const service = copy.services[clip.id];
+            return (
+              <div key={clip.id} className="flex flex-col justify-between">
+                <div>
+                  <div
+                    aria-hidden="true"
+                    className="mb-3 h-[2px] w-full overflow-hidden rounded-full bg-slate-200/90"
+                  >
+                    <div
+                      className="h-full bg-[#0B192C] transition-[width] duration-150 ease-linear"
+                      style={{ width: isActive ? `${clipProgress}%` : "0%" }}
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => selectClip(index)}
+                    onKeyDown={(event) => handleChapterKeyDown(event, index)}
+                    className={`w-full text-start transition-opacity focus:outline-none ${
+                      isActive ? "opacity-100" : "opacity-60 hover:opacity-100"
+                    }`}
+                  >
+                    <h2 className="text-sm font-semibold tracking-tight text-[#0B192C]">
+                      {service.title}
+                    </h2>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+                      {service.body}
+                    </p>
+                  </button>
+                </div>
+
+                <Link
+                  href={service.href}
+                  className={`mt-3 inline-flex w-fit items-center gap-1 text-xs font-semibold transition-colors ${
+                    isActive
+                      ? "text-[#0066CC] hover:text-[#0052A3]"
+                      : "text-slate-400 hover:text-[#0066CC]"
+                  }`}
+                >
+                  <span>{service.cta}</span>
+                  <ArrowUpRight
+                    className="h-3.5 w-3.5 rtl:-scale-x-100"
+                    aria-hidden="true"
+                  />
+                </Link>
               </div>
-              <Link
-                href={pillar.href}
-                className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-[#0066CC] hover:text-[#0052A3]"
-              >
-                <span>{pillar.cta}</span>
-                <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
-              </Link>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
