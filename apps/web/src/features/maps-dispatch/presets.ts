@@ -219,7 +219,7 @@ export function estimateZoomForViewport(
   const width = Math.max(256, containerWidthPx);
   const spanLng = Math.max(0.004, box.maxLng - box.minLng);
   const rawZoom = Math.log2((width / MAP_TILE_SIZE) * (360 / spanLng));
-  return Math.max(5, Math.min(18, Math.round(rawZoom)));
+  return Math.max(5, Math.min(16, Math.round(rawZoom)));
 }
 
 export function panViewportByPixels(

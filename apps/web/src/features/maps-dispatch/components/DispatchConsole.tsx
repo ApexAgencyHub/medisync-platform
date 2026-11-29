@@ -124,10 +124,12 @@ const ViewportVectorMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-full w-full animate-pulse bg-[#E8F1FA]" />
+      <div className="h-full w-full animate-pulse bg-[#FAFBFD]" />
     ),
   },
 );
+
+const GUEST_DISPATCH_STORAGE_KEY = "medisync_guest_active_dispatch_v1";
 import {
   PatientDispatchHud,
   type AutoDetectedPickupState,
@@ -339,6 +341,9 @@ export function DispatchConsole({
   const [drivers, setDrivers] = useState<LiveDriverMarker[]>([]);
   const [redisQueryMs, setRedisQueryMs] = useState<number | null>(null);
   const [dispatches, setDispatches] = useState<DispatchRequestSummary[]>([]);
+  const [guestTrackedDispatch, setGuestTrackedDispatch] =
+    useState<DispatchRequestSummary | null>(null);
+  const guestDispatchHydratedRef = useRef(false);
   const activeAssignedDriverIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     activeAssignedDriverIdsRef.current = new Set(
@@ -555,6 +560,38 @@ export function DispatchConsole({
       cancelled = true;
     };
   }, [defaultCode, workspaceMode]);
+
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(GUEST_DISPATCH_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as DispatchRequestSummary;
+        if (parsed && typeof parsed.id === "string") {
+          setGuestTrackedDispatch(parsed);
+        }
+      }
+    } catch {
+      // Ignore storage parse failure
+    } finally {
+      guestDispatchHydratedRef.current = true;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!guestDispatchHydratedRef.current) return;
+    try {
+      if (guestTrackedDispatch) {
+        window.sessionStorage.setItem(
+          GUEST_DISPATCH_STORAGE_KEY,
+          JSON.stringify(guestTrackedDispatch),
+        );
+      } else {
+        window.sessionStorage.removeItem(GUEST_DISPATCH_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage quota failure
+    }
+  }, [guestTrackedDispatch]);
 
   useEffect(() => {
     if (!sessionHydrated) return;
@@ -1939,30 +1976,60 @@ export function DispatchConsole({
     const effectivePickup = pickupPin ?? getViewportCenter(viewport);
     const areaTitle =
       pickupSource === "GPS"
-        ? "Live GPS"
+        ? pickupLabel || viewport.districtLabel || "Casablanca"
         : pickupSource === "PIN"
-          ? "Pinned Map"
-          : pickupLabel || viewport.districtLabel;
-    const autoPickupAddress = `${areaTitle} (${effectivePickup.lat.toFixed(4)}, ${effectivePickup.lng.toFixed(4)})`;
+          ? "Pinned Map Location"
+          : pickupLabel || viewport.districtLabel || "Casablanca";
+    const autoPickupAddress = areaTitle;
     const resolvedTargetId =
       fastBookFacilityId || autoClosestFacility?.facility.id || "";
 
     if (!sessionToken) {
       const code = `SOS-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+      const sortedUnits = [...transportUnits].sort((a, b) => {
+        const availA = a.status === "AVAILABLE" ? 0 : 1;
+        const availB = b.status === "AVAILABLE" ? 0 : 1;
+        if (availA !== availB) return availA - availB;
+        return (
+          calcDistanceKm(effectivePickup.lat, effectivePickup.lng, a.lat, a.lng) -
+          calcDistanceKm(effectivePickup.lat, effectivePickup.lng, b.lat, b.lng)
+        );
+      });
+      const nearestUnit = sortedUnits[0] ?? null;
+      const nowIso = new Date().toISOString();
+      const guestDispatch: DispatchRequestSummary = {
+        id: `guest-dispatch-${Date.now()}`,
+        countryCode: selectedCountry,
+        patientUserId: "guest",
+        driverUserId: nearestUnit?.id ?? null,
+        targetFacilityId: resolvedTargetId || null,
+        pickupLat: effectivePickup.lat,
+        pickupLng: effectivePickup.lng,
+        pickupAddress: autoPickupAddress,
+        urgency: "URGENT",
+        status: nearestUnit ? "ASSIGNED" : "REQUESTED",
+        notes: "1-Tap Fast Book",
+        createdAtIso: nowIso,
+        updatedAtIso: nowIso,
+      };
       addGuestActivityPass({
         id: `guest-fb-${Date.now()}`,
         kind: "FAST_BOOK",
         countryCode: selectedCountry,
         title: "Medical Pickup Alert",
         landmarkOrFacility: autoPickupAddress,
-        scheduledAtIso: new Date().toISOString(),
+        scheduledAtIso: nowIso,
         trackingCode: code,
-        statusLabel: "Broadcasted",
+        statusLabel: nearestUnit ? "Unit Assigned" : "Broadcasted",
       });
+      setGuestTrackedDispatch(guestDispatch);
+      setSelectedDispatchId(guestDispatch.id);
       setFastBookOpen(false);
       setBanner({
         tone: "success",
-        text: `1-Tap Fast Book (${code}) broadcasted to nearby ambulances around ${autoPickupAddress}.`,
+        text: nearestUnit
+          ? `1-Tap Fast Book (${code}): ${nearestUnit.fullName} dispatched toward ${autoPickupAddress}.`
+          : `1-Tap Fast Book (${code}) broadcasted to nearby ambulances around ${autoPickupAddress}.`,
       });
       return;
     }
@@ -2632,7 +2699,8 @@ export function DispatchConsole({
   );
 
   const patientTrackedDispatch = useMemo(() => {
-    if (isDriverWorkspace || !currentUser) return null;
+    if (isDriverWorkspace) return null;
+    if (!currentUser) return guestTrackedDispatch;
     const active = dispatches.filter(
       (d) => d.status !== "COMPLETED" && d.status !== "CANCELLED",
     );
@@ -2645,15 +2713,36 @@ export function DispatchConsole({
       active[0] ??
       null
     );
-  }, [isDriverWorkspace, currentUser, dispatches, selectedDispatchId]);
+  }, [isDriverWorkspace, currentUser, guestTrackedDispatch, dispatches, selectedDispatchId]);
 
-  const patientAssignedDriver = useMemo(() => {
+  const patientAssignedDriver = useMemo<LiveDriverMarker | null>(() => {
     if (!patientTrackedDispatch?.driverUserId) return null;
-    return (
-      drivers.find((d) => d.driverId === patientTrackedDispatch.driverUserId) ??
-      null
+    const liveMarker = drivers.find(
+      (d) => d.driverId === patientTrackedDispatch.driverUserId,
     );
-  }, [drivers, patientTrackedDispatch]);
+    if (liveMarker) return liveMarker;
+    const dirUnit = transportUnits.find(
+      (u) => u.id === patientTrackedDispatch.driverUserId,
+    );
+    if (!dirUnit) return null;
+    return {
+      driverId: dirUnit.id,
+      countryCode: dirUnit.countryCode,
+      lat: dirUnit.lat,
+      lng: dirUnit.lng,
+      headingDeg: 45,
+      status: dirUnit.status,
+      distanceKm: Number(
+        calcDistanceKm(
+          patientTrackedDispatch.pickupLat,
+          patientTrackedDispatch.pickupLng,
+          dirUnit.lat,
+          dirUnit.lng,
+        ).toFixed(1),
+      ),
+      recordedAtIso: new Date().toISOString(),
+    };
+  }, [drivers, transportUnits, patientTrackedDispatch]);
 
   const patientDestinationFacility = useMemo(
     () =>
@@ -3742,6 +3831,7 @@ export function DispatchConsole({
             : {
                 onFastBookDestination: (facilityId: string) =>
                   openFastBookPanel(facilityId),
+                onFastBookDriver: () => openFastBookPanel(),
               })}
         />
       ) : null}
@@ -3769,9 +3859,22 @@ export function DispatchConsole({
           onRedetectPickup={() => detectAutoPickupLocation(true)}
           onClearSelectedFacility={() => setFastBookFacilityId("")}
           onSubmitFastBook={(e) => void handleFastBookSubmit(e)}
-          onCancelDispatch={(dispatchId) =>
-            void handleTransition(dispatchId, "CANCELLED")
-          }
+          onCancelDispatch={(dispatchId) => {
+            if (
+              !sessionToken &&
+              guestTrackedDispatch &&
+              dispatchId === guestTrackedDispatch.id
+            ) {
+              setGuestTrackedDispatch(null);
+              setSelectedDispatchId(null);
+              setBanner({
+                tone: "info",
+                text: copy.cancelRequestBtn,
+              });
+              return;
+            }
+            void handleTransition(dispatchId, "CANCELLED");
+          }}
         />
       ) : (
         <>

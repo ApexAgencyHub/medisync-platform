@@ -17,7 +17,7 @@ export default function MapPage() {
   const apiBaseUrl = resolvePublicApiUrl();
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[#F3F8FD] text-[#0F243E]">
+    <div className="flex h-dvh flex-col overflow-hidden bg-[#FAFBFD] text-[#0B192C]">
       <AppHeader activeRoute="/map" />
 
       <main className="relative min-h-0 flex-1 overflow-hidden">

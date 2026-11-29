@@ -928,7 +928,7 @@ function ViewportVectorMapInner({
           if ((e.target as HTMLElement).closest("button")) return;
           onZoom(0.65);
         }}
-        className={`relative w-full cursor-grab touch-none overflow-hidden bg-[#edf1ee] select-none active:cursor-grabbing ${
+        className={`relative w-full cursor-grab touch-none overflow-hidden bg-[#F1F3F6] select-none active:cursor-grabbing ${
           isFullScreen
             ? "h-full min-h-0 flex-1"
             : edgeToEdge
@@ -938,24 +938,36 @@ function ViewportVectorMapInner({
       >
         {/* GPU-Composited Pan Plane: Tiles, Pins, and Projected Road Polylines */}
         <div ref={panLayerRef} className="absolute inset-0">
-          {/* Slippy Street Map Tiles */}
+          {/* Esri Light Gray Ceramic Basemap + Reference Labels */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             {tiles.map((tile) => (
-              <img
+              <div
                 key={tile.key}
-                src={tile.src}
-                alt=""
-                width={MAP_TILE_SIZE}
-                height={MAP_TILE_SIZE}
-                draggable={false}
-                className="absolute max-w-none select-none"
+                className="absolute"
                 style={{
                   left: `${tile.left}px`,
                   top: `${tile.top}px`,
                   width: `${MAP_TILE_SIZE}px`,
                   height: `${MAP_TILE_SIZE}px`,
                 }}
-              />
+              >
+                <img
+                  src={`${tile.src}?layer=base&v=2`}
+                  alt=""
+                  width={MAP_TILE_SIZE}
+                  height={MAP_TILE_SIZE}
+                  draggable={false}
+                  className="absolute inset-0 h-full w-full max-w-none select-none"
+                />
+                <img
+                  src={`${tile.src}?layer=labels&v=2`}
+                  alt=""
+                  width={MAP_TILE_SIZE}
+                  height={MAP_TILE_SIZE}
+                  draggable={false}
+                  className="absolute inset-0 h-full w-full max-w-none select-none"
+                />
+              </div>
             ))}
           </div>
 
@@ -1127,13 +1139,13 @@ function ViewportVectorMapInner({
               aria-label={copy.selectedPickupPinAria}
               className="pointer-events-none absolute z-25 -translate-x-1/2 -translate-y-full flex flex-col items-center"
             >
-              <span className="flex items-center gap-1 rounded-full border border-[#0052A3] bg-[#0066CC] px-3 py-1 text-[11px] font-bold text-white shadow-xl">
+              <span className="flex items-center gap-1.5 rounded-full bg-[#0B192C] px-3 py-1 text-[11px] font-semibold text-white ring-2 ring-white/80 shadow-xl">
                 <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="whitespace-nowrap">{copy.yourPickupWord}</span>
               </span>
               <span
                 aria-hidden="true"
-                className="-mt-1 h-2.5 w-2.5 rotate-45 border-r border-b border-[#0052A3] bg-[#0066CC] shadow-xs"
+                className="-mt-1 h-2 w-2 rotate-45 bg-[#0B192C] shadow-xs"
               />
             </div>
           );
@@ -1173,20 +1185,18 @@ function ViewportVectorMapInner({
               }`}
             >
               <span
-                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border py-1 pl-1 pr-3 text-[11px] font-bold shadow-[0_8px_22px_-6px_rgba(15,36,62,0.22)] backdrop-blur-sm ${
-                  isSelectedClient
-                    ? "border-[#0052A3] bg-[#0066CC] text-white ring-4 ring-[#0066CC]/20"
-                    : isActiveRide
-                      ? "border-[#0052A3] bg-[#0066CC] text-white"
-                      : pin.urgency === "EMERGENCY"
-                        ? "border-rose-200 bg-white/97 text-rose-950"
-                        : "border-amber-200 bg-white/97 text-amber-950"
+                className={`inline-flex items-center gap-1.5 rounded-full py-1 ps-1 pe-3 text-[11px] font-semibold shadow-[0_6px_18px_rgba(11,25,44,0.14)] backdrop-blur-md ${
+                  isSelectedClient || isActiveRide
+                    ? "bg-[#0B192C] text-white ring-2 ring-white/80"
+                    : pin.urgency === "EMERGENCY"
+                      ? "bg-white/96 text-rose-950 ring-1 ring-rose-500/20"
+                      : "bg-white/96 text-amber-950 ring-1 ring-amber-500/20"
                 }`}
               >
                 <span
-                  className={`relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white shadow-xs ${
-                    isActiveRide
-                      ? "bg-[#00448A]"
+                  className={`relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                    isSelectedClient || isActiveRide
+                      ? "bg-white/15"
                       : pin.urgency === "EMERGENCY"
                         ? "bg-[#DC2626]"
                         : "bg-amber-600"
@@ -1212,14 +1222,8 @@ function ViewportVectorMapInner({
               </span>
               <span
                 aria-hidden="true"
-                className={`-mt-1 h-2.5 w-2.5 rotate-45 border-r border-b shadow-xs ${
-                  isSelectedClient
-                    ? "border-[#0052A3] bg-[#0066CC]"
-                    : isActiveRide
-                      ? "border-[#0052A3] bg-[#0066CC]"
-                      : pin.urgency === "EMERGENCY"
-                        ? "border-rose-200 bg-white"
-                        : "border-amber-200 bg-white"
+                className={`-mt-1 h-2 w-2 rotate-45 shadow-xs ${
+                  isSelectedClient || isActiveRide ? "bg-[#0B192C]" : "bg-white"
                 }`}
               />
             </button>
@@ -1447,7 +1451,7 @@ function ViewportVectorMapInner({
             isRtl ? "left-16" : "right-16"
           }`}
         >
-          © OpenStreetMap · Esri
+          © Esri
         </span>
 
         {/* Clean Medical Map Zoom, Center & Full-Screen Stack */}

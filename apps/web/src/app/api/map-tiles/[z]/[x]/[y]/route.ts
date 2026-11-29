@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 const TILE_SIZE = 256;
-const TILE_TIMEOUT_MS = 1200;
+const TILE_TIMEOUT_MS = 1800;
 const MAX_TILE_BYTES = 2 * 1024 * 1024;
 
 interface ResolvedTilePayload {
@@ -22,7 +22,16 @@ function parseIntCoord(raw: string): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function buildFallbackStreetTileSvg(z: number, x: number, y: number): string {
+function buildFallbackStreetTileSvg(
+  z: number,
+  x: number,
+  y: number,
+  layer: "base" | "labels",
+): string {
+  if (layer === "labels") {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE_SIZE}" height="${TILE_SIZE}" viewBox="0 0 ${TILE_SIZE} ${TILE_SIZE}"/>`;
+  }
+
   const seed = Math.abs((z * 73856093) ^ (x * 19349663) ^ (y * 83492791));
   const variant = seed % 5;
   const parkX = 24 + ((seed >> 3) % 120);
@@ -34,14 +43,14 @@ function buildFallbackStreetTileSvg(z: number, x: number, y: number): string {
   const hasRoundabout = variant === 1 || variant === 3;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE_SIZE}" height="${TILE_SIZE}" viewBox="0 0 ${TILE_SIZE} ${TILE_SIZE}">
-  <rect width="${TILE_SIZE}" height="${TILE_SIZE}" fill="#f2f4ef"/>
-  <rect x="${parkX}" y="${parkY}" width="${parkW}" height="${parkH}" rx="8" fill="#dcece3"/>
+  <rect width="${TILE_SIZE}" height="${TILE_SIZE}" fill="#FAFBFD"/>
+  <rect x="${parkX}" y="${parkY}" width="${parkW}" height="${parkH}" rx="8" fill="#EEF2F6"/>
   ${
     hasCanal
-      ? `<path d="M -20 ${190 + diagonalShift * 0.4} Q 128 ${150 - diagonalShift * 0.3} 276 ${200 + diagonalShift * 0.2}" fill="none" stroke="#cde4f0" stroke-width="26" stroke-linecap="round"/>`
+      ? `<path d="M -20 ${190 + diagonalShift * 0.4} Q 128 ${150 - diagonalShift * 0.3} 276 ${200 + diagonalShift * 0.2}" fill="none" stroke="#E2ECF6" stroke-width="26" stroke-linecap="round"/>`
       : ""
   }
-  <g stroke="#e4e8e3" stroke-width="6" fill="none">
+  <g stroke="#E2E8F0" stroke-width="5" fill="none">
     <line x1="64" y1="0" x2="64" y2="256"/>
     <line x1="128" y1="0" x2="128" y2="256"/>
     <line x1="192" y1="0" x2="192" y2="256"/>
@@ -49,35 +58,35 @@ function buildFallbackStreetTileSvg(z: number, x: number, y: number): string {
     <line x1="0" y1="128" x2="256" y2="128"/>
     <line x1="0" y1="192" x2="256" y2="192"/>
   </g>
-  <g stroke="#d5dde2" stroke-width="11" fill="none" stroke-linecap="round">
+  <g stroke="#CBD5E1" stroke-width="11" fill="none" stroke-linecap="round">
     <line x1="0" y1="${88 + diagonalShift * 0.3}" x2="256" y2="${96 - diagonalShift * 0.2}"/>
     <line x1="${108 - diagonalShift * 0.25}" y1="0" x2="${122 + diagonalShift * 0.25}" y2="256"/>
   </g>
-  <g stroke="#ffffff" stroke-width="8" fill="none" stroke-linecap="round">
+  <g stroke="#FFFFFF" stroke-width="8" fill="none" stroke-linecap="round">
     <line x1="0" y1="${88 + diagonalShift * 0.3}" x2="256" y2="${96 - diagonalShift * 0.2}"/>
     <line x1="${108 - diagonalShift * 0.25}" y1="0" x2="${122 + diagonalShift * 0.25}" y2="256"/>
-  </g>
-  <g stroke="#e9dec4" stroke-width="5" fill="none">
-    <line x1="0" y1="224" x2="256" y2="224"/>
   </g>
   ${
     hasRoundabout
-      ? `<circle cx="115" cy="92" r="14" fill="#dcece3" stroke="#d5dde2" stroke-width="5"/>`
+      ? `<circle cx="115" cy="92" r="14" fill="#EEF2F6" stroke="#CBD5E1" stroke-width="4"/>`
       : ""
   }
 </svg>`;
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ z: string; x: string; y: string }> },
 ): Promise<Response> {
   const { z: rawZ, x: rawX, y: rawY } = await context.params;
+  const layerParam = new URL(request.url).searchParams.get("layer");
+  const layer: "base" | "labels" = layerParam === "labels" ? "labels" : "base";
+
   const parsedZ = parseIntCoord(rawZ);
   const parsedX = parseIntCoord(rawX);
   const parsedY = parseIntCoord(rawY);
 
-  const safeZ = parsedZ === null ? 12 : Math.max(1, Math.min(19, parsedZ));
+  const safeZ = parsedZ === null ? 12 : Math.max(1, Math.min(16, parsedZ));
   const worldTiles = Math.pow(2, safeZ);
   const safeX =
     parsedX === null
@@ -88,56 +97,54 @@ export async function GET(
       ? 0
       : Math.max(0, Math.min(worldTiles - 1, parsedY));
 
-  const tileKey = `${safeZ}/${safeX}/${safeY}`;
+  const tileKey = `${layer}:${safeZ}/${safeX}/${safeY}`;
   let pending = inFlightTiles.get(tileKey);
   if (!pending) {
     pending = (async (): Promise<ResolvedTilePayload> => {
-      const tileSources: Array<{ origin: string; url: string }> = [
-        {
-          origin: "openstreetmap",
-          url: `https://tile.openstreetmap.org/${safeZ}/${safeX}/${safeY}.png`,
-        },
-        {
-          origin: "esri-world-street",
-          url: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${safeZ}/${safeY}/${safeX}`,
-        },
-      ];
-
-      for (const source of tileSources) {
-        try {
-          const upstream = await fetch(source.url, {
-            signal: AbortSignal.timeout(TILE_TIMEOUT_MS),
-            headers: {
-              "User-Agent": "MediSyncGlobal/1.0 (clinical-map-tiles)",
-              Accept: "image/png,image/jpeg,image/webp,image/*;q=0.8",
-            },
-            next: { revalidate: 86400 },
-          });
-
-          const contentType = upstream.headers.get("content-type") ?? "";
-          const contentLen = Number(upstream.headers.get("content-length") ?? "0");
-          if (
-            upstream.ok &&
-            contentType.startsWith("image/") &&
-            (!Number.isFinite(contentLen) || contentLen <= MAX_TILE_BYTES)
-          ) {
-            const buffer = await upstream.arrayBuffer();
-            if (buffer.byteLength > 0 && buffer.byteLength <= MAX_TILE_BYTES) {
-              return {
-                body: buffer,
-                contentType,
-                origin: source.origin,
-                isFallback: false,
-              };
+      const source =
+        layer === "labels"
+          ? {
+              origin: "esri-light-gray-labels",
+              url: `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/${safeZ}/${safeY}/${safeX}`,
             }
+          : {
+              origin: "esri-light-gray-base",
+              url: `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/${safeZ}/${safeY}/${safeX}`,
+            };
+
+      try {
+        const upstream = await fetch(source.url, {
+          signal: AbortSignal.timeout(TILE_TIMEOUT_MS),
+          headers: {
+            "User-Agent": "MediSyncGlobal/1.0 (clinical-map-tiles)",
+            Accept: "image/png,image/jpeg,image/webp,image/*;q=0.8",
+          },
+          next: { revalidate: 86400 },
+        });
+
+        const contentType = upstream.headers.get("content-type") ?? "";
+        const contentLen = Number(upstream.headers.get("content-length") ?? "0");
+        if (
+          upstream.ok &&
+          contentType.startsWith("image/") &&
+          (!Number.isFinite(contentLen) || contentLen <= MAX_TILE_BYTES)
+        ) {
+          const buffer = await upstream.arrayBuffer();
+          if (buffer.byteLength > 0 && buffer.byteLength <= MAX_TILE_BYTES) {
+            return {
+              body: buffer,
+              contentType,
+              origin: source.origin,
+              isFallback: false,
+            };
           }
-        } catch {
-          // Offline or blocked upstream falls through to next source / vector fallback.
         }
+      } catch {
+        // Offline or blocked upstream falls through to Ceramic vector fallback.
       }
 
       return {
-        body: buildFallbackStreetTileSvg(safeZ, safeX, safeY),
+        body: buildFallbackStreetTileSvg(safeZ, safeX, safeY, layer),
         contentType: "image/svg+xml; charset=utf-8",
         origin: "clinical-vector-fallback",
         isFallback: true,

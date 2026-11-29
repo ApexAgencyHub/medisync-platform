@@ -89,6 +89,7 @@ interface MapEntityDetailsCardProps {
   onSelectFacilityById: (facilityId: string) => void;
   onSelectDoctorById: (doctorId: string) => void;
   onFastBookDestination?: (facilityId: string) => void;
+  onFastBookDriver?: () => void;
 }
 
 function getFacilityPortalAction(
@@ -150,6 +151,7 @@ export function MapEntityDetailsCard({
   onSelectFacilityById,
   onSelectDoctorById,
   onFastBookDestination,
+  onFastBookDriver,
 }: MapEntityDetailsCardProps) {
   const { locale, isRtl } = useLocale();
   const copy = MAPS_COPY[locale];
@@ -292,13 +294,24 @@ export function MapEntityDetailsCard({
                   {copy.viewBaseHubBtn}
                 </button>
               ) : null}
-              <Link
-                href="/portal"
-                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#0B192C] px-4 text-xs font-semibold text-white transition hover:bg-slate-800"
-              >
-                <span>{copy.openDispatchPortalBtn}</span>
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
+              {!driverMode && onFastBookDriver ? (
+                <button
+                  type="button"
+                  onClick={onFastBookDriver}
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#DC2626] px-4 text-xs font-semibold text-white transition hover:bg-[#B91C1C]"
+                >
+                  <Ambulance className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{copy.fastBookPill}</span>
+                </button>
+              ) : (
+                <Link
+                  href="/portal"
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#0B192C] px-4 text-xs font-semibold text-white transition hover:bg-slate-800"
+                >
+                  <span>{copy.openDispatchPortalBtn}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              )}
             </div>
           </>
         ) : entity.kind === "FACILITY" ? (
