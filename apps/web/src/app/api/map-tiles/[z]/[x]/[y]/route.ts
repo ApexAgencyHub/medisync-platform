@@ -3,6 +3,9 @@ import { NextResponse } from "next/server";
 const TILE_SIZE = 256;
 const TILE_TIMEOUT_MS = 1800;
 const MAX_TILE_BYTES = 2 * 1024 * 1024;
+const MAX_TILE_CACHE_ENTRIES = 1200;
+const MAX_TILE_CACHE_BYTES = 24 * 1024 * 1024;
+const TILE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 interface ResolvedTilePayload {
   body: ArrayBuffer | string;
@@ -11,7 +14,56 @@ interface ResolvedTilePayload {
   isFallback: boolean;
 }
 
+interface CachedTileEntry {
+  body: ArrayBuffer;
+  contentType: string;
+  origin: string;
+  byteLength: number;
+  expiresAtMs: number;
+}
+
+const tileLruCache = new Map<string, CachedTileEntry>();
+let cachedTileBytes = 0;
 const inFlightTiles = new Map<string, Promise<ResolvedTilePayload>>();
+
+function deleteCachedTile(key: string): void {
+  const existing = tileLruCache.get(key);
+  if (!existing) return;
+  tileLruCache.delete(key);
+  cachedTileBytes = Math.max(0, cachedTileBytes - existing.byteLength);
+}
+
+function storeCachedTile(key: string, entry: CachedTileEntry): void {
+  if (entry.byteLength <= 0 || entry.byteLength > MAX_TILE_CACHE_BYTES) {
+    return;
+  }
+  if (tileLruCache.has(key)) {
+    deleteCachedTile(key);
+  }
+  while (
+    tileLruCache.size >= MAX_TILE_CACHE_ENTRIES ||
+    cachedTileBytes + entry.byteLength > MAX_TILE_CACHE_BYTES
+  ) {
+    const oldestKey = tileLruCache.keys().next().value;
+    if (!oldestKey) break;
+    deleteCachedTile(oldestKey);
+  }
+  tileLruCache.set(key, entry);
+  cachedTileBytes += entry.byteLength;
+}
+
+function readCachedTile(key: string, nowMs: number): CachedTileEntry | null {
+  const hit = tileLruCache.get(key);
+  if (!hit) return null;
+  if (hit.expiresAtMs <= nowMs) {
+    deleteCachedTile(key);
+    return null;
+  }
+  // Refresh LRU recency
+  tileLruCache.delete(key);
+  tileLruCache.set(key, hit);
+  return hit;
+}
 
 function parseIntCoord(raw: string): number | null {
   const cleaned = raw.trim().replace(/\.png$/i, "");
@@ -79,7 +131,9 @@ export async function GET(
   context: { params: Promise<{ z: string; x: string; y: string }> },
 ): Promise<Response> {
   const { z: rawZ, x: rawX, y: rawY } = await context.params;
-  const layerParam = new URL(request.url).searchParams.get("layer");
+  const { searchParams } = new URL(request.url);
+  const layerParam = searchParams.get("layer");
+  const versionParam = searchParams.get("v");
   const layer: "base" | "labels" = layerParam === "labels" ? "labels" : "base";
 
   const parsedZ = parseIntCoord(rawZ);
@@ -97,7 +151,24 @@ export async function GET(
       ? 0
       : Math.max(0, Math.min(worldTiles - 1, parsedY));
 
+  const cacheControlHeader = versionParam
+    ? "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000, immutable"
+    : "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000";
+
   const tileKey = `${layer}:${safeZ}/${safeX}/${safeY}`;
+  const cachedHit = readCachedTile(tileKey, Date.now());
+  if (cachedHit) {
+    return new Response(cachedHit.body, {
+      status: 200,
+      headers: {
+        "Content-Type": cachedHit.contentType,
+        "Cache-Control": cacheControlHeader,
+        "X-Tile-Origin": cachedHit.origin,
+        "X-Tile-Cache": "HIT",
+      },
+    });
+  }
+
   let pending = inFlightTiles.get(tileKey);
   if (!pending) {
     pending = (async (): Promise<ResolvedTilePayload> => {
@@ -131,6 +202,13 @@ export async function GET(
         ) {
           const buffer = await upstream.arrayBuffer();
           if (buffer.byteLength > 0 && buffer.byteLength <= MAX_TILE_BYTES) {
+            storeCachedTile(tileKey, {
+              body: buffer,
+              contentType,
+              origin: source.origin,
+              byteLength: buffer.byteLength,
+              expiresAtMs: Date.now() + TILE_CACHE_TTL_MS,
+            });
             return {
               body: buffer,
               contentType,
@@ -164,9 +242,9 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": resolved.contentType,
-        "Cache-Control":
-          "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000",
+        "Cache-Control": cacheControlHeader,
         "X-Tile-Origin": resolved.origin,
+        "X-Tile-Cache": "MISS",
       },
     });
   }
@@ -178,6 +256,7 @@ export async function GET(
       "Content-Security-Policy": "sandbox",
       "Cache-Control": "public, max-age=30, no-transform",
       "X-Tile-Origin": resolved.origin,
+      "X-Tile-Cache": "FALLBACK",
     },
   });
 }

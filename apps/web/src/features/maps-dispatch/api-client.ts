@@ -26,7 +26,7 @@ export async function queryViewportFacilities(
   apiBaseUrl: string,
   countryCode: string,
   box: ViewportBox,
-  options: { kind?: FacilityKind; openNow?: boolean },
+  options: { kind?: FacilityKind; openNow?: boolean; signal?: AbortSignal },
 ): Promise<ApiResult<FacilityViewportResponse>> {
   const params = new URLSearchParams({
     countryCode,
@@ -41,7 +41,10 @@ export async function queryViewportFacilities(
 
   return requestTyped(
     `${apiBaseUrl}/v1/maps/facilities/viewport?${params.toString()}`,
-    { method: "GET" },
+    {
+      method: "GET",
+      ...(options.signal ? { signal: options.signal } : {}),
+    },
     FacilityViewportResponseSchema,
   );
 }
@@ -49,7 +52,13 @@ export async function queryViewportFacilities(
 export async function queryNearbyDrivers(
   apiBaseUrl: string,
   token: string,
-  paramsInput: { countryCode: string; lat: number; lng: number; radiusKm: number },
+  paramsInput: {
+    countryCode: string;
+    lat: number;
+    lng: number;
+    radiusKm: number;
+    signal?: AbortSignal;
+  },
 ): Promise<ApiResult<NearbyDriversResponse>> {
   const params = new URLSearchParams({
     countryCode: paramsInput.countryCode,
@@ -63,6 +72,7 @@ export async function queryNearbyDrivers(
     {
       method: "GET",
       headers: { authorization: `Bearer ${token}` },
+      ...(paramsInput.signal ? { signal: paramsInput.signal } : {}),
     },
     NearbyDriversResponseSchema,
   );

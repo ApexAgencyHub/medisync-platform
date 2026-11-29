@@ -119,11 +119,19 @@ export async function registerDirectoryRoutes(
       });
     }
 
-    const drivers = await listDirectoryDriversPublic(
-      deps.pool,
+    const cacheKey = `drivers:${JSON.stringify(parsed.data)}`;
+    const drivers = await withGenerationCache(
       deps.redis,
-      parsed.data,
-      deps.s3Config,
+      DIRECTORY_CACHE_GEN_KEY,
+      cacheKey,
+      15,
+      () =>
+        listDirectoryDriversPublic(
+          deps.pool,
+          deps.redis,
+          parsed.data,
+          deps.s3Config,
+        ),
     );
     reply.header("Cache-Control", "public, max-age=15, stale-while-revalidate=60");
     return { drivers };

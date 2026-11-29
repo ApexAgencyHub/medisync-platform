@@ -4,9 +4,16 @@ export const DIRECTORY_CACHE_GEN_KEY = "medisync:cache:gen:directory";
 export const SCHEDULES_CACHE_GEN_KEY = "medisync:cache:gen:schedules";
 
 const GEN_L1_TTL_MS = 3_000;
+const MAX_L1_VALUE_ENTRIES = 256;
+const MAX_L1_VALUE_TTL_MS = 10_000;
+
 const genCacheByRedis = new WeakMap<
   Redis,
   Map<string, { value: string; expiresAt: number }>
+>();
+const valueCacheByRedis = new WeakMap<
+  Redis,
+  Map<string, { value: unknown; expiresAt: number }>
 >();
 const inFlightByRedis = new WeakMap<Redis, Map<string, Promise<unknown>>>();
 
@@ -17,6 +24,48 @@ function getGenL1Map(redis: Redis): Map<string, { value: string; expiresAt: numb
     genCacheByRedis.set(redis, map);
   }
   return map;
+}
+
+function getValueL1Map(redis: Redis): Map<string, { value: unknown; expiresAt: number }> {
+  let map = valueCacheByRedis.get(redis);
+  if (!map) {
+    map = new Map();
+    valueCacheByRedis.set(redis, map);
+  }
+  return map;
+}
+
+function readValueL1<T>(redis: Redis, fullKey: string, nowMs: number): T | undefined {
+  const map = getValueL1Map(redis);
+  const hit = map.get(fullKey);
+  if (!hit) return undefined;
+  if (hit.expiresAt <= nowMs) {
+    map.delete(fullKey);
+    return undefined;
+  }
+  // Refresh LRU recency
+  map.delete(fullKey);
+  map.set(fullKey, hit);
+  return hit.value as T;
+}
+
+function storeValueL1(
+  redis: Redis,
+  fullKey: string,
+  value: unknown,
+  ttlSeconds: number,
+): void {
+  const effectiveTtlMs = Math.min(Math.max(1, ttlSeconds) * 1000, MAX_L1_VALUE_TTL_MS);
+  const map = getValueL1Map(redis);
+  if (map.has(fullKey)) {
+    map.delete(fullKey);
+  }
+  while (map.size >= MAX_L1_VALUE_ENTRIES) {
+    const oldestKey = map.keys().next().value;
+    if (!oldestKey) break;
+    map.delete(oldestKey);
+  }
+  map.set(fullKey, { value, expiresAt: Date.now() + effectiveTtlMs });
 }
 
 function getInFlightMap(redis: Redis): Map<string, Promise<unknown>> {
@@ -54,6 +103,7 @@ export async function bumpCacheGeneration(
 ): Promise<void> {
   if (!redis) return;
   getGenL1Map(redis).delete(genKey);
+  getValueL1Map(redis).clear();
   const next = await redis.incr(genKey).catch(() => null);
   if (next !== null) {
     getGenL1Map(redis).set(genKey, {
@@ -64,8 +114,8 @@ export async function bumpCacheGeneration(
 }
 
 /**
- * Reads a generation-scoped Redis JSON cache entry with L1 generation caching
- * and singleflight in-flight deduplication to prevent thundering-herd stampedes.
+ * Reads a generation-scoped Redis JSON cache entry with bounded L1 caching
+ * and singleflight in-flight deduplication to minimize Redis/DB costs under load.
  */
 export async function withGenerationCache<T>(
   redis: Redis | undefined,
@@ -81,10 +131,17 @@ export async function withGenerationCache<T>(
   const gen = await getCacheGeneration(redis, genKey);
   const fullKey = `${genKey}:v${gen}:${cacheSubKey}`;
 
+  const l1Hit = readValueL1<T>(redis, fullKey, Date.now());
+  if (l1Hit !== undefined) {
+    return l1Hit;
+  }
+
   try {
     const cached = await redis.get(fullKey);
     if (cached) {
-      return JSON.parse(cached) as T;
+      const parsed = JSON.parse(cached) as T;
+      storeValueL1(redis, fullKey, parsed, ttlSeconds);
+      return parsed;
     }
   } catch {
     // Fall back safely to primary database on cache decode or Redis error.
@@ -98,6 +155,7 @@ export async function withGenerationCache<T>(
 
   const work = (async () => {
     const fresh = await loader();
+    storeValueL1(redis, fullKey, fresh, ttlSeconds);
     await redis
       .set(fullKey, JSON.stringify(fresh), "EX", ttlSeconds)
       .catch(() => undefined);

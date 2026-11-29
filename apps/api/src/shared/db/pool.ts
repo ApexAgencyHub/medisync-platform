@@ -11,9 +11,14 @@ export function createDbPool(
   databaseUrl: string,
   options: DbPoolOptions = {},
 ): Pool {
+  const envMax = Number.parseInt(process.env.DB_POOL_MAX ?? "", 10);
+  const resolvedMax =
+    options.max ??
+    (Number.isFinite(envMax) && envMax >= 1 && envMax <= 100 ? envMax : 15);
+
   const pool = new Pool({
     connectionString: databaseUrl,
-    max: options.max ?? 25,
+    max: resolvedMax,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
     statement_timeout: options.statementTimeoutMs ?? 15_000,

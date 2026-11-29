@@ -122,7 +122,7 @@ export async function registerMapsDispatchRoutes(
 
     const q = parsed.data;
     const quant = (n: number) => (Math.round(n * 200) / 200).toFixed(3);
-    const cacheKey = `vp:${q.countryCode ?? "ALL"}:${q.kind ?? "ALL"}:${q.openNow ? "1" : "0"}:${q.limit}:${quant(q.minLat)}:${quant(q.minLng)}:${quant(q.maxLat)}:${quant(q.maxLng)}`;
+    const cacheKey = `vp:${q.countryCode ?? "ALL"}:${q.kind ?? "ALL"}:${q.openNow ? "1" : "0"}:${q.acceptsEmergency ? "1" : "0"}:${q.limit}:${quant(q.minLat)}:${quant(q.minLng)}:${quant(q.maxLat)}:${quant(q.maxLng)}`;
     const result = await withGenerationCache(
       deps.redis,
       DIRECTORY_CACHE_GEN_KEY,
@@ -404,56 +404,87 @@ export async function registerMapsDispatchRoutes(
           ? "OFF_DUTY"
           : "AVAILABLE";
 
-      const visibleDispatches = [];
-      for (const item of dispatches) {
-        if (item.driverUserId === claims.sub && item.status !== "REQUESTED") {
-          visibleDispatches.push(item);
-          continue;
-        }
-        if (item.status !== "REQUESTED") {
-          continue;
-        }
-        if (hasActiveMission || offDuty) {
-          // Do not start or expire new 60s offer timers while the driver is off duty or on an active trip
-          continue;
-        }
-        const offer = await ensureDriverOfferWindow(
-          deps.redis,
-          claims.sub,
-          item.id,
-          offerTtlMs,
-        ).catch(() => null);
-        if (!offer) {
-          visibleDispatches.push(item);
-          continue;
-        }
-        if (offer.status === "DECLINED") {
-          continue;
-        }
-        if (offer.status === "EXPIRED") {
-          if (offer.newlyExpired) {
-            await appendAuditLog(deps.pool, {
-              countryCode: item.countryCode,
+      const offerEvaluations = await Promise.all(
+        dispatches.map(async (item) => {
+          if (item.driverUserId === claims.sub && item.status !== "REQUESTED") {
+            return {
+              visible: item,
+              expiredId: null as string | null,
+              expiredCountry: item.countryCode,
+            };
+          }
+          if (item.status !== "REQUESTED" || hasActiveMission || offDuty) {
+            return {
+              visible: null,
+              expiredId: null as string | null,
+              expiredCountry: item.countryCode,
+            };
+          }
+          const offer = await ensureDriverOfferWindow(
+            deps.redis,
+            claims.sub,
+            item.id,
+            offerTtlMs,
+          ).catch(() => null);
+          if (!offer) {
+            return {
+              visible: item,
+              expiredId: null as string | null,
+              expiredCountry: item.countryCode,
+            };
+          }
+          if (offer.status === "DECLINED") {
+            return {
+              visible: null,
+              expiredId: null as string | null,
+              expiredCountry: item.countryCode,
+            };
+          }
+          if (offer.status === "EXPIRED") {
+            return {
+              visible: null,
+              expiredId: offer.newlyExpired ? item.id : null,
+              expiredCountry: item.countryCode,
+            };
+          }
+          return {
+            visible: {
+              ...item,
+              offerExpiresAtIso: offer.offerExpiresAtIso,
+              offerWindowSeconds: offer.offerWindowSeconds,
+              offerRemainingMs: offer.offerRemainingMs,
+            },
+            expiredId: null as string | null,
+            expiredCountry: item.countryCode,
+          };
+        }),
+      );
+
+      const newlyExpired = offerEvaluations.filter(
+        (entry) => entry.expiredId !== null,
+      );
+      if (newlyExpired.length > 0) {
+        await Promise.all(
+          newlyExpired.map((entry) =>
+            appendAuditLog(deps.pool, {
+              countryCode: entry.expiredCountry,
               actorId: claims.sub,
               actorRole: claims.role,
               action: "DISPATCH_AUTO_REFUSED_TIMEOUT",
               resourceType: "dispatch_request",
-              resourceId: item.id,
+              resourceId: entry.expiredId!,
               metadata: {
                 offerWindowSeconds: Math.max(1, Math.ceil(offerTtlMs / 1000)),
                 reason: "AUTO_TIMEOUT_60S",
               },
-            }).catch(() => undefined);
-          }
-          continue;
-        }
-        visibleDispatches.push({
-          ...item,
-          offerExpiresAtIso: offer.offerExpiresAtIso,
-          offerWindowSeconds: offer.offerWindowSeconds,
-          offerRemainingMs: offer.offerRemainingMs,
-        });
+            }).catch(() => undefined),
+          ),
+        );
       }
+
+      const visibleDispatches = offerEvaluations
+        .map((entry) => entry.visible)
+        .filter((item): item is NonNullable<typeof item> => item !== null);
       return { dispatches: visibleDispatches, driverDutyStatus };
     }
     return { dispatches };
@@ -785,7 +816,7 @@ export async function registerMapsDispatchRoutes(
       }
     };
 
-    // Keepalive below Fastify's connectionTimeout (10s) so idle streams stay alive
+    // Keepalive every 20s lowers idle SSE egress while remaining below proxy idle cutoffs
     const heartbeatTimer = setInterval(() => {
       if (closed || reply.raw.writableEnded || reply.raw.destroyed) {
         cleanup();
@@ -796,7 +827,7 @@ export async function registerMapsDispatchRoutes(
       } catch {
         cleanup();
       }
-    }, 5_000);
+    }, 20_000);
     heartbeatTimer.unref();
 
     request.raw.on("close", cleanup);
