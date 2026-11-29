@@ -49,28 +49,28 @@ const TONE_STYLES: Record<
   { card: string; iconWrap: string; iconColor: string; bar: string }
 > = {
   success: {
-    card: "border-[#B2E5DC] bg-white text-[#0F243E]",
-    iconWrap: "bg-[#E6F7F4] text-[#0F9D88] border border-[#B2E5DC]",
-    iconColor: "text-[#0F9D88]",
-    bar: "bg-[#0F9D88]",
+    card: "bg-white/96 text-[#0B192C] ring-1 ring-slate-900/[0.08]",
+    iconWrap: "bg-emerald-50 text-emerald-700",
+    iconColor: "text-emerald-700",
+    bar: "bg-emerald-600",
   },
   error: {
-    card: "border-rose-200 bg-white text-[#0F243E]",
-    iconWrap: "bg-rose-50 text-[#DC2626] border border-rose-200",
+    card: "bg-white/96 text-[#0B192C] ring-1 ring-rose-500/20",
+    iconWrap: "bg-rose-50 text-[#DC2626]",
     iconColor: "text-[#DC2626]",
     bar: "bg-[#DC2626]",
   },
   warning: {
-    card: "border-amber-200 bg-white text-[#0F243E]",
-    iconWrap: "bg-amber-50 text-amber-700 border border-amber-200",
+    card: "bg-white/96 text-[#0B192C] ring-1 ring-amber-500/20",
+    iconWrap: "bg-amber-50 text-amber-700",
     iconColor: "text-amber-700",
-    bar: "bg-amber-600",
+    bar: "bg-amber-500",
   },
   info: {
-    card: "border-[#BFDBFE] bg-white text-[#0F243E]",
-    iconWrap: "bg-[#EBF4FF] text-[#0066CC] border border-[#BFDBFE]",
-    iconColor: "text-[#0066CC]",
-    bar: "bg-[#0066CC]",
+    card: "bg-white/96 text-[#0B192C] ring-1 ring-slate-900/[0.08]",
+    iconWrap: "bg-slate-100 text-[#0B192C]",
+    iconColor: "text-[#0B192C]",
+    bar: "bg-[#0B192C]",
   },
 };
 
@@ -143,7 +143,7 @@ function ToastCard({
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className={`ms-toast-card pointer-events-auto relative overflow-hidden rounded-xl border p-3.5 shadow-[0_12px_28px_-8px_rgba(10,25,47,0.14)] transition-all duration-200 ${
+      className={`ms-toast-card pointer-events-auto relative overflow-hidden rounded-2xl p-3.5 shadow-[0_16px_40px_-10px_rgba(11,25,44,0.16)] backdrop-blur-xl transition-all duration-200 ${
         style.card
       } ${
         toast.closing
@@ -153,25 +153,25 @@ function ToastCard({
     >
       <div className="flex items-start gap-2.5">
         <span
-          className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-xl ${style.iconWrap}`}
+          className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${style.iconWrap}`}
         >
           <Icon className={`h-3.5 w-3.5 ${style.iconColor}`} aria-hidden="true" />
         </span>
-        <p className="min-w-0 flex-1 pt-0.5 text-xs font-medium leading-relaxed text-[#0F243E] break-words">
+        <p className="min-w-0 flex-1 pt-0.5 text-xs font-medium leading-relaxed text-[#0B192C] break-words">
           <bdi dir="auto">{toast.message}</bdi>
         </p>
         <button
           type="button"
           aria-label="Dismiss notification"
           onClick={() => onDismiss(toast.id)}
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-xl text-[#6E8298] transition-colors hover:bg-[#E8F1FA] hover:text-[#0F243E] active:scale-95"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#0B192C] active:scale-95"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5px] bg-[#E8F1FA]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-slate-100"
       >
         <div
           key={`${toast.id}-${toast.durationMs}`}

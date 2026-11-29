@@ -155,17 +155,17 @@ export function UiSwitch({
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="inline-flex min-h-[38px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-start transition-colors hover:border-[#0066CC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0066CC]/30 disabled:opacity-50"
+      className="inline-flex min-h-[38px] items-center gap-2.5 rounded-xl border border-slate-200/85 bg-white px-3 py-1.5 text-start transition-colors hover:border-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B192C]/20 disabled:opacity-50"
     >
       <span
         aria-hidden="true"
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-          checked ? "bg-[#0066CC]" : "bg-slate-300"
+        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+          checked ? "bg-[#0B192C]" : "bg-slate-200"
         }`}
       >
         <span
-          className={`inline-block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
-            checked ? "translate-x-5 rtl:-translate-x-5" : "translate-x-0"
+          className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
+            checked ? "translate-x-4 rtl:-translate-x-4" : "translate-x-0"
           }`}
         />
       </span>

@@ -870,6 +870,7 @@ export function DispatchConsole({
     if (!apiOnline || !sessionHydrated || isBlockedMapVisitor) return;
     if (workspaceMode === "driver" && !driverWorkspaceAuthorized) return;
     let active = true;
+    const controller = new AbortController();
     const timer = setTimeout(() => {
       const kindParam =
         isDriverWorkspace ||
@@ -881,6 +882,7 @@ export function DispatchConsole({
       void queryViewportFacilities(apiBaseUrl, selectedCountry, viewport, {
         ...(kindParam ? { kind: kindParam } : {}),
         ...(openNowOnly ? { openNow: true } : {}),
+        signal: controller.signal,
       }).then((vpRes) => {
         if (!active || !vpRes.ok) return;
         setFacilities(vpRes.data.facilities);
@@ -921,6 +923,7 @@ export function DispatchConsole({
           lat: center.lat,
           lng: center.lng,
           radiusKm: 100,
+          signal: controller.signal,
         }).then((drvRes) => {
           if (!active || !drvRes.ok) return;
           setDrivers((prev) => {
@@ -935,11 +938,12 @@ export function DispatchConsole({
           setRedisQueryMs(drvRes.data.queryMs);
         });
       }
-    }, 180);
+    }, 220);
 
     return () => {
       active = false;
       clearTimeout(timer);
+      controller.abort();
     };
     // viewportKey quantizes viewport changes to prevent pan storms
   }, [
@@ -3591,25 +3595,17 @@ export function DispatchConsole({
                                 !selectedPlaceLabel)
                             }
                             onClick={() => handleSelectSearchSuggestion(item)}
-                            className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start transition-colors hover:bg-teal-50/70"
+                            className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start transition-colors hover:bg-slate-50"
                           >
-                            <span
-                              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-                                item.targetType === "LOCATION"
-                                  ? "bg-[#EBF4FF] text-[#0066CC]"
-                                  : item.targetType === "DOCTOR"
-                                    ? "bg-emerald-50 text-[#0066CC]"
-                                    : "bg-teal-50 text-teal-800"
-                              }`}
-                            >
+                            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100/90 text-[#0B192C]">
                               <ResultIcon className="h-4 w-4" aria-hidden="true" />
                             </span>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center justify-between gap-2">
-                                <p className="truncate text-xs font-bold text-slate-900">
+                                <p className="truncate text-xs font-semibold text-[#0B192C]">
                                   <bdi dir="auto">{item.title}</bdi>
                                 </p>
-                                <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                                <span className="shrink-0 text-[10.5px] font-medium text-slate-400">
                                   {item.badge}
                                 </span>
                               </div>
@@ -3669,7 +3665,7 @@ export function DispatchConsole({
                         setOpenNowOnly(false);
                         handleSelectCity(defaultCityId, { silent: true });
                       }}
-                      className="text-xs font-semibold text-[#0066CC] hover:underline"
+                      className="rounded-full px-2.5 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-[#0B192C]"
                     >
                       {copy.resetBtn}
                     </button>
@@ -3756,7 +3752,7 @@ export function DispatchConsole({
                   }}
                 />
               </div>
-              <div className="pointer-events-auto inline-flex h-9 shrink-0 items-center rounded-full border border-[#D7E4F2] bg-white/97 p-1 shadow-[0_12px_30px_-8px_rgba(15,36,62,0.14)] backdrop-blur-xl xl:h-10">
+              <div className="pointer-events-auto inline-flex h-9 shrink-0 items-center rounded-full bg-white/95 p-1 shadow-[0_8px_24px_rgba(11,25,44,0.08)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl xl:h-10">
                 <button
                   type="button"
                   disabled={

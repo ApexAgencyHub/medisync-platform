@@ -443,7 +443,7 @@ export function UiSelect({
         </span>
         <ChevronDown
           className={`shrink-0 transition-transform duration-150 ${iconClasses} ${
-            open ? "rotate-180 text-[#0066CC]" : "text-[#6B829D]"
+            open ? "rotate-180 text-[#0B192C]" : "text-slate-400"
           }`}
           aria-hidden="true"
         />
@@ -465,11 +465,11 @@ export function UiSelect({
                 left: coords.left,
                 width: coords.width,
               }}
-              className="z-[160] overflow-hidden rounded-2xl border border-[#D7E4F2] bg-white p-1.5 shadow-[0_18px_40px_-10px_rgba(15,36,62,0.18)]"
+              className="z-[160] overflow-hidden rounded-2xl bg-white/96 p-1.5 shadow-[0_18px_46px_rgba(11,25,44,0.14)] ring-1 ring-slate-900/[0.07] backdrop-blur-2xl"
             >
               <div
                 style={{ maxHeight: coords.maxHeight }}
-                className="space-y-0.5 overflow-y-auto overscroll-contain"
+                className="space-y-0.5 overflow-y-auto overscroll-contain [scrollbar-width:thin]"
               >
                 {options.map((opt, idx) => {
                   const isSelected = opt.value === currentValue;
@@ -481,15 +481,15 @@ export function UiSelect({
                   const itemClasses = isSelected
                     ? tone === "amber"
                       ? "bg-amber-50 font-semibold text-amber-950"
-                      : "bg-[#EBF4FF] font-semibold text-[#0052A3]"
+                      : "bg-slate-100/90 font-semibold text-[#0B192C]"
                     : isHighlighted
-                      ? "bg-[#F3F8FD] text-[#0F243E]"
-                      : "text-[#4A627D] hover:bg-[#F3F8FD] hover:text-[#0F243E]";
+                      ? "bg-slate-50 text-[#0B192C]"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-[#0B192C]";
 
                   return (
                     <Fragment key={`${opt.value}-${idx}`}>
                       {showGroupHeader ? (
-                        <div className="px-2.5 pt-2 pb-1 text-[11px] font-semibold text-[#6B829D]">
+                        <div className="px-2.5 pt-2 pb-1 text-[11px] font-medium text-slate-400">
                           {opt.group}
                         </div>
                       ) : null}
@@ -517,7 +517,7 @@ export function UiSelect({
                             className={`h-3.5 w-3.5 shrink-0 ${
                               tone === "amber"
                                 ? "text-amber-700"
-                                : "text-[#0066CC]"
+                                : "text-[#0B192C]"
                             }`}
                             aria-hidden="true"
                           />

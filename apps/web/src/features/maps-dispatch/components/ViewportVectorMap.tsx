@@ -907,7 +907,7 @@ function ViewportVectorMapInner({
       ref={fullScreenWrapperRef}
       className={
         isFullScreen
-          ? "fixed inset-0 z-[120] flex h-dvh w-screen flex-col overflow-hidden bg-[#edf1ee]"
+          ? "fixed inset-0 z-[120] flex h-dvh w-screen flex-col overflow-hidden bg-[#F1F3F6]"
           : edgeToEdge
             ? "relative h-full w-full"
             : "relative h-auto"
@@ -933,7 +933,7 @@ function ViewportVectorMapInner({
             ? "h-full min-h-0 flex-1"
             : edgeToEdge
               ? "h-full w-full"
-              : "h-[24rem] rounded-2xl border border-[#D7E4F2] lg:h-[34rem]"
+              : "h-[24rem] rounded-2xl border border-slate-200/80 lg:h-[34rem]"
         }`}
       >
         {/* GPU-Composited Pan Plane: Tiles, Pins, and Projected Road Polylines */}
@@ -957,6 +957,7 @@ function ViewportVectorMapInner({
                   width={MAP_TILE_SIZE}
                   height={MAP_TILE_SIZE}
                   draggable={false}
+                  decoding="async"
                   className="absolute inset-0 h-full w-full max-w-none select-none"
                 />
                 <img
@@ -965,6 +966,7 @@ function ViewportVectorMapInner({
                   width={MAP_TILE_SIZE}
                   height={MAP_TILE_SIZE}
                   draggable={false}
+                  decoding="async"
                   className="absolute inset-0 h-full w-full max-w-none select-none"
                 />
               </div>
@@ -1380,7 +1382,7 @@ function ViewportVectorMapInner({
             <button
               type="button"
               onClick={toggleFullScreen}
-              className="pointer-events-auto inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#D7E4F2] bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-[#0F243E] shadow-lg transition-colors hover:bg-[#F3F8FD]"
+              className="pointer-events-auto inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white/95 px-4 py-1.5 text-xs font-semibold text-[#0B192C] shadow-[0_8px_24px_rgba(11,25,44,0.12)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl transition-colors hover:bg-white"
             >
               <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Exit Full Screen</span>
@@ -1518,7 +1520,7 @@ function ViewportVectorMapInner({
               isFullScreen ? "" : hudStartOffsetClass
             }`}
           >
-            <p className="max-w-sm rounded-2xl border border-[#D7E4F2] bg-white/95 px-4 py-3 text-xs leading-relaxed text-[#4A627D] shadow-lg backdrop-blur-md">
+            <p className="max-w-sm rounded-2xl bg-white/95 px-4 py-3 text-xs leading-relaxed text-slate-600 shadow-[0_12px_32px_rgba(11,25,44,0.10)] ring-1 ring-slate-900/[0.07] backdrop-blur-md">
               {t("map.emptyOverlay")}
             </p>
           </div>

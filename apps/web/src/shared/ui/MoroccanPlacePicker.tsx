@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, MapPin, Navigation, Search, X } from "lucide-react";
+import { Check, ChevronDown, MapPin, Search, X } from "lucide-react";
 import {
   MOROCCAN_CITIES_CATALOG,
   MOROCCAN_REGIONS,
@@ -228,15 +228,15 @@ export function MoroccanPlacePicker({
         <div
           role="dialog"
           aria-label={ariaLabel ?? copy.defaultAria}
-          className={`absolute top-full z-[60] mt-1.5 w-[min(340px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-[#CBDDF0] bg-white text-[#0F243E] shadow-[0_20px_48px_-14px_rgba(15,36,62,0.24)] ${
+          className={`absolute top-full z-[60] mt-2 w-[min(340px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl bg-white/96 text-[#0B192C] shadow-[0_20px_50px_rgba(11,25,44,0.14)] ring-1 ring-slate-900/[0.07] backdrop-blur-2xl ${
             align === "start" ? "start-0" : "end-0"
           }`}
         >
           {/* Search Input */}
-          <div className="border-b border-[#E8F1FA] bg-[#F8FBFE] p-2.5">
+          <div className="border-b border-slate-100 bg-[#FAFBFD]/85 p-3">
             <div className="relative flex items-center">
               <Search
-                className="pointer-events-none absolute start-2.5 h-3.5 w-3.5 text-[#0066CC]"
+                className="pointer-events-none absolute start-3 h-3.5 w-3.5 text-slate-400"
                 aria-hidden="true"
               />
               <input
@@ -245,14 +245,14 @@ export function MoroccanPlacePicker({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={copy.searchPlaceholder}
-                className="h-9 w-full rounded-xl border border-[#CBDDF0] bg-white ps-8 pe-8 text-xs font-medium text-[#0F243E] placeholder:text-[#7D96B2] focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/15"
+                className="h-9 w-full rounded-full border border-slate-200/85 bg-white ps-8 pe-8 text-xs font-medium text-[#0B192C] placeholder:text-slate-400 focus:border-[#0B192C]/30 focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
               />
               {query ? (
                 <button
                   type="button"
                   aria-label="Clear search"
                   onClick={() => setQuery("")}
-                  className="absolute end-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full text-[#6B829D] hover:bg-[#E8F1FA] hover:text-[#0F243E]"
+                  className="absolute end-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-[#0B192C]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -261,14 +261,14 @@ export function MoroccanPlacePicker({
 
             {/* Region Filter Chips (only when not actively typing a search) */}
             {!query.trim() ? (
-              <div className="mt-2 flex items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:thin]">
+              <div className="mt-2.5 flex items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:thin]">
                 <button
                   type="button"
                   onClick={() => setSelectedRegion("ALL")}
-                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     selectedRegion === "ALL"
-                      ? "bg-[#0066CC] text-white"
-                      : "bg-white text-[#4A627D] ring-1 ring-[#D7E4F2] hover:bg-[#EBF4FF] hover:text-[#0052A3]"
+                      ? "bg-[#0B192C] text-white"
+                      : "bg-white text-slate-600 ring-1 ring-slate-200/80 hover:bg-slate-100 hover:text-[#0B192C]"
                   }`}
                 >
                   {copy.allRegions}
@@ -280,10 +280,10 @@ export function MoroccanPlacePicker({
                       key={reg.code}
                       type="button"
                       onClick={() => setSelectedRegion(reg.code)}
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                         active
-                          ? "bg-[#0066CC] text-white"
-                          : "bg-white text-[#4A627D] ring-1 ring-[#D7E4F2] hover:bg-[#EBF4FF] hover:text-[#0052A3]"
+                          ? "bg-[#0B192C] text-white"
+                          : "bg-white text-slate-600 ring-1 ring-slate-200/80 hover:bg-slate-100 hover:text-[#0B192C]"
                       }`}
                     >
                       {reg.labels[locale]}
@@ -296,11 +296,11 @@ export function MoroccanPlacePicker({
 
           {/* Active City Neighborhoods Quick Strip */}
           {activeRegionCitiesPlaces.length > 0 ? (
-            <div className="border-b border-[#E8F1FA] bg-[#F3F8FD]/70 px-2.5 py-2">
-              <p className="mb-1.5 text-[10.5px] font-semibold text-[#556E89]">
+            <div className="border-b border-slate-100 bg-slate-50/70 px-3 py-2.5">
+              <p className="mb-1.5 text-[10.5px] font-medium text-slate-400">
                 {activeCity?.labels[locale]} — {copy.placeTag}
               </p>
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1.5">
                 {activeRegionCitiesPlaces.slice(0, 8).map((place) => (
                   <button
                     key={place.id}
@@ -310,9 +310,8 @@ export function MoroccanPlacePicker({
                       setOpen(false);
                       setQuery("");
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#CBDDF0] bg-white px-2 py-0.5 text-[11px] font-medium text-[#0F243E] hover:border-[#0066CC] hover:bg-[#EBF4FF] hover:text-[#0052A3]"
+                    className="inline-flex items-center rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#0B192C] ring-1 ring-slate-200/80 transition hover:bg-[#0B192C] hover:text-white hover:ring-[#0B192C]"
                   >
-                    <Navigation className="h-2.5 w-2.5 text-[#0066CC]" aria-hidden="true" />
                     <span>{place.labels[locale]}</span>
                   </button>
                 ))}
@@ -332,25 +331,25 @@ export function MoroccanPlacePicker({
                 }}
                 className={`mb-1 flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-start text-xs font-semibold transition-colors ${
                   !value
-                    ? "bg-[#EBF4FF] text-[#0052A3]"
-                    : "text-[#0F243E] hover:bg-[#F3F8FD]"
+                    ? "bg-slate-100/90 text-[#0B192C]"
+                    : "text-[#0B192C] hover:bg-slate-50"
                 }`}
               >
                 <span className="inline-flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
+                  <MapPin className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                   <span>{copy.allMorocco}</span>
                 </span>
-                <span className="flex items-center gap-1.5 text-[10.5px] font-medium text-[#6B829D]">
+                <span className="flex items-center gap-1.5 text-[10.5px] font-medium text-slate-400">
                   <span>{copy.citiesCount}</span>
                   {!value ? (
-                    <Check className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
+                    <Check className="h-3.5 w-3.5 text-[#0B192C]" aria-hidden="true" />
                   ) : null}
                 </span>
               </button>
             ) : null}
 
             {searchResults.length === 0 ? (
-              <p className="px-3 py-5 text-center text-xs text-[#6B829D]">
+              <p className="px-3 py-5 text-center text-xs text-slate-400">
                 {copy.noResults}
               </p>
             ) : (
@@ -371,32 +370,26 @@ export function MoroccanPlacePicker({
                       }}
                       className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-start transition-colors ${
                         selected
-                          ? "bg-[#EBF4FF] text-[#0052A3]"
-                          : "text-[#0F243E] hover:bg-[#F3F8FD]"
+                          ? "bg-slate-100/90 text-[#0B192C]"
+                          : "text-[#0B192C] hover:bg-slate-50"
                       }`}
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-semibold">
                           <bdi dir="auto">{item.labels[locale]}</bdi>
                         </span>
-                        <span className="block truncate text-[10.5px] text-[#6B829D]">
+                        <span className="block truncate text-[10.5px] text-slate-400">
                           {item.kind === "PLACE"
                             ? `${item.cityLabels[locale]} · ${item.region}`
                             : item.region}
                         </span>
                       </span>
                       <span className="flex shrink-0 items-center gap-1.5">
-                        <span
-                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                            item.kind === "PLACE"
-                              ? "bg-[#E6F7F4] text-[#0B6B5C]"
-                              : "bg-[#F3F8FD] text-[#556E89]"
-                          }`}
-                        >
+                        <span className="text-[10.5px] font-medium text-slate-400">
                           {item.kind === "PLACE" ? copy.placeTag : copy.cityTag}
                         </span>
                         {selected ? (
-                          <Check className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
+                          <Check className="h-3.5 w-3.5 text-[#0B192C]" aria-hidden="true" />
                         ) : null}
                       </span>
                     </button>

@@ -111,27 +111,27 @@ export function ImageLightboxModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Image preview: ${activeImage.title ?? activeImage.alt}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F243E]/75 p-3 backdrop-blur-xs sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B192C]/70 p-3 backdrop-blur-sm sm:p-6"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#D7E4F2] bg-white shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-[0_28px_70px_rgba(11,25,44,0.28)] ring-1 ring-slate-900/[0.08]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8F1FA] px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate font-editorial text-sm font-bold text-[#0F243E] sm:text-base">
+              <h2 className="truncate font-editorial text-sm font-bold text-[#0B192C] sm:text-base">
                 <bdi dir="auto">{activeImage.title ?? activeImage.alt}</bdi>
               </h2>
               {activeImage.badge ? (
-                <span className="rounded-full border border-[#B2E5DC] bg-[#E6F7F4] px-2.5 py-0.5 text-[11px] font-semibold text-[#0A6E5E]">
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
                   {activeImage.badge}
                 </span>
               ) : null}
             </div>
             {activeImage.subtitle ? (
-              <p className="truncate text-xs text-[#556E89]">
+              <p className="truncate text-xs text-slate-500">
                 {activeImage.subtitle}
               </p>
             ) : null}
@@ -142,7 +142,7 @@ export function ImageLightboxModal({
               <div
                 role="group"
                 aria-label="Inspect photo angle"
-                className="me-1 inline-flex rounded-xl border border-[#CBDDF0] bg-[#F3F8FD] p-0.5"
+                className="me-1 inline-flex rounded-full bg-slate-100/90 p-0.5"
               >
                 <button
                   type="button"
@@ -150,10 +150,10 @@ export function ImageLightboxModal({
                     setViewSide("primary");
                     setZoomIndex(0);
                   }}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                     viewSide === "primary"
-                      ? "bg-white text-[#0052A3] shadow-xs"
-                      : "text-[#556E89] hover:text-[#0F243E]"
+                      ? "bg-white text-[#0B192C] shadow-xs"
+                      : "text-slate-500 hover:text-[#0B192C]"
                   }`}
                 >
                   {activeImage.primaryLabel ?? "Profile"}
@@ -164,10 +164,10 @@ export function ImageLightboxModal({
                     setViewSide("secondary");
                     setZoomIndex(0);
                   }}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                     viewSide === "secondary"
-                      ? "bg-white text-[#0052A3] shadow-xs"
-                      : "text-[#556E89] hover:text-[#0F243E]"
+                      ? "bg-white text-[#0B192C] shadow-xs"
+                      : "text-slate-500 hover:text-[#0B192C]"
                   }`}
                 >
                   {activeImage.secondaryLabel ?? "Facility / Vehicle"}
@@ -182,13 +182,13 @@ export function ImageLightboxModal({
                   onClick={() => setZoomIndex((idx) => Math.max(idx - 1, 0))}
                   disabled={zoomIndex === 0}
                   aria-label="Zoom out image"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#CBDDF0] bg-[#F8FBFE] text-[#2F4661] hover:bg-white disabled:opacity-40"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0B192C] hover:bg-slate-50 disabled:opacity-40"
                 >
                   <ZoomOut className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <span
                   aria-live="polite"
-                  className="min-w-[3.25rem] text-center font-mono-tabular text-xs font-bold text-[#0F243E]"
+                  className="min-w-[3.25rem] text-center font-mono-tabular text-xs font-semibold text-[#0B192C]"
                 >
                   {Math.round(currentZoom * 100)}%
                 </span>
@@ -201,7 +201,7 @@ export function ImageLightboxModal({
                   }
                   disabled={zoomIndex >= ZOOM_STEPS.length - 1}
                   aria-label="Zoom in image"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#CBDDF0] bg-[#F8FBFE] text-[#2F4661] hover:bg-white disabled:opacity-40"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0B192C] hover:bg-slate-50 disabled:opacity-40"
                 >
                   <ZoomIn className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -210,7 +210,7 @@ export function ImageLightboxModal({
                   onClick={() => setZoomIndex(0)}
                   disabled={zoomIndex === 0}
                   aria-label="Reset image zoom"
-                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#CBDDF0] bg-[#F8FBFE] px-2.5 text-xs font-semibold text-[#2F4661] hover:bg-white disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-1 rounded-full border border-slate-200/80 bg-white px-3 text-xs font-medium text-[#0B192C] hover:bg-slate-50 disabled:opacity-40"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">{lbCopy.reset}</span>
@@ -223,7 +223,7 @@ export function ImageLightboxModal({
                 href={activeImage.downloadUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#CBDDF0] bg-[#F8FBFE] px-2.5 text-xs font-semibold text-[#0F243E] hover:border-[#0066CC] hover:text-[#0066CC]"
+                className="inline-flex h-8 items-center gap-1 rounded-full border border-slate-200/80 bg-white px-3 text-xs font-medium text-[#0B192C] hover:border-slate-300 hover:bg-slate-50"
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{lbCopy.open}</span>
@@ -234,7 +234,7 @@ export function ImageLightboxModal({
               type="button"
               onClick={onClose}
               aria-label="Close image preview"
-              className="ms-0.5 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#CBDDF0] bg-white text-[#2F4661] hover:bg-[#F3F8FD]"
+              className="ms-0.5 inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#0B192C]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -248,23 +248,23 @@ export function ImageLightboxModal({
               : "flex min-h-[300px] flex-1 overflow-auto"
           }
         >
-          <div className="flex flex-1 flex-col items-center justify-center overflow-auto bg-[#F3F8FD] p-4 sm:p-6">
+          <div className="flex flex-1 flex-col items-center justify-center overflow-auto bg-[#FAFBFD] p-4 sm:p-6">
             {isPdf ? (
               <iframe
                 title={`PDF Preview ${activeImage.title ?? activeImage.alt}`}
                 src={activeImage.downloadUrl ?? displayedSrc}
-                className="h-[66vh] w-full rounded-xl border border-[#D7E4F2] bg-white"
+                className="h-[66vh] w-full rounded-xl bg-white ring-1 ring-slate-900/[0.06]"
               />
             ) : isUnsupportedBinary ? (
-              <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#D7E4F2] bg-white p-8 text-center">
+              <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 text-center ring-1 ring-slate-900/[0.06]">
                 <FileText
-                  className="h-10 w-10 text-[#0066CC]"
+                  className="h-10 w-10 text-[#0B192C]"
                   aria-hidden="true"
                 />
-                <p className="text-sm font-semibold text-[#0F243E]">
+                <p className="text-sm font-semibold text-[#0B192C]">
                   {lbCopy.docTitle}
                 </p>
-                <p className="max-w-sm text-xs text-[#556E89]">
+                <p className="max-w-sm text-xs text-slate-500">
                   {lbCopy.docHint}
                 </p>
                 {activeImage.downloadUrl ? (
@@ -272,7 +272,7 @@ export function ImageLightboxModal({
                     href={activeImage.downloadUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="rounded-xl bg-[#0066CC] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0052A3]"
+                    className="rounded-full bg-[#0B192C] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
                   >
                     {lbCopy.downloadDoc}
                   </a>
@@ -302,8 +302,8 @@ export function ImageLightboxModal({
                   }
                   className={
                     isZoomed
-                      ? "h-auto rounded-xl border border-[#D7E4F2] bg-white p-1.5 shadow-xl"
-                      : "max-h-[66vh] w-auto max-w-full rounded-xl border border-[#D7E4F2] bg-white object-contain p-1.5 shadow-lg"
+                      ? "h-auto rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-slate-900/[0.06]"
+                      : "max-h-[66vh] w-auto max-w-full rounded-2xl bg-white object-contain p-1.5 shadow-lg ring-1 ring-slate-900/[0.06]"
                   }
                 />
               </button>
@@ -311,7 +311,7 @@ export function ImageLightboxModal({
           </div>
 
           {hasInspectorPanel ? (
-            <aside className="flex flex-col justify-between border-t border-[#E8F1FA] bg-white p-4 lg:border-s lg:border-t-0">
+            <aside className="flex flex-col justify-between border-t border-slate-100 bg-white p-4 lg:border-s lg:border-t-0">
               <div className="space-y-3">
                 {activeImage.secondarySrc ? (
                   <div className="grid grid-cols-2 gap-2">
@@ -321,18 +321,18 @@ export function ImageLightboxModal({
                         setViewSide("primary");
                         setZoomIndex(0);
                       }}
-                      className={`overflow-hidden rounded-xl border p-1 text-left transition-colors ${
+                      className={`overflow-hidden rounded-xl p-1 text-start transition-colors ${
                         viewSide === "primary"
-                          ? "border-[#0066CC] bg-[#EBF4FF]/60"
-                          : "border-[#D7E4F2] bg-white hover:border-[#93C5FD]"
+                          ? "bg-slate-50 ring-2 ring-[#0B192C]"
+                          : "bg-white ring-1 ring-slate-200/80 hover:ring-slate-300"
                       }`}
                     >
                       <img
                         src={activeImage.src}
                         alt={activeImage.alt}
-                        className="aspect-[4/3] w-full rounded-lg bg-[#F8FBFE] object-contain p-0.5"
+                        className="aspect-[4/3] w-full rounded-lg bg-[#FAFBFD] object-contain p-0.5"
                       />
-                      <span className="mt-1 block truncate text-[11px] font-semibold text-[#2F4661]">
+                      <span className="mt-1 block truncate px-0.5 text-[11px] font-medium text-[#0B192C]">
                         {activeImage.primaryLabel ?? "Profile"}
                       </span>
                     </button>
@@ -342,10 +342,10 @@ export function ImageLightboxModal({
                         setViewSide("secondary");
                         setZoomIndex(0);
                       }}
-                      className={`overflow-hidden rounded-xl border p-1 text-left transition-colors ${
+                      className={`overflow-hidden rounded-xl p-1 text-start transition-colors ${
                         viewSide === "secondary"
-                          ? "border-[#0066CC] bg-[#EBF4FF]/60"
-                          : "border-[#D7E4F2] bg-white hover:border-[#93C5FD]"
+                          ? "bg-slate-50 ring-2 ring-[#0B192C]"
+                          : "bg-white ring-1 ring-slate-200/80 hover:ring-slate-300"
                       }`}
                     >
                       <img
@@ -355,9 +355,9 @@ export function ImageLightboxModal({
                           activeImage.secondaryLabel ??
                           "Facility photo"
                         }
-                        className="aspect-[4/3] w-full rounded-lg bg-[#F8FBFE] object-contain p-0.5"
+                        className="aspect-[4/3] w-full rounded-lg bg-[#FAFBFD] object-contain p-0.5"
                       />
-                      <span className="mt-1 block truncate text-[11px] font-semibold text-[#2F4661]">
+                      <span className="mt-1 block truncate px-0.5 text-[11px] font-medium text-[#0B192C]">
                         {activeImage.secondaryLabel ?? "Location"}
                       </span>
                     </button>
@@ -365,13 +365,13 @@ export function ImageLightboxModal({
                 ) : null}
 
                 {activeImage.specs && activeImage.specs.length > 0 ? (
-                  <dl className="divide-y divide-[#EDF4FB] rounded-xl border border-[#D7E4F2] bg-[#F8FBFE]">
+                  <dl className="divide-y divide-slate-100 rounded-xl bg-[#FAFBFD] ring-1 ring-slate-900/[0.06]">
                     {activeImage.specs.map((spec) => (
                       <div key={spec.label} className="px-3 py-2">
-                        <dt className="text-[10px] font-bold uppercase tracking-wider text-[#556E89]">
+                        <dt className="text-[11px] font-medium text-slate-400">
                           {spec.label}
                         </dt>
-                        <dd className="mt-0.5 text-xs font-semibold text-[#0F243E]">
+                        <dd className="mt-0.5 text-xs font-medium text-[#0B192C]">
                           <bdi dir="auto">{spec.value}</bdi>
                         </dd>
                       </div>
@@ -384,7 +384,7 @@ export function ImageLightboxModal({
                 <Link
                   href={activeImage.actionHref}
                   onClick={onClose}
-                  className="mt-4 inline-flex min-h-[40px] w-full items-center justify-center rounded-xl bg-[#0066CC] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0052A3]"
+                  className="mt-4 inline-flex min-h-[40px] w-full items-center justify-center rounded-full bg-[#0B192C] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
                 >
                   {activeImage.actionLabel}
                 </Link>
@@ -393,7 +393,7 @@ export function ImageLightboxModal({
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#E8F1FA] bg-[#F8FBFE] px-4 py-2 text-[11px] text-[#556E89] sm:px-5">
+        <div className="flex items-center justify-between border-t border-slate-100 bg-[#FAFBFD] px-4 py-2 text-[11px] text-slate-400 sm:px-5">
           <span>{lbCopy.zoomHint}</span>
           <span>{lbCopy.escHint}</span>
         </div>
