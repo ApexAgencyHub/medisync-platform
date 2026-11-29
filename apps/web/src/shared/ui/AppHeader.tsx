@@ -13,7 +13,6 @@ import {
   HeartPulse,
   Home,
   Hospital,
-  LogIn,
   LogOut,
   Map as MapIcon,
   Menu,
@@ -171,6 +170,13 @@ const CONSUMER_CARE_ROUTES: ReadonlySet<AppRouteKey> = new Set([
   "/profiles",
 ]);
 
+const PRIMARY_CONSUMER_HEADER_ROUTES: ReadonlySet<AppRouteKey> = new Set([
+  "/booking",
+  "/pharmacy",
+  "/map",
+  "/patient",
+]);
+
 function DrawerNavRow({
   item,
   isActive,
@@ -291,6 +297,11 @@ export function AppHeader({ activeRoute, statusPill }: AppHeaderProps) {
     (item) => item.href !== "/portal" && item.href !== "/pro",
   );
   const showConsumerRecruitment = isConsumerUserOrGuest(sessionUser);
+  const headerNavItems = showConsumerRecruitment
+    ? visibleNavItems.filter((item) =>
+        PRIMARY_CONSUMER_HEADER_ROUTES.has(item.href),
+      )
+    : dockItems;
   const brandHomeHref = showConsumerRecruitment
     ? "/"
     : getPrimaryWorkspaceForUser(sessionUser).href;
@@ -312,67 +323,62 @@ export function AppHeader({ activeRoute, statusPill }: AppHeaderProps) {
     <>
       <header
         dir={isRtl ? "rtl" : "ltr"}
-        className="sticky top-0 z-[45] w-full shrink-0 border-b border-slate-200/80 bg-white/90 text-[#0B192C] backdrop-blur-md"
+        className="sticky top-0 z-[45] w-full shrink-0 border-b border-slate-200/60 bg-[#FAFBFD]/85 text-[#0B192C] backdrop-blur-xl"
       >
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-5 xl:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
           <Link href={brandHomeHref} className="min-w-0 shrink-0">
             <BrandMark />
           </Link>
 
-          {/* Center Icon-Only Floating Navigation Dock (desktop) */}
-          <div
-            role="navigation"
-            aria-label="Primary icon navigation"
-            className="hidden md:flex items-center gap-1 rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-1"
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-5 md:flex lg:gap-7"
           >
-            {dockItems.map((item) => {
-              const Icon = item.icon;
+            {headerNavItems.map((item) => {
               const active = item.href === activeRoute;
-              const label = t(item.labelKey);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  title={label}
-                  aria-label={label}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-xl transition-all active:scale-95 ${
+                  className={`whitespace-nowrap text-sm transition-colors ${
                     active
-                      ? "bg-[#0066CC] text-white shadow-xs"
-                      : "text-slate-500 hover:bg-white hover:text-[#0066CC]"
+                      ? "font-semibold text-[#0B192C]"
+                      : "font-medium text-slate-500 hover:text-[#0B192C]"
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="sr-only">{label}</span>
+                  {t(item.labelKey)}
                 </Link>
               );
             })}
-          </div>
+          </nav>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-3 sm:gap-4">
             <div className="hidden sm:block">
               <LocaleTogglePill compact />
             </div>
 
+            <span
+              aria-hidden="true"
+              className="hidden h-4 w-px bg-slate-200/90 sm:block"
+            />
+
             {showConsumerRecruitment ? (
               <Link
                 href="/pro"
-                title={proLabel}
-                aria-label={proLabel}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-[#0B192C] text-white transition-colors hover:bg-[#172A45] active:scale-95"
+                className="hidden whitespace-nowrap text-sm font-medium text-slate-600 transition-colors hover:text-[#0B192C] lg:inline-flex"
               >
-                <Stethoscope className="h-4 w-4" aria-hidden="true" />
-                <span className="sr-only">{proLabel}</span>
+                {proLabel}
               </Link>
             ) : null}
 
             {sessionUser ? (
-              <div className="inline-flex items-center gap-1">
+              <div className="inline-flex items-center gap-1.5">
                 <Link
                   href="/profile"
                   title={sessionUser.fullName}
                   aria-label={sessionUser.fullName}
-                  className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white hover:border-[#0066CC]"
+                  className="relative inline-flex h-8 w-8 items-center justify-center rounded-full ring-1 ring-slate-200/90 transition hover:ring-[#0066CC]"
                 >
                   <EntityAvatar
                     name={sessionUser.fullName}
@@ -397,7 +403,7 @@ export function AppHeader({ activeRoute, statusPill }: AppHeaderProps) {
                   }}
                   aria-label={signOutLabel}
                   title={signOutLabel}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-[#DC2626] active:scale-95"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-rose-50 hover:text-[#DC2626]"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -405,12 +411,9 @@ export function AppHeader({ activeRoute, statusPill }: AppHeaderProps) {
             ) : (
               <Link
                 href="/portal"
-                title={signInLabel}
-                aria-label={signInLabel}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#0066CC] transition-colors hover:border-[#0066CC] hover:bg-sky-50 active:scale-95"
+                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full bg-[#0B192C] px-4 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
               >
-                <LogIn className="h-4 w-4" aria-hidden="true" />
-                <span className="sr-only">{signInLabel}</span>
+                {signInLabel}
               </Link>
             )}
 
@@ -420,9 +423,9 @@ export function AppHeader({ activeRoute, statusPill }: AppHeaderProps) {
               aria-label={t("menu.open")}
               title={t("menu.open")}
               aria-expanded={sidebarOpen}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#0B192C] transition-colors hover:border-[#0066CC] hover:bg-slate-50 active:scale-95 md:hidden"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#0B192C] transition-colors hover:bg-slate-200/60 md:hidden"
             >
-              <Menu className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
+              <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         </div>

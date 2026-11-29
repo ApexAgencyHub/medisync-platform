@@ -30,7 +30,7 @@ export function LocaleTogglePill({
       aria-label={ariaLabel}
       className={
         compact
-          ? "inline-flex items-center gap-0.5 rounded-xl border border-slate-200/90 bg-[#FAFBFD] p-0.5"
+          ? "inline-flex items-center gap-2"
           : "grid grid-cols-3 gap-1 rounded-xl border border-slate-200/90 bg-[#FAFBFD] p-1"
       }
     >
@@ -47,8 +47,8 @@ export function LocaleTogglePill({
             className={
               compact
                 ? active
-                  ? "inline-flex h-7 min-w-[30px] items-center justify-center rounded-lg bg-[#0B192C] px-2 text-[11px] font-bold text-white shadow-2xs transition-colors"
-                  : "inline-flex h-7 min-w-[30px] items-center justify-center rounded-lg px-2 text-[11px] font-semibold text-slate-500 transition-colors hover:bg-white hover:text-[#0B192C]"
+                  ? "text-xs font-semibold tracking-wide text-[#0B192C] transition-colors"
+                  : "text-xs font-medium tracking-wide text-slate-400 transition-colors hover:text-[#0B192C]"
                 : active
                   ? "flex min-h-[32px] items-center justify-center rounded-lg bg-[#0066CC] px-2.5 py-1 text-xs font-semibold text-white shadow-xs transition-all active:scale-[0.98]"
                   : "flex min-h-[32px] items-center justify-center rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-white hover:text-[#0B192C]"
