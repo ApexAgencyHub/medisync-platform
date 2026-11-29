@@ -641,10 +641,6 @@ function ViewportVectorMapInner({
     onZoom(event.deltaY < 0 ? 0.72 : 1.38);
   }
 
-  const facilitiesLabel = `${facilities.length} ${t("map.facilitiesFound")}`;
-  const unitTelemetryText = `${drivers.length} ${t("map.activeUnits")}`;
-  const doctorsTelemetryText = `${doctorPins.length} ${copy.verifiedDoctorsWord}`;
-  const driverWorkspaceTelemetryText = `${clientPins.length} ${clientPins.length === 1 ? copy.clientWord : copy.clientsWord} · ${facilities.length} ${facilities.length === 1 ? copy.dropoffWord : copy.dropoffsWord}`;
   const selectedClientPin = useMemo(
     () =>
       (selectedDispatchId
@@ -716,6 +712,8 @@ function ViewportVectorMapInner({
       : null,
   );
   // Preserve optional telemetry/legacy callback props without cluttering the open map
+  void activeLayer;
+  void countryCode;
   void postgisQueryMs;
   void redisQueryMs;
   void busy;
@@ -994,23 +992,27 @@ function ViewportVectorMapInner({
               }`}
             >
               <span
-                className={`flex items-center gap-1.5 rounded-full border py-1 pl-1 pr-3 text-[11px] font-bold shadow-[0_8px_22px_-6px_rgba(15,36,62,0.22)] backdrop-blur-sm ${
+                className={`flex items-center gap-1.5 rounded-full py-1 ps-1 pe-3 text-[11px] font-semibold shadow-[0_6px_18px_rgba(11,25,44,0.14)] backdrop-blur-md ${
                   isDropoffDestination
-                    ? "border-[#0052A3] bg-[#0066CC] text-white ring-4 ring-[#0066CC]/20"
+                    ? "bg-[#0066CC] text-white ring-2 ring-[#0066CC]/25"
                     : isSelected
-                      ? "border-[#0052A3] bg-[#0066CC] text-white ring-4 ring-[#0066CC]/20"
-                      : `${theme.border} bg-white/97 ${theme.accent}`
+                      ? "bg-[#0B192C] text-white ring-2 ring-[#0B192C]/20"
+                      : "bg-white/96 text-[#0B192C] ring-1 ring-slate-900/[0.08]"
                 }`}
               >
                 <span
-                  className={`relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white shadow-xs ${
-                    isDropoffDestination ? "bg-[#00448A]" : theme.badgeBg
+                  className={`relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                    isDropoffDestination
+                      ? "bg-[#00448A]"
+                      : isSelected
+                        ? "bg-white/15"
+                        : theme.badgeBg
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5 text-white" aria-hidden="true" />
                   <span
                     aria-hidden="true"
-                    className={`absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-white ${
+                    className={`absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full ring-2 ring-white ${
                       facility.openStatus === "OPEN"
                         ? "bg-[#10B981]"
                         : facility.openStatus === "BUSY"
@@ -1019,18 +1021,18 @@ function ViewportVectorMapInner({
                     }`}
                   />
                 </span>
-                <span dir="auto" className="max-w-[78px] truncate sm:max-w-[152px]">
+                <span dir="auto" className="max-w-[82px] truncate sm:max-w-[152px]">
                   {facility.name}
                 </span>
               </span>
               <span
                 aria-hidden="true"
-                className={`-mt-1 h-2.5 w-2.5 rotate-45 border-r border-b shadow-xs ${
+                className={`-mt-1 h-2 w-2 rotate-45 shadow-xs ${
                   isDropoffDestination
-                    ? "border-[#0052A3] bg-[#0066CC]"
+                    ? "bg-[#0066CC]"
                     : isSelected
-                      ? "border-[#0052A3] bg-[#0066CC]"
-                      : `${theme.border} bg-white`
+                      ? "bg-[#0B192C]"
+                      : "bg-white"
                 }`}
               />
             </button>
@@ -1103,27 +1105,6 @@ function ViewportVectorMapInner({
                     </g>
                   ))}
               </svg>
-              {projectedLegs
-                .filter((leg) => leg.showEta && leg.badgePx !== null)
-                .map((leg) => (
-                  <div
-                    key={`eta-${leg.id}`}
-                    aria-hidden="true"
-                    style={{
-                      left: `${leg.badgePx![0]}px`,
-                      top: `${leg.badgePx![1]}px`,
-                    }}
-                    className={`pointer-events-none absolute z-18 -translate-x-1/2 -translate-y-1/2 rounded-full border px-2.5 py-0.5 font-mono-tabular text-[11px] font-extrabold whitespace-nowrap shadow-lg backdrop-blur-xs ${leg.badgeClass}`}
-                  >
-                    <RoadEtaReadout
-                      durationMins={leg.durationMins}
-                      distanceKm={leg.distanceKm}
-                      minutesShort={copy.minutesShort}
-                      kmShort={copy.kmShort}
-                      isRtl={isRtl}
-                    />
-                  </div>
-                ))}
             </>
           ) : null}
 
@@ -1282,27 +1263,29 @@ function ViewportVectorMapInner({
               }`}
             >
               <span
-                className={`flex min-h-[34px] items-center gap-1.5 rounded-full border py-1 pl-1 pr-3 text-[11px] font-bold shadow-[0_8px_22px_-6px_rgba(15,36,62,0.22)] backdrop-blur-sm ${
+                className={`flex items-center gap-1.5 rounded-full py-1 ps-1 pe-3 text-[11px] font-semibold shadow-[0_6px_18px_rgba(11,25,44,0.14)] backdrop-blur-md ${
                   isSelectedDriver
-                    ? "border-[#0052A3] bg-[#0066CC] text-white ring-4 ring-[#0066CC]/20"
+                    ? "bg-[#0B192C] text-white ring-2 ring-[#0B192C]/20"
                     : isUrgentRoute
-                      ? "border-rose-200 bg-white/97 text-rose-950 ring-2 ring-rose-500/20"
-                      : "border-[#BFDBFE] bg-white/97 text-[#0F243E]"
+                      ? "bg-white/96 text-rose-950 ring-2 ring-rose-500/20"
+                      : "bg-white/96 text-[#0B192C] ring-1 ring-slate-900/[0.08]"
                 }`}
               >
                 <span
-                  className={`relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white shadow-xs ${
+                  className={`relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
                     isUrgentRoute
                       ? "bg-[#DC2626]"
-                      : driver.status === "AVAILABLE"
-                        ? "bg-[#0066CC]"
-                        : "bg-amber-600"
+                      : isSelectedDriver
+                        ? "bg-white/15"
+                        : driver.status === "AVAILABLE"
+                          ? "bg-[#0066CC]"
+                          : "bg-amber-600"
                   }`}
                 >
                   <Ambulance className="h-3.5 w-3.5 text-white" aria-hidden="true" />
                   <span
                     aria-hidden="true"
-                    className={`absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-white ${
+                    className={`absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full ring-2 ring-white ${
                       driver.status === "AVAILABLE"
                         ? "bg-[#10B981]"
                         : driver.status === "EN_ROUTE"
@@ -1319,12 +1302,8 @@ function ViewportVectorMapInner({
               </span>
               <span
                 aria-hidden="true"
-                className={`-mt-1 h-2.5 w-2.5 rotate-45 border-r border-b shadow-xs ${
-                  isSelectedDriver
-                    ? "border-[#0052A3] bg-[#0066CC]"
-                    : isUrgentRoute
-                      ? "border-rose-200 bg-white"
-                      : "border-[#BFDBFE] bg-white"
+                className={`-mt-1 h-2 w-2 rotate-45 shadow-xs ${
+                  isSelectedDriver ? "bg-[#0B192C]" : "bg-white"
                 }`}
               />
             </button>
@@ -1358,25 +1337,27 @@ function ViewportVectorMapInner({
               }`}
             >
               <span
-                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border py-1 pl-1 pr-3 text-[11px] font-bold shadow-[0_8px_22px_-6px_rgba(15,36,62,0.22)] backdrop-blur-sm ${
+                className={`inline-flex items-center gap-1.5 rounded-full py-1 ps-1 pe-3 text-[11px] font-semibold shadow-[0_6px_18px_rgba(11,25,44,0.14)] backdrop-blur-md ${
                   isSelected
-                    ? "border-[#0052A3] bg-[#0066CC] text-white ring-4 ring-[#0066CC]/20"
-                    : "border-[#BFDBFE] bg-white/97 text-[#0F243E]"
+                    ? "bg-[#0B192C] text-white ring-2 ring-[#0B192C]/20"
+                    : "bg-white/96 text-[#0B192C] ring-1 ring-slate-900/[0.08]"
                 }`}
               >
-                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[#0066CC] shadow-xs">
+                <span
+                  className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                    isSelected ? "bg-white/15" : "bg-[#0066CC]"
+                  }`}
+                >
                   <Stethoscope className="h-3.5 w-3.5 text-white" aria-hidden="true" />
                 </span>
-                <span className="max-w-[110px] truncate">
+                <span className="max-w-[116px] truncate">
                   <bdi dir="auto">{doc.name}</bdi>
                 </span>
               </span>
-                <span
+              <span
                 aria-hidden="true"
-                className={`-mt-1 h-2.5 w-2.5 rotate-45 border-r border-b shadow-xs ${
-                  isSelected
-                    ? "border-[#0052A3] bg-[#0066CC]"
-                    : "border-[#BFDBFE] bg-white"
+                className={`-mt-1 h-2 w-2 rotate-45 shadow-xs ${
+                  isSelected ? "bg-[#0B192C]" : "bg-white"
                 }`}
               />
             </button>
@@ -1430,7 +1411,7 @@ function ViewportVectorMapInner({
                 <div
                   key={`summary-${leg.id}`}
                   dir={isRtl ? "rtl" : "ltr"}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#D7E4F2] bg-white/96 px-3.5 py-1.5 text-[11px] font-bold text-[#0F243E] shadow-[0_10px_28px_rgba(15,36,62,0.14)] backdrop-blur-xl"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#0B192C]/92 px-4 py-1.5 text-xs font-medium text-white shadow-[0_12px_30px_rgba(11,25,44,0.22)] ring-1 ring-white/10 backdrop-blur-xl"
                 >
                   <span
                     aria-hidden="true"
@@ -1438,13 +1419,13 @@ function ViewportVectorMapInner({
                   />
                   <span
                     dir="auto"
-                    className="max-w-[165px] truncate text-[#4A627D]"
+                    className="max-w-[175px] truncate text-white/80"
                   >
                     {leg.legLabel}
                   </span>
                   <span
                     aria-hidden="true"
-                    className="h-3.5 w-px shrink-0 bg-[#D7E4F2]"
+                    className="h-3 w-px shrink-0 bg-white/20"
                   />
                   <RoadEtaReadout
                     durationMins={leg.durationMins}
@@ -1452,58 +1433,22 @@ function ViewportVectorMapInner({
                     minutesShort={copy.minutesShort}
                     kmShort={copy.kmShort}
                     isRtl={isRtl}
-                    className="font-mono-tabular font-extrabold text-[#0052A3]"
+                    className="font-mono-tabular font-semibold text-white"
                   />
                 </div>
               ))}
           </div>
         ) : null}
 
-        {/* Unobtrusive District & Live Status Strip */}
-        <div
-          data-map-hud="true"
-          style={{
-            ["--map-top" as string]: `${isFullScreen ? 12 : hudTopPaddingPx}px`,
-          } as Record<string, string>}
-          className={`pointer-events-none absolute z-20 flex items-center gap-2 ${
-            isFullScreen
-              ? isRtl
-                ? "bottom-3 left-16"
-                : "bottom-3 left-2.5 sm:left-3"
-              : isRtl
-                ? "left-16 max-sm:top-[var(--map-top)] sm:bottom-3"
-                : "left-2.5 max-sm:top-[var(--map-top)] sm:bottom-3 sm:left-3"
-          } ${isFullScreen ? "" : hudStartOffsetClass}`}
+        {/* Minimal Map Attribution */}
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none fixed sm:absolute bottom-2.5 z-10 hidden select-none text-[10px] font-medium text-slate-600/70 lg:block ${
+            isRtl ? "left-16" : "right-16"
+          }`}
         >
-          <div
-            dir={isRtl ? "rtl" : "ltr"}
-            className="inline-flex max-w-[215px] items-center gap-1.5 rounded-full border border-[#D7E4F2] bg-white/95 px-3 py-1.5 text-[11.5px] shadow-[0_6px_18px_-6px_rgba(15,36,62,0.14)] backdrop-blur-md sm:max-w-none"
-          >
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[#0F9D88]" aria-hidden="true" />
-            <span className="truncate font-semibold text-[#0F243E]">
-              <bdi dir="auto">{viewport.districtLabel}</bdi> ({countryCode})
-            </span>
-            <span
-              dir={isRtl ? "rtl" : "ltr"}
-              className="hidden font-mono-tabular text-[11px] font-medium text-[#556E89] sm:inline"
-            >
-              ·{" "}
-              <bdi dir={isRtl ? "rtl" : "ltr"}>
-                {driverWorkspaceMode
-                  ? driverWorkspaceTelemetryText
-                  : activeLayer === "DRIVER"
-                    ? unitTelemetryText
-                    : activeLayer === "DOCTOR"
-                      ? doctorsTelemetryText
-                      : facilitiesLabel}
-              </bdi>
-            </span>
-          </div>
-
-          <span className="hidden rounded-full border border-[#D7E4F2]/80 bg-white/90 px-2.5 py-1 text-[10px] font-medium text-[#6B829D] shadow-xs lg:inline-block">
-            © OpenStreetMap · Esri
-          </span>
-        </div>
+          © OpenStreetMap · Esri
+        </span>
 
         {/* Clean Medical Map Zoom, Center & Full-Screen Stack */}
         <div
@@ -1514,19 +1459,19 @@ function ViewportVectorMapInner({
               ? { ["--map-mobile-ctrl-top" as string]: `${hudTopPaddingPx}px` }
               : undefined
           }
-          className={`pointer-events-auto absolute z-20 flex flex-col gap-1 rounded-2xl border border-[#D7E4F2] bg-white/96 p-1.5 shadow-[0_12px_30px_-8px_rgba(15,36,62,0.16)] backdrop-blur-md ${
+          className={`pointer-events-auto absolute z-20 flex flex-col gap-0.5 rounded-2xl bg-white/94 p-1 shadow-[0_8px_24px_rgba(11,25,44,0.10)] ring-1 ring-slate-900/[0.06] backdrop-blur-xl ${
             isRtl ? "left-2.5 sm:left-3.5" : "right-2.5 sm:right-3.5"
           } ${
             isFullScreen
               ? "bottom-5 top-auto"
-              : "top-[var(--map-mobile-ctrl-top)] sm:top-auto sm:bottom-6"
+              : "top-[var(--map-mobile-ctrl-top)] sm:top-auto sm:bottom-5"
           }`}
         >
           <button
             type="button"
             aria-label={copy.zoomInAria}
             onClick={() => onZoom(0.65)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#2F4661] hover:bg-[#EBF4FF] hover:text-[#0066CC] active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#0B192C] transition hover:bg-slate-100 active:scale-95"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -1534,7 +1479,7 @@ function ViewportVectorMapInner({
             type="button"
             aria-label={copy.zoomOutAria}
             onClick={() => onZoom(1.5)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#2F4661] hover:bg-[#EBF4FF] hover:text-[#0066CC] active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#0B192C] transition hover:bg-slate-100 active:scale-95"
           >
             <Minus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -1542,7 +1487,7 @@ function ViewportVectorMapInner({
             type="button"
             aria-label={copy.centerMapAria}
             onClick={onReset}
-            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#0066CC] hover:bg-[#EBF4FF] active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#0066CC] transition hover:bg-slate-100 active:scale-95"
           >
             <LocateFixed className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -1550,7 +1495,7 @@ function ViewportVectorMapInner({
             type="button"
             aria-label={isFullScreen ? copy.exitFullscreenAria : copy.expandFullscreenAria}
             onClick={toggleFullScreen}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border-t border-[#E8F1FA] text-[#2F4661] hover:bg-[#EBF4FF] hover:text-[#0066CC] active:scale-95"
+            className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl border-t border-slate-200/70 text-[#0B192C] transition hover:bg-slate-100 active:scale-95"
           >
             {isFullScreen ? (
               <Minimize2 className="h-4 w-4" aria-hidden="true" />

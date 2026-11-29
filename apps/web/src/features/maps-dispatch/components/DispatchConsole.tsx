@@ -3383,9 +3383,9 @@ export function DispatchConsole({
                 : "w-full sm:w-[300px] xl:w-[340px]"
             }`}
           >
-            <div className="flex h-9 w-full min-w-0 items-center gap-1 rounded-full border border-[#D7E4F2] bg-white/97 ps-3 pe-1 shadow-[0_12px_30px_-8px_rgba(15,36,62,0.14)] backdrop-blur-xl xl:h-10 xl:ps-3.5 xl:pe-1.5">
+            <div className="flex h-9 w-full min-w-0 items-center gap-1.5 rounded-full bg-white/94 ps-3.5 pe-1.5 shadow-[0_8px_24px_rgba(11,25,44,0.08)] ring-1 ring-slate-900/[0.06] backdrop-blur-xl xl:h-10 xl:ps-4 xl:pe-1.5">
               <Search
-                className="h-3.5 w-3.5 shrink-0 text-[#0066CC] xl:h-4 xl:w-4"
+                className="h-3.5 w-3.5 shrink-0 text-slate-400 xl:h-4 xl:w-4"
                 aria-hidden="true"
               />
               <input
@@ -3426,7 +3426,7 @@ export function DispatchConsole({
                     ? copy.driverSearchPlaceholder
                     : copy.searchPlaceholder
                 }
-                className="min-w-0 flex-1 bg-transparent px-1 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none sm:px-1.5"
+                className="min-w-0 flex-1 bg-transparent px-1 text-xs font-medium text-[#0B192C] placeholder:text-slate-400 focus:outline-none sm:px-1.5"
               />
               {mapSearchQuery ? (
                 <button
@@ -3442,29 +3442,26 @@ export function DispatchConsole({
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               ) : null}
-              <span className="h-4 w-px shrink-0 bg-slate-200 xl:h-5" aria-hidden="true" />
               <button
                 type="button"
                 aria-expanded={filtersOpen}
                 aria-label={copy.toggleFiltersAria}
+                title={copy.filtersBtn}
                 onClick={() => {
                   setSearchDropdownOpen(false);
                   setFiltersOpen((prev) => !prev);
                 }}
-                className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-semibold transition-colors xl:px-2.5 ${
+                className={`relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
                   filtersOpen || hasPopoverFilter
-                    ? "bg-[#0066CC] text-white"
-                    : "border border-[#D7E4F2] text-slate-700 hover:bg-[#F3F8FD]"
+                    ? "bg-[#0B192C] text-white"
+                    : "text-slate-500 hover:bg-slate-100 hover:text-[#0B192C]"
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className={isDriverWorkspace ? "hidden xl:inline" : "hidden sm:inline"}>
-                  {copy.filtersBtn}
-                </span>
                 {hasPopoverFilter && !filtersOpen ? (
                   <span
                     aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+                    className="absolute end-1 top-1 h-1.5 w-1.5 rounded-full bg-emerald-400"
                   />
                 ) : null}
               </button>
@@ -3477,7 +3474,7 @@ export function DispatchConsole({
               <div
                 role="listbox"
                 aria-label={copy.matchingListAria}
-                className="absolute top-full start-0 z-40 mt-2 max-h-[340px] w-[min(350px,calc(100vw-1.25rem))] overflow-y-auto rounded-2xl border border-slate-200 bg-white/98 p-1.5 shadow-2xl backdrop-blur-xl sm:w-[376px] [scrollbar-width:thin]"
+                className="absolute top-full start-0 z-40 mt-2 max-h-[340px] w-[min(350px,calc(100vw-1.25rem))] overflow-y-auto rounded-2xl bg-white/96 p-1.5 shadow-[0_18px_46px_rgba(11,25,44,0.14)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl sm:w-[376px] [scrollbar-width:thin]"
               >
                 {locationSearchResults.length === 0 ? (
                   <p className="px-3 py-3 text-xs text-slate-500">
@@ -3545,17 +3542,17 @@ export function DispatchConsole({
               <div
                 role="dialog"
                 aria-label={copy.mapFiltersDialogAria}
-                className="absolute top-full start-0 z-40 mt-2 w-[280px] max-w-[calc(100vw-1.5rem)] space-y-2.5 rounded-2xl border border-slate-200 bg-white/98 p-3.5 shadow-2xl backdrop-blur-xl sm:w-[300px]"
+                className="absolute top-full start-0 z-40 mt-2 w-[280px] max-w-[calc(100vw-1.5rem)] space-y-2.5 rounded-2xl bg-white/96 p-4 shadow-[0_18px_46px_rgba(11,25,44,0.14)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl sm:w-[300px]"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-900">
+                  <span className="text-xs font-semibold text-[#0B192C]">
                     {copy.mapFiltersTitle}
                   </span>
                   <button
                     type="button"
                     aria-label={copy.closeFiltersAria}
                     onClick={() => setFiltersOpen(false)}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-[#0B192C]"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -3593,7 +3590,7 @@ export function DispatchConsole({
             ) : null}
           </div>
 
-          {/* Standalone Feature 2: All-Morocco Cities & Neighborhoods Picker Pill */}
+          {/* Minimalist Cities & Neighborhoods Picker */}
           <div className="pointer-events-auto order-2 shrink-0">
             <MoroccanPlacePicker
               value={selectedCityId}
@@ -3601,27 +3598,21 @@ export function DispatchConsole({
               allowAll={false}
               includePlaces
               align="start"
-              variant="pill"
+              variant="minimal"
               ariaLabel={copy.filterCityAria}
               onSelect={(match) => handleSelectMoroccanLocation(match)}
-              className="[&>button]:h-9 [&>button]:bg-white/97 [&>button]:shadow-[0_12px_30px_-8px_rgba(15,36,62,0.14)] [&>button]:backdrop-blur-xl xl:[&>button]:h-10"
             />
           </div>
 
-          {/* Standalone Feature 3: Unified Rounded-Full Layer Selector Pill (never clips label) */}
+          {/* Minimalist Layer Selector */}
           <div className="pointer-events-auto order-3 shrink-0">
             {isDriverWorkspace ? (
               <UiSelect
                 aria-label={copy.driverFocusAria}
                 selectSize="sm"
-                wrapperClassName="w-auto min-w-[176px] sm:min-w-[192px]"
-                startIcon={
-                  <Ambulance
-                    className="h-3.5 w-3.5 text-[#0066CC] xl:h-4 xl:w-4"
-                    aria-hidden="true"
-                  />
-                }
-                className="h-9 whitespace-nowrap rounded-full border-[#D7E4F2] bg-white/97 px-2.5 text-xs font-bold text-[#0F243E] shadow-[0_12px_30px_-8px_rgba(15,36,62,0.14)] hover:ring-2 hover:ring-[#0066CC]/20 xl:h-10 xl:px-3.5"
+                variant="ghost"
+                wrapperClassName="w-auto min-w-[164px] sm:min-w-[178px]"
+                className="h-9 whitespace-nowrap rounded-full bg-white/94 px-3.5 text-xs font-medium text-[#0B192C] shadow-[0_8px_24px_rgba(11,25,44,0.08)] ring-1 ring-slate-900/[0.06] backdrop-blur-xl hover:bg-white xl:h-10 xl:px-4"
                 value={driverLayer}
                 onChange={(e) =>
                   setDriverLayer(e.target.value as DriverLayerMode)
@@ -3637,17 +3628,9 @@ export function DispatchConsole({
               <UiSelect
                 aria-label={copy.serviceCategoryAria}
                 selectSize="sm"
-                wrapperClassName="w-auto min-w-[192px] sm:min-w-[208px]"
-                startIcon={(() => {
-                  const ActiveIcon = SECTOR_FILTER_ICONS[sectorFilter];
-                  return (
-                    <ActiveIcon
-                      className="h-3.5 w-3.5 text-[#0066CC] xl:h-4 xl:w-4"
-                      aria-hidden="true"
-                    />
-                  );
-                })()}
-                className="h-9 whitespace-nowrap rounded-full border-[#D7E4F2] bg-white/97 px-2.5 text-xs font-bold text-[#0F243E] shadow-[0_12px_30px_-8px_rgba(15,36,62,0.14)] hover:ring-2 hover:ring-[#0066CC]/20 xl:h-10 xl:px-3.5"
+                variant="ghost"
+                wrapperClassName="w-auto min-w-[176px] sm:min-w-[192px]"
+                className="h-9 whitespace-nowrap rounded-full bg-white/94 px-3.5 text-xs font-medium text-[#0B192C] shadow-[0_8px_24px_rgba(11,25,44,0.08)] ring-1 ring-slate-900/[0.06] backdrop-blur-xl hover:bg-white xl:h-10 xl:px-4"
                 value={sectorFilter}
                 onChange={(e) => {
                   setSectorFilter(e.target.value as MapSectorFilter);

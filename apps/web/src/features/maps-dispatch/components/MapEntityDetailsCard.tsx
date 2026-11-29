@@ -12,25 +12,13 @@ import type {
 import {
   Ambulance,
   ArrowUpRight,
-  BadgeCheck,
-  Building2,
-  Clock,
-  Globe,
-  Languages,
-  Mail,
-  MapPin,
   Navigation,
-  Phone,
-  Shield,
-  Stethoscope,
-  Video,
   X,
 } from "lucide-react";
 import {
   formatDriverStatus,
   formatFacilityKind,
   formatLanguageList,
-  formatOpenStatus,
 } from "@/shared/i18n/human-labels";
 import { useLocale } from "@/shared/i18n/locale-store";
 import { formatSpecialtyLabel } from "@/shared/i18n/specialties";
@@ -120,55 +108,34 @@ function getFacilityPortalAction(
 }
 
 function DetailRow({
-  icon,
   label,
   value,
 }: {
-  icon: ReactNode;
   label: string;
   value: ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-2.5 text-xs">
-      <span className="mt-0.5 shrink-0 text-[#0066CC]">{icon}</span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-          {label}
-        </p>
-        <div className="mt-0.5 font-medium text-slate-800 break-words">
-          {value}
-        </div>
+    <div className="py-2.5 text-xs">
+      <p className="text-[11px] font-medium text-slate-400">{label}</p>
+      <div className="mt-0.5 font-medium text-[#0B192C] break-words">
+        {value}
       </div>
     </div>
   );
 }
 
-function DistanceCoordsReadout({
+function DistanceReadout({
   distanceKm,
-  lat,
-  lng,
   kmShort,
-  countryCode,
   className,
 }: {
   distanceKm: number;
-  lat: number;
-  lng: number;
   kmShort: string;
-  countryCode?: string;
   className?: string;
 }) {
   return (
     <span className={className}>
-      <span className="inline-flex items-baseline gap-0.5">
-        <bdi dir="ltr">~{distanceKm.toFixed(1)}</bdi>
-        <span>{kmShort}</span>
-      </span>
-      <span aria-hidden="true">·</span>
-      <bdi dir="ltr">
-        {lat.toFixed(4)}, {lng.toFixed(4)}
-        {countryCode ? ` (${countryCode})` : ""}
-      </bdi>
+      <bdi dir="ltr">~{distanceKm.toFixed(1)}</bdi> {kmShort}
     </span>
   );
 }
@@ -203,59 +170,23 @@ export function MapEntityDetailsCard({
       dir={isRtl ? "rtl" : "ltr"}
       data-map-hud="true"
       style={{ ["--hud-top" as string]: `${hudTopPaddingPx}px` } as CSSProperties}
-      className="pointer-events-auto absolute z-35 flex flex-col overflow-hidden rounded-xl bg-white/95 shadow-[0_18px_46px_rgba(15,23,42,0.14)] ring-1 ring-slate-900/[0.08] backdrop-blur-2xl max-sm:inset-x-2.5 max-sm:bottom-2.5 max-sm:max-h-[58dvh] sm:top-[var(--hud-top)] sm:bottom-auto sm:start-3.5 sm:w-[376px] sm:max-h-[calc(100%-var(--hud-top)-54px)]"
+      className="pointer-events-auto absolute z-35 flex flex-col overflow-hidden rounded-2xl bg-white/96 shadow-[0_20px_50px_rgba(11,25,44,0.14)] ring-1 ring-slate-900/[0.07] backdrop-blur-2xl max-sm:inset-x-2.5 max-sm:bottom-2.5 max-sm:max-h-[58dvh] sm:top-[var(--hud-top)] sm:bottom-auto sm:start-3.5 sm:w-[360px] sm:max-h-[calc(100%-var(--hud-top)-24px)]"
     >
       {/* Card Header */}
-      <div className="flex shrink-0 items-start justify-between gap-2.5 border-b border-slate-200/70 bg-[#FAFBFD] px-4 py-3.5">
+      <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold">
-            {entity.kind === "DRIVER" ? (
-              <>
-                <span
-                  title={formatDriverStatus(entity.status, locale)}
-                  className={`h-2 w-2 shrink-0 rounded-full ${
-                    entity.status === "AVAILABLE" ? "bg-emerald-500" : "bg-amber-500"
-                  }`}
-                  aria-hidden="true"
-                />
-                <span className="truncate text-[#0066CC]">
-                  {entity.vehicleType === "MEDICAL_SHUTTLE"
+          <p className="truncate text-xs font-medium text-slate-500">
+            {entity.kind === "DRIVER"
+              ? `${
+                  entity.vehicleType === "MEDICAL_SHUTTLE"
                     ? copy.medicalShuttle
-                    : copy.ambulanceUnit}
-                </span>
-                <span className="text-slate-400">·</span>
-                <span className="truncate text-slate-500">
-                  {formatDriverStatus(entity.status, locale)}
-                </span>
-              </>
-            ) : entity.kind === "FACILITY" ? (
-              <>
-                <span
-                  title={formatOpenStatus(entity.facility.openStatus, locale)}
-                  className={`h-2 w-2 shrink-0 rounded-full ${
-                    entity.facility.openStatus === "OPEN" ? "bg-emerald-500" : "bg-amber-500"
-                  }`}
-                  aria-hidden="true"
-                />
-                <span className="truncate text-[#0066CC]">
-                  {formatFacilityKind(entity.facility.kind, locale)}
-                </span>
-                {entity.facility.verificationStatus === "VERIFIED" ? (
-                  <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label={copy.verifiedBadge} />
-                ) : null}
-              </>
-            ) : (
-              <>
-                <span className="truncate text-[#0066CC]">
-                  {formatSpecialtyLabel(entity.doctor.specialty, locale)}
-                </span>
-                {entity.doctor.credentialVerified ? (
-                  <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label={copy.verifiedBadge} />
-                ) : null}
-              </>
-            )}
-          </div>
-          <h2 className="mt-1 truncate text-sm font-bold text-[#0B192C] sm:text-base">
+                    : copy.ambulanceUnit
+                } · ${formatDriverStatus(entity.status, locale)}`
+              : entity.kind === "FACILITY"
+                ? formatFacilityKind(entity.facility.kind, locale)
+                : formatSpecialtyLabel(entity.doctor.specialty, locale)}
+          </p>
+          <h2 className="mt-1 truncate text-base font-semibold tracking-tight text-[#0B192C]">
             <bdi dir="auto">{title}</bdi>
           </h2>
         </div>
@@ -264,14 +195,14 @@ export function MapEntityDetailsCard({
           type="button"
           onClick={onClose}
           aria-label={copy.closeDetailsAria}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-slate-500 shadow-2xs transition-colors hover:bg-slate-100 hover:text-slate-950"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#0B192C]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
-      {/* Scrollable Complete Entity Details */}
-      <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto px-3.5 py-3 [scrollbar-width:thin]">
+      {/* Scrollable Entity Details */}
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 [scrollbar-width:thin]">
         {entity.kind === "DRIVER" ? (
           <>
             <EntityMediaPair
@@ -299,26 +230,23 @@ export function MapEntityDetailsCard({
               ]}
             />
 
-            <div className="space-y-2.5 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] p-3">
+            <div className="divide-y divide-slate-100">
               <DetailRow
-                icon={<Ambulance className="h-3.5 w-3.5" aria-hidden="true" />}
                 label={copy.vehicleLabel}
                 value={entity.vehicleLabel}
               />
               <DetailRow
-                icon={<Navigation className="h-3.5 w-3.5" aria-hidden="true" />}
                 label={copy.serviceZoneLabel}
                 value={entity.serviceZone}
               />
               <DetailRow
-                icon={<Building2 className="h-3.5 w-3.5" aria-hidden="true" />}
                 label={copy.baseFacilityLabel}
                 value={
                   entity.facilityId ? (
                     <button
                       type="button"
                       onClick={() => onSelectFacilityById(entity.facilityId!)}
-                      className="text-start font-semibold text-[#0066CC] hover:underline"
+                      className="text-start font-medium text-[#0066CC] hover:underline"
                     >
                       {entity.facilityName}
                       {entity.facilityAddress
@@ -332,48 +260,41 @@ export function MapEntityDetailsCard({
               />
               {entity.email ? (
                 <DetailRow
-                  icon={<Mail className="h-3.5 w-3.5" aria-hidden="true" />}
                   label={copy.dispatchContactLabel}
                   value={entity.email}
                 />
               ) : null}
               <DetailRow
-                icon={<MapPin className="h-3.5 w-3.5" aria-hidden="true" />}
                 label={copy.locationDistanceLabel}
                 value={
-                  <DistanceCoordsReadout
+                  <DistanceReadout
                     distanceKm={entity.distanceKm}
-                    lat={entity.lat}
-                    lng={entity.lng}
                     kmShort={copy.kmShort}
-                    countryCode={entity.countryCode}
-                    className="flex flex-wrap items-center gap-1.5 font-mono-tabular"
+                    className="font-mono-tabular"
                   />
                 }
               />
               {entity.recordedAtIso ? (
                 <DetailRow
-                  icon={<Clock className="h-3.5 w-3.5" aria-hidden="true" />}
                   label={copy.lastGpsSyncLabel}
                   value={new Date(entity.recordedAtIso).toLocaleTimeString()}
                 />
               ) : null}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               {entity.facilityId ? (
                 <button
                   type="button"
                   onClick={() => onSelectFacilityById(entity.facilityId!)}
-                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] px-3 py-2 text-xs font-semibold text-slate-800 transition hover:bg-emerald-50 hover:text-emerald-800"
+                  className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-slate-100 px-4 text-xs font-semibold text-[#0B192C] transition hover:bg-slate-200/80"
                 >
-                  <Building2 className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
-                  <span>{copy.viewBaseHubBtn}</span>
+                  {copy.viewBaseHubBtn}
                 </button>
               ) : null}
               <Link
                 href="/portal"
-                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0066CC] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0052A3]"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#0B192C] px-4 text-xs font-semibold text-white transition hover:bg-slate-800"
               >
                 <span>{copy.openDispatchPortalBtn}</span>
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -382,62 +303,45 @@ export function MapEntityDetailsCard({
           </>
         ) : entity.kind === "FACILITY" ? (
           <>
-            <div className="flex items-center gap-3 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] p-2.5">
+            <div className="space-y-2.5">
               <img
                 src={resolveFacilityPicture(entity.facility.kind)}
                 alt={entity.facility.name}
-                className="aspect-[4/3] h-16 w-24 shrink-0 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] object-cover "
+                className="aspect-[16/9] w-full rounded-xl bg-slate-100 object-cover"
               />
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-xs font-semibold text-slate-800">
-                  {entity.facility.address}
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-[#0B192C]">
+                  <bdi dir="auto">{entity.facility.address}</bdi>
                 </p>
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-500">
-                  {entity.facility.is24_7 ? (
-                    <span className="text-emerald-700">{copy.badge247}</span>
-                  ) : null}
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                  <DistanceReadout
+                    distanceKm={entity.distanceKm}
+                    kmShort={copy.kmShort}
+                    className="font-mono-tabular"
+                  />
+                  {entity.facility.is24_7 ? <span>· {copy.badge247}</span> : null}
                   {entity.facility.acceptsEmergency ? (
-                    <span className="text-rose-700">{copy.badgeEmergencyCare}</span>
+                    <span className="text-rose-600">· {copy.badgeEmergencyCare}</span>
                   ) : null}
                   {entity.facility.telehealthEnabled ? (
-                    <span className="text-[#0066CC]">{copy.badgeTelehealth}</span>
+                    <span>· {copy.badgeTelehealth}</span>
                   ) : null}
                   {entity.facility.homeVisitEnabled ? (
-                    <span>{copy.badgeHomeVisits}</span>
+                    <span>· {copy.badgeHomeVisits}</span>
                   ) : null}
                 </div>
               </div>
             </div>
 
-            <div className="space-y-2.5 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-900/[0.05]">
+            <div className="divide-y divide-slate-100">
               <DetailRow
-                icon={<MapPin className="h-3.5 w-3.5" aria-hidden="true" />}
-                label={copy.addressCoordsLabel}
-                value={
-                  <>
-                    <span className="block">
-                      <bdi dir="auto">{entity.facility.address}</bdi>
-                    </span>
-                    <DistanceCoordsReadout
-                      distanceKm={entity.distanceKm}
-                      lat={entity.facility.lat}
-                      lng={entity.facility.lng}
-                      kmShort={copy.kmShort}
-                      countryCode={entity.facility.countryCode}
-                      className="flex flex-wrap items-center gap-1.5 font-mono-tabular text-[11px] text-slate-500"
-                    />
-                  </>
-                }
-              />
-              <DetailRow
-                icon={<Phone className="h-3.5 w-3.5" aria-hidden="true" />}
                 label={copy.phoneEmergencyLabel}
                 value={
                   entity.facility.phone ? (
                     <a
                       dir="ltr"
                       href={`tel:${entity.facility.phone}`}
-                      className="inline-block font-mono-tabular font-semibold text-[#0066CC] hover:underline"
+                      className="inline-block font-mono-tabular font-medium text-[#0066CC] hover:underline"
                     >
                       <bdi dir="ltr">{entity.facility.phone}</bdi>
                     </a>
@@ -449,21 +353,8 @@ export function MapEntityDetailsCard({
                   )
                 }
               />
-              <DetailRow
-                icon={<Shield className="h-3.5 w-3.5" aria-hidden="true" />}
-                label={copy.licenseAccreditationLabel}
-                value={
-                  <span className="font-mono-tabular">
-                    {entity.facility.licenseNumber} ·{" "}
-                    {entity.facility.verificationStatus}
-                  </span>
-                }
-              />
               {entity.facility.specialties.length > 0 ? (
                 <DetailRow
-                  icon={
-                    <Stethoscope className="h-3.5 w-3.5" aria-hidden="true" />
-                  }
                   label={copy.specialtiesServicesLabel}
                   value={entity.facility.specialties
                     .map((s) => formatSpecialtyLabel(s, locale))
@@ -473,7 +364,6 @@ export function MapEntityDetailsCard({
               {entity.facility.acceptedInsurances &&
               entity.facility.acceptedInsurances.length > 0 ? (
                 <DetailRow
-                  icon={<Globe className="h-3.5 w-3.5" aria-hidden="true" />}
                   label={copy.acceptedInsuranceLabel}
                   value={entity.facility.acceptedInsurances.join(" · ")}
                 />
@@ -481,7 +371,6 @@ export function MapEntityDetailsCard({
               {entity.facility.languagesSpoken &&
               entity.facility.languagesSpoken.length > 0 ? (
                 <DetailRow
-                  icon={<Languages className="h-3.5 w-3.5" aria-hidden="true" />}
                   label={copy.languagesLabel}
                   value={formatLanguageList(entity.facility.languagesSpoken)}
                 />
@@ -489,9 +378,9 @@ export function MapEntityDetailsCard({
             </div>
 
             {!driverMode && entity.staffDoctors.length > 0 ? (
-              <div className="space-y-1.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  {copy.stationedStaffHeading} ({entity.staffDoctors.length})
+              <div className="space-y-2 border-t border-slate-100 pt-3">
+                <p className="text-[11px] font-medium text-slate-400">
+                  {copy.stationedStaffHeading}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {entity.staffDoctors.map((doc) => (
@@ -499,12 +388,8 @@ export function MapEntityDetailsCard({
                       key={doc.id}
                       type="button"
                       onClick={() => onSelectDoctorById(doc.id)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] px-2.5 py-1 text-[11px] font-semibold text-slate-800 transition hover:bg-emerald-50 hover:text-emerald-800"
+                      className="inline-flex items-center gap-1 rounded-full bg-slate-100/80 px-3 py-1.5 text-xs font-medium text-[#0B192C] transition hover:bg-slate-200/70"
                     >
-                      <Stethoscope
-                        className="h-3 w-3 text-[#0066CC]"
-                        aria-hidden="true"
-                      />
                       <span>{doc.fullName}</span>
                       <span className="text-slate-400">
                         · {formatSpecialtyLabel(doc.specialty, locale)}
@@ -515,13 +400,13 @@ export function MapEntityDetailsCard({
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               {driverMode ? (
                 <a
                   href={`https://www.google.com/maps/dir/?api=1&destination=${entity.facility.lat},${entity.facility.lng}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0066CC] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0052A3]"
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#0B192C] px-4 text-xs font-semibold text-white transition hover:bg-slate-800"
                 >
                   <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{copy.navigateFacilityBtn}</span>
@@ -535,7 +420,7 @@ export function MapEntityDetailsCard({
                     <button
                       type="button"
                       onClick={() => onFastBookDestination(entity.facility.id)}
-                      className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-rose-700"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#DC2626] px-4 text-xs font-semibold text-white transition hover:bg-[#B91C1C]"
                     >
                       <Ambulance className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{copy.fastBookEmsHereBtn}</span>
@@ -549,7 +434,7 @@ export function MapEntityDetailsCard({
                     return (
                       <Link
                         href={action.href}
-                        className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0066CC] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0052A3]"
+                        className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#0B192C] px-4 text-xs font-semibold text-white transition hover:bg-slate-800"
                       >
                         <span>{action.label}</span>
                         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -588,9 +473,8 @@ export function MapEntityDetailsCard({
               badge={`${(entity.doctor.consultationFeeMinor / 100).toFixed(0)} ${entity.currencyCode}`}
             />
 
-            <div className="space-y-2.5 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] p-3">
+            <div className="divide-y divide-slate-100">
               <DetailRow
-                icon={<Building2 className="h-3.5 w-3.5" aria-hidden="true" />}
                 label={copy.practiceFacilityLabel}
                 value={
                   entity.doctor.facilityId && entity.facility ? (
@@ -599,7 +483,7 @@ export function MapEntityDetailsCard({
                       onClick={() =>
                         onSelectFacilityById(entity.doctor.facilityId!)
                       }
-                      className="text-start font-semibold text-[#0066CC] hover:underline"
+                      className="text-start font-medium text-[#0066CC] hover:underline"
                     >
                       {entity.facility.name} · {entity.facility.address}
                     </button>
@@ -609,17 +493,15 @@ export function MapEntityDetailsCard({
                 }
               />
               <DetailRow
-                icon={<BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />}
                 label={copy.consultationFeeLabel}
                 value={
-                  <span className="font-mono-tabular font-bold text-slate-900">
+                  <span className="font-mono-tabular font-semibold text-[#0B192C]">
                     {(entity.doctor.consultationFeeMinor / 100).toFixed(0)}{" "}
                     {entity.currencyCode}
                   </span>
                 }
               />
               <DetailRow
-                icon={<Video className="h-3.5 w-3.5" aria-hidden="true" />}
                 label={copy.consultationModesLabel}
                 value={(
                   entity.doctor.homeVisitEnabled &&
@@ -640,49 +522,38 @@ export function MapEntityDetailsCard({
                   .join(" · ")}
               />
               <DetailRow
-                icon={<Globe className="h-3.5 w-3.5" aria-hidden="true" />}
                 label={copy.acceptedInsuranceLabel}
                 value={entity.doctor.acceptedInsurances.join(" · ")}
               />
               <DetailRow
-                icon={<Languages className="h-3.5 w-3.5" aria-hidden="true" />}
                 label={copy.languagesLabel}
                 value={formatLanguageList(entity.doctor.languagesSpoken)}
               />
               <DetailRow
-                icon={<Mail className="h-3.5 w-3.5" aria-hidden="true" />}
-                label={copy.emailLabel}
-                value={entity.doctor.email}
-              />
-              <DetailRow
-                icon={<MapPin className="h-3.5 w-3.5" aria-hidden="true" />}
                 label={copy.locationDistanceLabel}
                 value={
-                  <DistanceCoordsReadout
+                  <DistanceReadout
                     distanceKm={entity.distanceKm}
-                    lat={entity.lat}
-                    lng={entity.lng}
                     kmShort={copy.kmShort}
-                    className="flex flex-wrap items-center gap-1.5 font-mono-tabular"
+                    className="font-mono-tabular"
                   />
                 }
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               {entity.facility ? (
                 <button
                   type="button"
                   onClick={() => onSelectFacilityById(entity.facility!.id)}
-                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-800 transition hover:bg-emerald-50 hover:text-emerald-800"
+                  className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-slate-100 px-4 text-xs font-semibold text-[#0B192C] transition hover:bg-slate-200/80"
                 >
-                  <Building2 className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
-                  <span>{copy.viewClinicBtn}</span>
+                  {copy.viewClinicBtn}
                 </button>
               ) : null}
               <Link
                 href="/booking"
-                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0066CC] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0052A3]"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#0B192C] px-4 text-xs font-semibold text-white transition hover:bg-slate-800"
               >
                 <span>{copy.bookAppointment}</span>
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

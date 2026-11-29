@@ -28,7 +28,7 @@ export interface MoroccanPlacePickerProps {
   /** Popover alignment relative to trigger */
   align?: "start" | "end";
   /** Compact pill style for floating map bars vs standard toolbar button */
-  variant?: "toolbar" | "pill";
+  variant?: "toolbar" | "pill" | "minimal";
   className?: string;
 }
 
@@ -184,17 +184,19 @@ export function MoroccanPlacePicker({
   const isSelected = Boolean(value);
 
   const triggerBase =
-    variant === "pill"
-      ? `inline-flex h-8 shrink-0 items-center justify-between gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
-          isSelected
-            ? "border-[#BFDBFE] bg-[#EBF4FF] text-[#0052A3]"
-            : "border-[#D7E4F2] bg-[#F3F8FD] text-[#0F243E] hover:border-[#0066CC]"
-        }`
-      : `inline-flex h-9 shrink-0 items-center justify-between gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors active:scale-[0.98] ${
-          isSelected
-            ? "border-[#0066CC] bg-[#EBF4FF] text-[#0052A3]"
-            : "border-[#D7E4F2] bg-white text-[#0F243E] hover:border-[#0066CC]"
-        }`;
+    variant === "minimal"
+      ? "inline-flex h-9 shrink-0 items-center justify-between gap-1.5 rounded-full bg-white/94 px-3.5 text-xs font-medium text-[#0B192C] shadow-[0_8px_24px_rgba(11,25,44,0.08)] ring-1 ring-slate-900/[0.06] backdrop-blur-xl transition-colors hover:bg-white active:scale-[0.98] xl:h-10 xl:px-4"
+      : variant === "pill"
+        ? `inline-flex h-8 shrink-0 items-center justify-between gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
+            isSelected
+              ? "border-[#BFDBFE] bg-[#EBF4FF] text-[#0052A3]"
+              : "border-[#D7E4F2] bg-[#F3F8FD] text-[#0F243E] hover:border-[#0066CC]"
+          }`
+        : `inline-flex h-9 shrink-0 items-center justify-between gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors active:scale-[0.98] ${
+            isSelected
+              ? "border-[#0066CC] bg-[#EBF4FF] text-[#0052A3]"
+              : "border-[#D7E4F2] bg-white text-[#0F243E] hover:border-[#0066CC]"
+          }`;
 
   return (
     <div
@@ -210,10 +212,14 @@ export function MoroccanPlacePicker({
         onClick={() => setOpen((prev) => !prev)}
         className={`${triggerBase} max-w-[190px]`}
       >
-        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0066CC]" aria-hidden="true" />
+        {variant !== "minimal" ? (
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0066CC]" aria-hidden="true" />
+        ) : null}
         <span className="truncate">{triggerText}</span>
         <ChevronDown
-          className={`h-3.5 w-3.5 shrink-0 text-[#6B829D] transition-transform ${open ? "rotate-180" : ""}`}
+          className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+            variant === "minimal" ? "text-slate-400" : "text-[#6B829D]"
+          } ${open ? "rotate-180" : ""}`}
           aria-hidden="true"
         />
       </button>
