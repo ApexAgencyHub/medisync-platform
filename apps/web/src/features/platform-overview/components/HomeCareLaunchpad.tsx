@@ -401,10 +401,10 @@ const LAYER_ICONS: Record<HomeMapLayer, typeof Compass> = {
 };
 
 const PRO_AVATARS = [
-  "/media/avatars/doctor-female.webp",
-  "/media/avatars/nurse-infirmier.webp",
+  "/media/avatars/doctor-female-2.webp",
+  "/media/avatars/doctor-male-2.webp",
+  "/media/avatars/doctor-female-3.webp",
   "/media/avatars/pharmacist.webp",
-  "/media/avatars/lab-tech.webp",
   "/media/avatars/driver-ems.webp",
 ] as const;
 

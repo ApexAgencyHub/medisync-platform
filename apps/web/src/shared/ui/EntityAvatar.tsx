@@ -66,7 +66,65 @@ const FEMALE_DOCTOR_NAMES = [
   "sarah",
   "marie",
   "elena",
+  "rachida",
+  "mariam",
+  "mbarka",
+  "khadija",
+  "zakia",
+  "latifa",
+  "hanae",
+  "sanaa",
+  "zineb",
+  "meriem",
+  "meryem",
+  "houda",
+  "imane",
+  "ilham",
+  "nawal",
+  "siham",
+  "asmaa",
+  "kawtar",
+  "kaoutar",
+  "nabila",
+  "salwa",
+  "lamiae",
+  "lamia",
+  "farah",
+  "hind",
+  "loubna",
+  "samira",
+  "ghita",
+  "soukaina",
+  "bouchra",
+  "ikram",
+  "rajae",
+  "souad",
+  "nisrine",
+  "dounia",
+  "chaimae",
+  "kaltoum",
 ];
+
+const FEMALE_DOCTOR_AVATARS = [
+  "/media/avatars/doctor-female.webp",
+  "/media/avatars/doctor-female-2.webp",
+  "/media/avatars/doctor-female-3.webp",
+] as const;
+
+const MALE_DOCTOR_AVATARS = [
+  "/media/avatars/doctor-male.webp",
+  "/media/avatars/doctor-male-2.webp",
+  "/media/avatars/doctor-male-3.webp",
+] as const;
+
+function pickAvatarVariant(seed: string, list: readonly string[]): string {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  const idx = hash % list.length;
+  return list[idx] ?? list[0]!;
+}
 
 /** Picks a curated local medical portrait when no custom photo was uploaded yet. */
 export function resolveDefaultAvatar(
@@ -89,9 +147,10 @@ export function resolveDefaultAvatar(
 
   if (normalizedRole === "DOCTOR" || lowerName.startsWith("dr.")) {
     const looksFemale = FEMALE_DOCTOR_NAMES.some((n) => lowerName.includes(n));
-    return looksFemale
-      ? "/media/avatars/doctor-female.webp"
-      : "/media/avatars/doctor-male.webp";
+    return pickAvatarVariant(
+      lowerName,
+      looksFemale ? FEMALE_DOCTOR_AVATARS : MALE_DOCTOR_AVATARS,
+    );
   }
 
   if (normalizedRole === "PHARMACIST") {
