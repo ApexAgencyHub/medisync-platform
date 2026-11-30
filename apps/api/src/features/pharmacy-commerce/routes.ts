@@ -55,6 +55,16 @@ const PRODUCT_MANAGER_ROLES: readonly UserRole[] = [
   "OPS_ADMIN",
 ];
 
+const ORDER_CREATOR_ROLES: readonly UserRole[] = ["PATIENT", "CAREGIVER"];
+
+const ORDER_PAYMENT_CONFIRMER_ROLES: readonly UserRole[] = [
+  "PATIENT",
+  "CAREGIVER",
+  "PHARMACIST",
+  "HOSPITAL_ADMIN",
+  "OPS_ADMIN",
+];
+
 function mapPharmacyError(err: unknown, reply: FastifyReply): unknown {
   if (err instanceof PharmacyBadRequestError) {
     return reply.status(400).send({ error: err.message });
@@ -81,6 +91,7 @@ export async function registerPharmacyCommerceRoutes(
     requireProviderVerification?: boolean;
     allowSimulatedPayments?: boolean | undefined;
     paymentWebhookSecret?: string | undefined;
+    unpaidOrderTtlMinutes?: number | undefined;
   },
 ): Promise<void> {
   app.get("/v1/pharmacy/products", async (request, reply) => {
@@ -208,7 +219,7 @@ export async function registerPharmacyCommerceRoutes(
         pool: deps.pool,
         redis: deps.redis,
       },
-      undefined,
+      ORDER_CREATOR_ROLES,
       { requireVerifiedProvider: deps.requireProviderVerification },
     );
     if (!claims) return;
@@ -226,6 +237,10 @@ export async function registerPharmacyCommerceRoutes(
         deps.pool,
         claims,
         parsed.data,
+        {
+          redis: deps.redis,
+          unpaidOrderTtlMinutes: deps.unpaidOrderTtlMinutes,
+        },
       );
       await bumpCacheGeneration(deps.redis, DIRECTORY_CACHE_GEN_KEY);
       return reply.status(201).send({ order });
@@ -245,7 +260,7 @@ export async function registerPharmacyCommerceRoutes(
           pool: deps.pool,
           redis: deps.redis,
         },
-        undefined,
+        ORDER_PAYMENT_CONFIRMER_ROLES,
         { requireVerifiedProvider: deps.requireProviderVerification },
       );
       if (!claims) return;
@@ -256,6 +271,14 @@ export async function registerPharmacyCommerceRoutes(
       );
       if (!paramsParsed.success || !bodyParsed.success) {
         return reply.status(400).send({ error: "INVALID_PAYLOAD" });
+      }
+
+      if (bodyParsed.data.paymentMethod === "PSP_CARD") {
+        return reply.status(403).send({
+          error: "PAYMENT_WEBHOOK_REQUIRED",
+          message:
+            "PSP card settlements must be completed via the signed /v1/payments/webhook endpoint.",
+        });
       }
 
       if (

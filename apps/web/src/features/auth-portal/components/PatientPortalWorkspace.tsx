@@ -55,6 +55,8 @@ const CONSUMER_PORTAL_COPY = {
   en: {
     eyebrow: "Patient Access",
     title: "Sign In to MediSync Care",
+    subtitle:
+      "Book verified clinicians, access QR prescriptions, and manage your health file.",
     recoveryTitle: "Verify Contact & Reset Password",
     backToSignIn: "Back to Patient Sign In",
     staffNoticeTitle: "Medical staff or partner?",
@@ -67,12 +69,15 @@ const CONSUMER_PORTAL_COPY = {
     shortcutBooking: "Doctor Appointments",
     shortcutMap: "Live Care Map",
     shortcutPharmacy: "24/7 Duty Pharmacy & Parapharmacy",
-    photoAlt: "MediSync sunlit clinical reception",
-    photoCaption: "Licensed clinics, QR prescriptions, and dispatch.",
+    photoAlt: "Moroccan physician warmly welcoming a patient in a sunlit clinic",
+    photoCaption: "Licensed clinics, QR prescriptions, and live dispatch.",
+    photoBadge: "CNDP 09-08 Protected",
   },
   fr: {
     eyebrow: "Espace Patient",
     title: "Connexion à MediSync Soins",
+    subtitle:
+      "Prenez rendez-vous, accédez à vos ordonnances QR et suivez votre dossier santé.",
     recoveryTitle: "Vérifier un contact ou réinitialiser",
     backToSignIn: "Retour à la connexion",
     staffNoticeTitle: "Professionnel de santé ou partenaire ?",
@@ -85,12 +90,15 @@ const CONSUMER_PORTAL_COPY = {
     shortcutBooking: "Rendez-vous Médecin",
     shortcutMap: "Carte Médicale Live",
     shortcutPharmacy: "Pharmacies de Garde & Parapharmacie",
-    photoAlt: "Réception clinique lumineuse MediSync",
-    photoCaption: "Cliniques agréées, ordonnances QR et urgences.",
+    photoAlt: "Médecin accueillant une patiente dans une clinique lumineuse",
+    photoCaption: "Cliniques agréées, ordonnances QR et urgences en direct.",
+    photoBadge: "Protégé CNDP 09-08",
   },
   ar: {
     eyebrow: "دخول المرضى",
     title: "تسجيل الدخول إلى رعاية ميديسينك",
+    subtitle:
+      "احجز مواعيد الأطباء، اطّلع على وصفات QR، وتابع ملفك الصحي بأمان.",
     recoveryTitle: "تأكيد الحساب واستعادة كلمة المرور",
     backToSignIn: "العودة لتسجيل الدخول",
     staffNoticeTitle: "طبيب أو مهني صحي أو سائق؟",
@@ -103,8 +111,9 @@ const CONSUMER_PORTAL_COPY = {
     shortcutBooking: "حجوزات الأطباء",
     shortcutMap: "الخريطة المباشرة",
     shortcutPharmacy: "صيدليات الحراسة وشبه الصيدلية",
-    photoAlt: "استقبال عيادة طبية ميديسينك",
+    photoAlt: "طبيبة تستقبل مريضة في عيادة طبية مشرقة",
     photoCaption: "عيادات مرخصة، وصفات QR وإسعاف مباشر.",
+    photoBadge: "محمي وفق CNDP 09-08",
   },
 } as const;
 
@@ -220,36 +229,44 @@ export function PatientPortalWorkspace({
     setStatusMessage({ tone: "info", text: msg.signedOutRevoked });
   }
 
-  // Signed-out focused Patient / Caregiver Pure White Medical split gate
+  // Signed-out focused Patient / Caregiver Ceramic split gate (no dark/black background)
   if (!currentUser || !sessionToken || showSwitchAuth) {
     return (
       <div dir={isRtl ? "rtl" : "ltr"} className="mx-auto max-w-5xl py-2 sm:py-5">
-        <div className="grid overflow-hidden rounded-2xl border border-[#D7E4F2] bg-white shadow-[0_14px_36px_-16px_rgba(15,36,62,0.12)] lg:grid-cols-12">
-          {/* Pure White / Soft Clinical Sky Care Column */}
-          <aside className="relative flex flex-col justify-end overflow-hidden border-b border-slate-200/80 bg-[#0B192C] text-white lg:col-span-5 lg:border-e lg:border-b-0">
+        <div className="grid overflow-hidden rounded-3xl bg-white shadow-[0_20px_50px_-18px_rgba(11,25,44,0.12)] ring-1 ring-slate-900/[0.06] md:grid-cols-12">
+          {/* Sunlit Editorial Photo Panel with Transparent Frosted Glass Overlay */}
+          <aside className="relative flex min-h-[240px] flex-col justify-end overflow-hidden bg-transparent sm:min-h-[280px] md:col-span-5 md:min-h-[560px]">
             <img
-              src="/media/facilities/clinic-interior.webp"
+              src="/media/scenes/auth-care-hero.jpg"
               alt={consumer.photoAlt}
-              width={960}
-              height={720}
-              className="h-52 w-full object-cover lg:absolute lg:inset-0 lg:h-full lg:w-full"
+              width={900}
+              height={1200}
+              className="absolute inset-0 h-full w-full object-cover object-top"
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B192C]/90 via-[#0B192C]/35 to-transparent" />
-            <div className="relative z-10 p-6 sm:p-7">
-              <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
-              <p className="font-editorial mt-2.5 text-xl font-semibold leading-snug text-white sm:text-2xl">
+            <div className="relative z-10 m-3.5 rounded-2xl bg-white/76 p-4 shadow-[0_12px_32px_-12px_rgba(11,25,44,0.16)] ring-1 ring-white/80 backdrop-blur-xl sm:m-5 sm:p-5">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0B192C] ring-1 ring-slate-900/[0.06]">
+                <span
+                  className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                  aria-hidden="true"
+                />
+                <span>{consumer.photoBadge}</span>
+              </div>
+              <p className="font-editorial mt-2 text-base font-semibold leading-snug text-[#0B192C] sm:text-lg">
                 {consumer.photoCaption}
               </p>
             </div>
           </aside>
 
-          {/* Pure White Consumer Auth Surface */}
-          <div className="flex flex-col justify-between bg-white p-6 sm:p-8 lg:col-span-7">
+          {/* Ceramic Consumer Auth Surface */}
+          <div className="flex flex-col justify-between bg-white p-6 sm:p-8 md:col-span-7">
             <div>
               {currentUser ? (
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-3.5 py-2 text-xs">
-                  <span className="font-medium text-[#475A70]">
-                    {copy.signedInAs()} <strong className="text-[#0F243E]">{currentUser.fullName}</strong>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3.5 py-2 text-xs">
+                  <span className="font-medium text-slate-600">
+                    {copy.signedInAs()}{" "}
+                    <strong className="text-[#0B192C]">
+                      {currentUser.fullName}
+                    </strong>
                   </span>
                   <button
                     type="button"
@@ -257,9 +274,12 @@ export function PatientPortalWorkspace({
                       setShowSwitchAuth(false);
                       setShowRecovery(false);
                     }}
-                    className="inline-flex items-center gap-1 font-semibold text-[#0066CC] hover:underline"
+                    className="inline-flex items-center gap-1 font-semibold text-[#0B192C] hover:underline"
                   >
-                    <span aria-hidden="true" className="inline-block rtl:rotate-180">
+                    <span
+                      aria-hidden="true"
+                      className="inline-block rtl:rotate-180"
+                    >
                       ←
                     </span>
                     <span>{copy.backToProfile}</span>
@@ -267,11 +287,15 @@ export function PatientPortalWorkspace({
                 </div>
               ) : null}
 
-              <div className="mb-5 flex items-center gap-2.5">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#0066CC]" aria-hidden="true" />
-                <h1 className="font-editorial text-2xl font-bold leading-tight text-[#0B192C] sm:text-3xl">
+              <div className="mb-5 space-y-1">
+                <h1 className="font-editorial text-2xl font-bold leading-tight tracking-[-0.02em] text-[#0B192C] sm:text-[28px]">
                   {showRecovery ? consumer.recoveryTitle : consumer.title}
                 </h1>
+                {!showRecovery ? (
+                  <p className="text-xs leading-relaxed text-slate-500 sm:text-[13px]">
+                    {consumer.subtitle}
+                  </p>
+                ) : null}
               </div>
 
               {showRecovery ? (
@@ -305,14 +329,15 @@ export function PatientPortalWorkspace({
             </div>
 
             {/* Clean MediSync Pro Switcher */}
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#D7E4F2] pt-4">
-              <span className="text-xs font-medium text-[#667382]">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+              <span className="text-xs font-medium text-slate-500">
                 {consumer.staffNoticeTitle}
               </span>
               <UiLinkButton
                 href="/pro"
                 variant="outline"
                 size="sm"
+                pill
                 className="shrink-0"
               >
                 <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -353,10 +378,10 @@ export function PatientPortalWorkspace({
       />
 
       {staffSignedIn ? (
-        <div className="flex flex-col justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/75 px-5 py-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/75 px-5 py-4 sm:flex-row sm:items-center">
           <div className="flex items-start gap-2.5">
             <ShieldCheck
-              className="mt-0.5 h-5 w-5 shrink-0 text-[#0066CC]"
+              className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700"
               aria-hidden="true"
             />
             <p className="text-xs font-medium text-emerald-950 sm:text-sm">
@@ -371,7 +396,7 @@ export function PatientPortalWorkspace({
       ) : null}
 
       <div className="grid gap-5 lg:grid-cols-12">
-        <section className="min-w-0 rounded-2xl border border-[#D7E4F2] bg-white p-5 sm:p-6 lg:col-span-7">
+        <section className="min-w-0 rounded-2xl bg-white p-5 shadow-[0_2px_16px_-8px_rgba(11,25,44,0.06)] ring-1 ring-slate-900/[0.06] sm:p-6 lg:col-span-7">
           <AccountProfileSecurityCard
             apiBaseUrl={apiBaseUrl}
             token={sessionToken}
@@ -400,7 +425,7 @@ export function PatientPortalWorkspace({
         </section>
 
         <aside className="min-w-0 space-y-4 lg:col-span-5">
-          <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5 sm:p-6">
+          <section className="rounded-2xl bg-white p-5 shadow-[0_2px_16px_-8px_rgba(11,25,44,0.06)] ring-1 ring-slate-900/[0.06] sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-3">
                 <EntityAvatar
@@ -410,16 +435,16 @@ export function PatientPortalWorkspace({
                   size="lg"
                 />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-slate-950">
+                  <p className="truncate text-sm font-bold text-[#0B192C]">
                     <bdi dir="auto">{currentUser.fullName}</bdi>
                   </p>
-                  <p className="text-xs font-semibold text-[#0066CC]">
+                  <p className="text-xs font-medium text-slate-500">
                     {formatRoleLabel(currentUser.role, locale)} · {currentUser.countryCode}
                   </p>
                 </div>
               </div>
 
-              <label className="inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#0066CC]">
+              <label className="inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-slate-200/85 bg-[#FAFBFD] px-3 py-1 text-xs font-semibold text-[#0B192C] hover:border-slate-300 hover:bg-white">
                 <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
                   {avatarProgress !== null ? `${avatarProgress}%` : copy.aside.photoBtn}

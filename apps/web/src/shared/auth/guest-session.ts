@@ -76,6 +76,7 @@ export async function ensureGuestPatientSession(
         password: `Guest-${generateEphemeralSecret()}!`,
         role: "PATIENT",
         countryCode,
+        acceptedTerms: true,
       }),
     },
     AuthResponseSchema,

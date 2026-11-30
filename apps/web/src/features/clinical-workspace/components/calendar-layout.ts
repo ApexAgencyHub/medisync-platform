@@ -33,6 +33,62 @@ export function snapMinutes(minutes: number, stepMinutes = 30): number {
   return Math.round(minutes / stepMinutes) * stepMinutes;
 }
 
+export const CLINIC_TIMEZONE = "Africa/Casablanca";
+
+export function getTimezoneOffsetMinutes(
+  timeZone: string = CLINIC_TIMEZONE,
+): number {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      timeZoneName: "shortOffset",
+    }).formatToParts(new Date());
+    const tzName = parts.find((p) => p.type === "timeZoneName")?.value ?? "";
+    const match = /^GMT([+-])(\d{1,2})(?::?(\d{2}))?$/i.exec(tzName);
+    if (!match) return 0;
+    const sign = match[1] === "-" ? -1 : 1;
+    const hours = Number(match[2] ?? 0);
+    const mins = Number(match[3] ?? 0);
+    return sign * (hours * 60 + mins);
+  } catch {
+    return 60;
+  }
+}
+
+export function formatTimezoneShortLabel(
+  timeZone: string = CLINIC_TIMEZONE,
+): string {
+  const offsetMin = getTimezoneOffsetMinutes(timeZone);
+  if (offsetMin === 0) return "GMT+0";
+  const sign = offsetMin > 0 ? "+" : "-";
+  const abs = Math.abs(offsetMin);
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  return m > 0
+    ? `GMT${sign}${h}:${String(m).padStart(2, "0")}`
+    : `GMT${sign}${h}`;
+}
+
+export function utcMinutesToLocal(utcMin: number, offsetMin: number): number {
+  return Math.max(0, Math.min(23 * 60 + 55, utcMin + offsetMin));
+}
+
+export function localMinutesToUtc(localMin: number, offsetMin: number): number {
+  return Math.max(0, Math.min(23 * 60 + 55, localMin - offsetMin));
+}
+
+export function utcHhMmToLocalHhMm(hhmm: string, offsetMin: number): string {
+  return formatMinutesToHhMm(
+    utcMinutesToLocal(parseHhMmToMinutes(hhmm), offsetMin),
+  );
+}
+
+export function localHhMmToUtcHhMm(hhmm: string, offsetMin: number): string {
+  return formatMinutesToHhMm(
+    localMinutesToUtc(parseHhMmToMinutes(hhmm), offsetMin),
+  );
+}
+
 export function estimateSlotCount(
   startHhMm: string,
   endHhMm: string,

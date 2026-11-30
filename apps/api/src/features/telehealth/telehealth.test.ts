@@ -28,6 +28,20 @@ const TEST_AUTH_SECRET =
   process.env.AUTH_SECRET ??
   "medisync-ci-ephemeral-test-secret-minimum-32-chars";
 
+function getNextFutureUtcMondayIsoDate(): string {
+  const now = new Date();
+  const dow = now.getUTCDay();
+  const daysAhead = ((8 - dow) % 7) || 7;
+  const target = new Date(
+    Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate() + daysAhead,
+    ),
+  );
+  return target.toISOString().slice(0, 10);
+}
+
 describe("api telehealth video consultation rooms & WebRTC signaling", () => {
   let pool: Pool;
   let redis: Redis;
@@ -182,6 +196,10 @@ describe("api telehealth video consultation rooms & WebRTC signaling", () => {
     expect(facRes.statusCode).toBe(201);
     const facility = facRes.json<{ facility: FacilitySummary }>().facility;
     createdFacilityIds.push(facility.id);
+    await pool.query(
+      `UPDATE facilities SET verification_status = 'VERIFIED' WHERE id = $1`,
+      [facility.id],
+    );
 
     const profRes = await app.inject({
       method: "PUT",
@@ -195,7 +213,7 @@ describe("api telehealth video consultation rooms & WebRTC signaling", () => {
     });
     expect(profRes.statusCode).toBe(200);
 
-    // 2026-11-16 is UTC Monday (dayOfWeek = 1)
+    const futureMonday = getNextFutureUtcMondayIsoDate();
     const schedRes = await app.inject({
       method: "POST",
       url: "/v1/booking/schedules",
@@ -219,7 +237,7 @@ describe("api telehealth video consultation rooms & WebRTC signaling", () => {
       headers: { authorization: `Bearer ${patient.token}` },
       payload: {
         scheduleId: schedule.id,
-        slotStartIso: "2026-11-16T10:00:00.000Z",
+        slotStartIso: `${futureMonday}T10:00:00.000Z`,
         visitMode: "TELEHEALTH",
         reason: "Chest tightness video follow-up",
       },
@@ -239,7 +257,7 @@ describe("api telehealth video consultation rooms & WebRTC signaling", () => {
       headers: { authorization: `Bearer ${patient.token}` },
       payload: {
         scheduleId: schedule.id,
-        slotStartIso: "2026-11-16T10:30:00.000Z",
+        slotStartIso: `${futureMonday}T10:30:00.000Z`,
         visitMode: "IN_PERSON",
         reason: "Physical clinic check",
       },

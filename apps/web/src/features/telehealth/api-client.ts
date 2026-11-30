@@ -11,6 +11,7 @@ import {
   type TelehealthStreamEvent,
 } from "@medisync/contracts";
 import { requestTyped, type ApiResult } from "@/shared/api/http-client";
+import { isCookieSessionToken } from "@/shared/auth/session-storage";
 
 export async function fetchTelehealthRoomState(
   apiBaseUrl: string,
@@ -90,15 +91,18 @@ export async function subscribeTelehealthStream(
   const qs = sinceSeq > 0 ? `?sinceSeq=${sinceSeq}` : "";
   let response: Response;
   try {
+    const streamHeaders: Record<string, string> = {
+      accept: "text/event-stream",
+    };
+    if (!isCookieSessionToken(token)) {
+      streamHeaders.authorization = `Bearer ${token}`;
+    }
     response = await fetch(
       `${apiBaseUrl}/v1/telehealth/sessions/${encodeURIComponent(appointmentId)}/stream${qs}`,
       {
         method: "GET",
         credentials: "include",
-        headers: {
-          authorization: `Bearer ${token}`,
-          accept: "text/event-stream",
-        },
+        headers: streamHeaders,
         signal,
       },
     );

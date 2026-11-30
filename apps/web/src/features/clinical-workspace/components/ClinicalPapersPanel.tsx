@@ -164,9 +164,9 @@ export function ClinicalPapersPanel({
   return (
     <div className="space-y-6">
       {isPractitioner && !isPendingStaff ? (
-        <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D7E4F2] pb-3">
-            <h2 className="flex items-center gap-2 text-base font-bold text-[#0F243E]">
+        <section className="rounded-2xl border border-slate-200/85 bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/85 pb-3">
+            <h2 className="flex items-center gap-2 text-base font-bold text-[#0B192C]">
               <ShieldCheck
                 className="h-4 w-4 text-[#0066CC]"
                 aria-hidden="true"
@@ -184,7 +184,7 @@ export function ClinicalPapersPanel({
             className="mt-4 space-y-4"
           >
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-[#0F243E]">
+                <label className="block text-xs font-semibold text-[#0B192C]">
                   {c.specialtyLabel}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -200,7 +200,7 @@ export function ClinicalPapersPanel({
                         className={`min-h-[32px] rounded-xl border px-3 text-xs font-semibold transition active:scale-[0.98] ${
                           active
                             ? "border-[#0066CC] bg-[#0066CC] text-white shadow-xs"
-                            : "border-[#D7E4F2] bg-[#F3F8FD] text-[#2F4661] hover:border-[#0066CC] hover:bg-white"
+                            : "border-slate-200/85 bg-[#FAFBFD] text-slate-700 hover:border-[#0066CC] hover:bg-white"
                         }`}
                       >
                         {chip.labels[locale]}
@@ -217,20 +217,20 @@ export function ClinicalPapersPanel({
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-3">
+                <div className="space-y-1.5 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="block text-xs font-semibold text-[#0F243E]">
+                    <label className="block text-xs font-semibold text-[#0B192C]">
                       {c.licenseLabel}
                     </label>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono-tabular text-[10px] font-bold ${
                         licenseValid
-                          ? "bg-[#E6F7F4] text-[#0B6B5C]"
-                          : "bg-white text-[#6B829D]"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-white text-slate-400"
                       }`}
                     >
                       {licenseValid ? (
-                        <CheckCircle2 className="h-3 w-3 text-[#0F9D88]" aria-hidden="true" />
+                        <CheckCircle2 className="h-3 w-3 text-emerald-700" aria-hidden="true" />
                       ) : null}
                       <span>{isNurse ? "MA-RN-XXXXX" : "MA-MD-XXXXX"}</span>
                     </span>

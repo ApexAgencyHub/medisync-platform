@@ -291,11 +291,11 @@ export function PharmacistInventoryDesk({
     <div className="space-y-4">
       {/* KPI Stock Health Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-[#D7E4F2] bg-white px-4 py-3.5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.06)]">
-          <p className="text-[11px] font-semibold text-[#556E89] uppercase">
+        <div className="rounded-2xl border border-slate-200/85 bg-white px-4 py-3.5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.06)]">
+          <p className="text-[11px] font-semibold text-slate-500 uppercase">
             {copy.kpiActiveSkus}
           </p>
-          <p className="mt-1 font-mono-tabular text-xl font-bold text-[#0F243E]">
+          <p className="mt-1 font-mono-tabular text-xl font-bold text-[#0B192C]">
             {products.length}
           </p>
         </div>
@@ -315,11 +315,11 @@ export function PharmacistInventoryDesk({
             {outOfStockCount}
           </p>
         </div>
-        <div className="rounded-2xl border border-[#B2E5DC] bg-[#E6F7F4]/80 px-4 py-3.5">
-          <p className="text-[11px] font-semibold text-[#0A6E5E] uppercase">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3.5">
+          <p className="text-[11px] font-semibold text-emerald-700 uppercase">
             {copy.kpiRxControlled}
           </p>
-          <p className="mt-1 font-mono-tabular text-xl font-bold text-[#0F243E]">
+          <p className="mt-1 font-mono-tabular text-xl font-bold text-[#0B192C]">
             {rxCount}
           </p>
         </div>
@@ -332,10 +332,10 @@ export function PharmacistInventoryDesk({
             const ok = await onAddCatalogProduct(e);
             if (ok !== false) setComposerOpen(false);
           }}
-          className="space-y-3 rounded-2xl border border-[#BFDBFE] bg-[#F8FBFE] p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]"
+          className="space-y-3 rounded-2xl border border-slate-200 bg-[#FAFBFD] p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-editorial text-base font-bold text-[#0F243E]">
+            <h2 className="font-editorial text-base font-bold text-[#0B192C]">
               {copy.addMedHeading} ({effectiveCountry})
             </h2>
             <button
@@ -348,7 +348,7 @@ export function PharmacistInventoryDesk({
                     ? "إغلاق نموذج إضافة الدواء"
                     : "Close composer"
               }
-              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#D7E4F2] bg-white text-[#4A627D] hover:text-[#0F243E]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/85 bg-white text-slate-600 hover:text-[#0B192C]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -371,7 +371,7 @@ export function PharmacistInventoryDesk({
                   onNewStockQtyChange(preset.stockQty);
                   onNewRequiresRxChange(preset.requiresRx);
                 }}
-                className="rounded-full border border-[#BFDBFE] bg-[#EBF4FF] px-2.5 py-1 text-[11px] font-semibold text-[#0052A3] transition hover:bg-[#0066CC] hover:text-white"
+                className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-[#0B192C] transition hover:bg-[#0066CC] hover:text-white"
               >
                 + {preset.label}
               </button>
@@ -395,8 +395,8 @@ export function PharmacistInventoryDesk({
                   onClick={() => onNewCategoryChange(cat)}
                   className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
                     active
-                      ? "border-[#0052A3] bg-[#0066CC] text-white"
-                      : "border-[#CBDDF0] bg-white text-[#4A627D] hover:border-[#0066CC]"
+                      ? "border-[#0B192C] bg-[#0066CC] text-white"
+                      : "border-slate-200/85 bg-white text-slate-600 hover:border-[#0066CC]"
                   }`}
                 >
                   {copy.categories[cat]}
@@ -424,8 +424,8 @@ export function PharmacistInventoryDesk({
                 className={`rounded-lg border px-2 py-0.5 text-[10.5px] font-semibold transition ${
                   newDosageForm.toLowerCase() === form.value.toLowerCase() ||
                   newDosageForm.toLowerCase() === form.labels[locale].toLowerCase()
-                    ? "border-[#0F9D88] bg-[#E6F7F4] text-[#0B6B5C]"
-                    : "border-[#D7E4F2] bg-white text-[#556E89] hover:border-[#0066CC]"
+                    ? "border-[#059669] bg-emerald-50 text-emerald-700"
+                    : "border-slate-200/85 bg-white text-slate-500 hover:border-[#0066CC]"
                 }`}
               >
                 {form.labels[locale]}
@@ -513,14 +513,14 @@ export function PharmacistInventoryDesk({
 
           {/* Segmented OTC vs Rx Toggle + Submit */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="grid w-full grid-cols-2 gap-1.5 rounded-xl border border-[#CBDDF0] bg-white p-1 sm:w-72">
+            <div className="grid w-full grid-cols-2 gap-1.5 rounded-xl border border-slate-200/85 bg-white p-1 sm:w-72">
               <button
                 type="button"
                 onClick={() => onNewRequiresRxChange(false)}
                 className={`min-h-[34px] rounded-lg text-xs font-bold transition ${
                   !newRequiresRx
-                    ? "bg-[#E6F7F4] text-[#0B6B5C] ring-1 ring-[#B2E5DC]"
-                    : "text-[#556E89] hover:text-[#0F243E]"
+                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-[#A7F3D0]"
+                    : "text-slate-500 hover:text-[#0B192C]"
                 }`}
               >
                 {copy.otcShortBadge}
@@ -531,7 +531,7 @@ export function PharmacistInventoryDesk({
                 className={`min-h-[34px] rounded-lg text-xs font-bold transition ${
                   newRequiresRx
                     ? "bg-[#0066CC] text-white shadow-2xs"
-                    : "text-[#556E89] hover:text-[#0F243E]"
+                    : "text-slate-500 hover:text-[#0B192C]"
                 }`}
               >
                 {copy.rxRequiredBadge}
@@ -546,18 +546,18 @@ export function PharmacistInventoryDesk({
         </form>
         ) : null}
 
-        <section className="space-y-3 rounded-2xl border border-[#D7E4F2] bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]">
+        <section className="space-y-3 rounded-2xl border border-slate-200/85 bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]">
           <div className="space-y-2.5">
             {/* Row 1: Desk Heading & Single Moroccan Compliance Badge */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-editorial text-base font-bold text-[#0F243E]">
+              <h2 className="font-editorial text-base font-bold text-[#0B192C]">
                 {copy.liveInventoryHeading}
               </h2>
               <MoroccanComplianceBadge domain="pharmacy" locale={locale} />
             </div>
 
             {/* Row 2: Action Button + Status Filters packed tightly */}
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-[#E8F1FA] pt-2.5">
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5">
               <UiButton
                 type="button"
                 size="sm"
@@ -580,8 +580,8 @@ export function PharmacistInventoryDesk({
                   onClick={() => setActiveFilter(opt.id)}
                   className={`h-8 rounded-full border px-3 text-xs font-semibold transition ${
                     activeFilter === opt.id
-                      ? "border-[#0052A3] bg-[#0066CC] text-white"
-                      : "border-[#CBDDF0] bg-[#F8FBFE] text-[#4A627D] hover:bg-white"
+                      ? "border-[#0B192C] bg-[#0066CC] text-white"
+                      : "border-slate-200/85 bg-[#FAFBFD] text-slate-600 hover:bg-white"
                   }`}
                 >
                   {opt.label}
@@ -593,7 +593,7 @@ export function PharmacistInventoryDesk({
                 className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
                   lowStockOnly
                     ? "border-amber-400 bg-amber-100 text-amber-950"
-                    : "border-[#CBDDF0] bg-[#F8FBFE] text-[#4A627D] hover:bg-white"
+                    : "border-slate-200/85 bg-[#FAFBFD] text-slate-600 hover:bg-white"
                 }`}
               >
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -602,20 +602,20 @@ export function PharmacistInventoryDesk({
             </div>
           </div>
 
-          <div className="flex h-10 items-center gap-2 rounded-xl border border-[#CBDDF0] bg-[#F8FBFE] px-3.5 focus-within:border-[#0066CC] focus-within:bg-white">
-            <Search className="h-3.5 w-3.5 text-[#556E89]" aria-hidden="true" />
+          <div className="flex h-10 items-center gap-2 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3.5 focus-within:border-[#0066CC] focus-within:bg-white">
+            <Search className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
             <input
               type="search"
               value={invSearch}
               onChange={(e) => setInvSearch(e.target.value)}
               placeholder={copy.filterInventoryPlaceholder}
-              className="min-w-0 flex-1 bg-transparent text-xs text-[#0F243E] placeholder:text-[#7D95B0] focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent text-xs text-[#0B192C] placeholder:text-[#7D95B0] focus:outline-none"
             />
           </div>
 
           <div className="max-h-[480px] space-y-2.5 overflow-y-auto pe-1 [scrollbar-width:thin]">
             {filteredProducts.length === 0 ? (
-              <p className="rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] p-6 text-center text-xs text-slate-500">
+              <p className="rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-6 text-center text-xs text-slate-500">
                 {copy.emptyInventory}
               </p>
             ) : (
@@ -636,12 +636,12 @@ export function PharmacistInventoryDesk({
                     ? "bg-rose-500"
                     : prod.stockQty <= 10
                       ? "bg-amber-500"
-                      : "bg-[#0F9D88]";
+                      : "bg-emerald-600";
 
                 return (
                   <div
                     key={prod.id}
-                    className="space-y-2.5 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3.5 py-3 text-xs transition hover:border-[#93C5FD]"
+                    className="space-y-2.5 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3.5 py-3 text-xs transition hover:border-[#93C5FD]"
                   >
                     <div className="flex items-start gap-3">
                       <ProductThumbnail
@@ -654,7 +654,7 @@ export function PharmacistInventoryDesk({
                       />
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
-                          <p className="font-bold text-[#0F243E]">
+                          <p className="font-bold text-[#0B192C]">
                             <bdi dir="auto">{prod.name}</bdi>
                           </p>
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -667,9 +667,9 @@ export function PharmacistInventoryDesk({
                             </UiBadge>
                           </div>
                         </div>
-                        <p className="font-mono-tabular text-[11px] text-[#556E89]">
+                        <p className="font-mono-tabular text-[11px] text-slate-500">
                           {prod.sku} ·{" "}
-                          <strong className="text-[#0F243E]">
+                          <strong className="text-[#0B192C]">
                             {formatMinorMoney(prod.priceMinor, prod.currencyCode)}
                           </strong>{" "}
                           · {prod.facilityName}
@@ -700,7 +700,7 @@ export function PharmacistInventoryDesk({
                           size="sm"
                           disabled={busy}
                           onClick={() => onRestock(prod, 5)}
-                          className="rounded-full px-2.5 text-[#0F9D88]"
+                          className="rounded-full px-2.5 text-emerald-700"
                         >
                           +5
                         </UiButton>
@@ -718,7 +718,7 @@ export function PharmacistInventoryDesk({
                           size="sm"
                           disabled={busy}
                           onClick={() => onRestock(prod, 25)}
-                          className="rounded-full px-2.5 text-[#0052A3]"
+                          className="rounded-full px-2.5 text-[#0B192C]"
                         >
                           +25
                         </UiButton>
@@ -733,7 +733,7 @@ export function PharmacistInventoryDesk({
                               isActive: !prod.isActive,
                             })
                           }
-                          className="inline-flex h-8 items-center gap-1 rounded-xl border border-[#D7E4F2] bg-white px-2.5 text-[11px] font-semibold text-slate-700 hover:bg-amber-50 hover:text-amber-800"
+                          className="inline-flex h-8 items-center gap-1 rounded-xl border border-slate-200/85 bg-white px-2.5 text-[11px] font-semibold text-slate-700 hover:bg-amber-50 hover:text-amber-800"
                         >
                           {prod.isActive ? (
                             <>
@@ -755,8 +755,8 @@ export function PharmacistInventoryDesk({
                           aria-label={`${copy.editStockPriceAria} ${prod.name}`}
                           className={`inline-flex h-8 w-8 items-center justify-center rounded-xl border transition ${
                             isEditing
-                              ? "border-[#0066CC] bg-[#EBF4FF] text-[#0066CC]"
-                              : "border-[#D7E4F2] bg-white text-slate-600 hover:border-[#0066CC] hover:text-[#0066CC]"
+                              ? "border-[#0066CC] bg-slate-100 text-[#0066CC]"
+                              : "border-slate-200/85 bg-white text-slate-600 hover:border-[#0066CC] hover:text-[#0066CC]"
                           }`}
                         >
                           <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -765,28 +765,28 @@ export function PharmacistInventoryDesk({
                     </div>
 
                     {isEditing ? (
-                      <div className="space-y-3 rounded-xl border border-[#BFDBFE] bg-white p-3.5">
+                      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5">
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <div>
-                            <label className="block text-[10px] font-semibold text-[#556E89] uppercase">
+                            <label className="block text-[10px] font-semibold text-slate-500 uppercase">
                               {ec.productNameLabel}
                             </label>
                             <input
                               type="text"
                               value={editName}
                               onChange={(e) => setEditName(e.target.value)}
-                              className="mt-0.5 h-8 w-full rounded-lg border border-[#CBDDF0] bg-white px-2.5 text-xs"
+                              className="mt-0.5 h-8 w-full rounded-lg border border-slate-200/85 bg-white px-2.5 text-xs"
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] font-semibold text-[#556E89] uppercase">
+                            <label className="block text-[10px] font-semibold text-slate-500 uppercase">
                               {ec.genericLabel}
                             </label>
                             <input
                               type="text"
                               value={editGeneric}
                               onChange={(e) => setEditGeneric(e.target.value)}
-                              className="mt-0.5 h-8 w-full rounded-lg border border-[#CBDDF0] bg-white px-2.5 text-xs"
+                              className="mt-0.5 h-8 w-full rounded-lg border border-slate-200/85 bg-white px-2.5 text-xs"
                             />
                           </div>
                         </div>
@@ -799,8 +799,8 @@ export function PharmacistInventoryDesk({
                               onClick={() => setEditCategory(cat)}
                               className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold transition ${
                                 editCategory === cat
-                                  ? "border-[#0052A3] bg-[#0066CC] text-white"
-                                  : "border-[#CBDDF0] bg-[#F8FBFE] text-[#4A627D]"
+                                  ? "border-[#0B192C] bg-[#0066CC] text-white"
+                                  : "border-slate-200/85 bg-[#FAFBFD] text-slate-600"
                               }`}
                             >
                               {copy.categories[cat]}
@@ -810,7 +810,7 @@ export function PharmacistInventoryDesk({
 
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <div>
-                            <label className="block text-[10px] font-semibold text-[#556E89] uppercase">
+                            <label className="block text-[10px] font-semibold text-slate-500 uppercase">
                               {ec.dosageLabel}
                             </label>
                             <input
@@ -819,18 +819,18 @@ export function PharmacistInventoryDesk({
                               onChange={(e) =>
                                 setEditDosageForm(e.target.value)
                               }
-                              className="mt-0.5 h-8 w-full rounded-lg border border-[#CBDDF0] bg-white px-2.5 text-xs"
+                              className="mt-0.5 h-8 w-full rounded-lg border border-slate-200/85 bg-white px-2.5 text-xs"
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] font-semibold text-[#556E89] uppercase">
+                            <label className="block text-[10px] font-semibold text-slate-500 uppercase">
                               {ec.strengthLabel}
                             </label>
                             <input
                               type="text"
                               value={editStrength}
                               onChange={(e) => setEditStrength(e.target.value)}
-                              className="mt-0.5 h-8 w-full rounded-lg border border-[#CBDDF0] bg-white px-2.5 text-xs"
+                              className="mt-0.5 h-8 w-full rounded-lg border border-slate-200/85 bg-white px-2.5 text-xs"
                             />
                           </div>
                         </div>
@@ -923,14 +923,14 @@ export function PharmacistInventoryDesk({
                               ) : null}
 
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="grid w-full grid-cols-2 gap-1 rounded-xl border border-[#CBDDF0] bg-[#F8FBFE] p-1 sm:w-64">
+                                <div className="grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-1 sm:w-64">
                                   <button
                                     type="button"
                                     onClick={() => setEditRequiresRx(false)}
                                     className={`min-h-[30px] rounded-lg text-[11px] font-bold transition ${
                                       !editRequiresRx
-                                        ? "bg-[#E6F7F4] text-[#0B6B5C] ring-1 ring-[#B2E5DC]"
-                                        : "text-[#556E89] hover:text-[#0F243E]"
+                                        ? "bg-emerald-50 text-emerald-700 ring-1 ring-[#A7F3D0]"
+                                        : "text-slate-500 hover:text-[#0B192C]"
                                     }`}
                                   >
                                     {copy.otcShortBadge}
@@ -941,7 +941,7 @@ export function PharmacistInventoryDesk({
                                     className={`min-h-[30px] rounded-lg text-[11px] font-bold transition ${
                                       editRequiresRx
                                         ? "bg-[#0066CC] text-white shadow-2xs"
-                                        : "text-[#556E89] hover:text-[#0F243E]"
+                                        : "text-slate-500 hover:text-[#0B192C]"
                                     }`}
                                   >
                                     {copy.rxRequiredBadge}
@@ -966,7 +966,7 @@ export function PharmacistInventoryDesk({
                                     });
                                     setEditingId(null);
                                   }}
-                                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0066CC] px-4 text-xs font-semibold text-white transition hover:bg-[#0052A3] disabled:cursor-not-allowed disabled:opacity-50"
+                                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0066CC] px-4 text-xs font-semibold text-white transition hover:bg-[#0B192C] disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                   <Check
                                     className="h-3.5 w-3.5"

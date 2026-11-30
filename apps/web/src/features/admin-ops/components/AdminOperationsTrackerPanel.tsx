@@ -223,17 +223,17 @@ export function AdminOperationsTrackerPanel({
   );
 
   return (
-    <div className="space-y-4 rounded-2xl border border-[#D7E4F2] bg-white p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D7E4F2] pb-3.5">
+    <div className="space-y-4 rounded-2xl border border-slate-200/85 bg-white p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/85 pb-3.5">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-bold text-[#0F243E]">
+          <h2 className="flex items-center gap-2 text-base font-bold text-[#0B192C]">
             <Activity className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
             <span>{c.heading}</span>
           </h2>
         </div>
 
         <div className="flex flex-wrap gap-2 text-xs">
-          <div className="rounded-lg border border-[#D7E4F2] bg-[#F3F8FD] px-3.5 py-2">
+          <div className="rounded-lg border border-slate-200/85 bg-[#FAFBFD] px-3.5 py-2">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
               {c.settledRevenue}
             </p>
@@ -244,11 +244,11 @@ export function AdminOperationsTrackerPanel({
               )}
             </p>
           </div>
-          <div className="rounded-lg border border-[#D7E4F2] bg-[#F3F8FD] px-3.5 py-2">
+          <div className="rounded-lg border border-slate-200/85 bg-[#FAFBFD] px-3.5 py-2">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
               {c.activeOrders}
             </p>
-            <p className="font-mono-tabular text-sm font-bold text-[#0F243E]">
+            <p className="font-mono-tabular text-sm font-bold text-[#0B192C]">
               {activeOrderCount}
             </p>
           </div>
@@ -256,7 +256,7 @@ export function AdminOperationsTrackerPanel({
       </div>
 
       <div className="flex flex-col gap-2.5">
-        <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#D7E4F2] bg-[#E8F1FA] p-1 sm:flex sm:flex-wrap sm:items-center">
+        <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200/85 bg-slate-100 p-1 sm:flex sm:flex-wrap sm:items-center">
           {(
             [
               {
@@ -289,8 +289,8 @@ export function AdminOperationsTrackerPanel({
                 onClick={() => setSection(item.id)}
                 className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold whitespace-nowrap sm:justify-start ${
                   section === item.id
-                    ? "bg-[#0F243E] text-white"
-                    : "text-slate-700 hover:bg-white hover:text-[#0F243E]"
+                    ? "bg-[#0B192C] text-white"
+                    : "text-slate-700 hover:bg-white hover:text-[#0B192C]"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -300,21 +300,21 @@ export function AdminOperationsTrackerPanel({
           })}
         </div>
 
-        <div className="flex h-9 w-full items-center gap-2 rounded-lg border border-[#D8DFDC] bg-[#F3F8FD] px-3 focus-within:border-[#0066CC] focus-within:bg-white">
+        <div className="flex h-9 w-full items-center gap-2 rounded-lg border border-slate-200/85 bg-[#FAFBFD] px-3 focus-within:border-[#0066CC] focus-within:bg-white">
           <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={c.searchPlaceholder}
-            className="min-w-0 flex-1 bg-transparent text-xs text-[#0F243E] focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent text-xs text-[#0B192C] focus:outline-none"
           />
         </div>
       </div>
 
       {section === "pharmacy" ? (
         filteredOrders.length === 0 ? (
-          <p className="rounded-lg border border-[#D7E4F2] bg-[#F3F8FD] p-6 text-center text-xs text-slate-500">
+          <p className="rounded-lg border border-slate-200/85 bg-[#FAFBFD] p-6 text-center text-xs text-slate-500">
             {c.emptyText}
           </p>
         ) : (
@@ -322,7 +322,7 @@ export function AdminOperationsTrackerPanel({
             {filteredOrders.map((ord) => (
               <article
                 key={ord.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#D7E4F2] bg-[#F3F8FD] p-3.5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/85 bg-[#FAFBFD] p-3.5 text-xs"
               >
                 <div className="space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -361,7 +361,7 @@ export function AdminOperationsTrackerPanel({
 
       {section === "visits" ? (
         filteredVisits.length === 0 ? (
-          <p className="rounded-2xl border border-[#D7E4F2] bg-[#F3F8FD] p-6 text-center text-xs text-slate-500 ">
+          <p className="rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-6 text-center text-xs text-slate-500 ">
             {c.emptyText}
           </p>
         ) : (
@@ -369,7 +369,7 @@ export function AdminOperationsTrackerPanel({
             {filteredVisits.map((appt) => (
               <article
                 key={appt.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-3.5 text-xs "
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-3.5 text-xs "
               >
                 <div className="space-y-0.5">
                   <p className="font-bold text-slate-950">
@@ -407,7 +407,7 @@ export function AdminOperationsTrackerPanel({
 
       {section === "rx" ? (
         filteredRx.length === 0 ? (
-          <p className="rounded-2xl border border-[#D7E4F2] bg-[#F3F8FD] p-6 text-center text-xs text-slate-500 ">
+          <p className="rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-6 text-center text-xs text-slate-500 ">
             {c.emptyText}
           </p>
         ) : (
@@ -415,7 +415,7 @@ export function AdminOperationsTrackerPanel({
             {filteredRx.map((rx) => (
               <article
                 key={rx.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-3.5 text-xs "
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-3.5 text-xs "
               >
                 <div className="space-y-0.5">
                   <p className="font-bold text-slate-950">
@@ -440,7 +440,7 @@ export function AdminOperationsTrackerPanel({
 
       {section === "labs" ? (
         filteredLabs.length === 0 ? (
-          <p className="rounded-2xl border border-[#D7E4F2] bg-[#F3F8FD] p-6 text-center text-xs text-slate-500 ">
+          <p className="rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-6 text-center text-xs text-slate-500 ">
             {c.emptyText}
           </p>
         ) : (
@@ -448,7 +448,7 @@ export function AdminOperationsTrackerPanel({
             {filteredLabs.map((lab) => (
               <article
                 key={lab.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-3.5 text-xs "
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-3.5 text-xs "
               >
                 <div className="space-y-0.5">
                   <p className="font-bold text-slate-950">

@@ -66,8 +66,8 @@ const PROFILE_COPY = {
   en: {
     heading: "My Profile & Account",
     careRegionPrefix: "Care Region",
-    guestEyebrow: "Authenticated Member Profile",
-    guestTitle: "Sign in to open your MediSync profile",
+    guestEyebrow: "Sign In Required",
+    guestTitle: "My Profile & Account",
     guestSubtitle:
       "Manage your verified contact details, profile photo, security password, active sessions, and professional licenses in one place.",
     guestPrimaryCta: "Sign In or Create Account",
@@ -379,7 +379,7 @@ export function AuthenticatedProfileWorkspace({
     return (
       <div
         dir={isRtl ? "rtl" : "ltr"}
-        className="mx-auto max-w-2xl rounded-2xl border border-[#D7E4F2] bg-white p-8 shadow-sm ring-1 ring-slate-900/[0.06]"
+        className="mx-auto max-w-2xl rounded-2xl border border-slate-200/85 bg-white p-8 shadow-sm ring-1 ring-slate-900/[0.06]"
       >
         <div className="h-6 w-48 animate-pulse rounded-lg bg-slate-100" />
         <div className="mt-4 h-24 animate-pulse rounded-xl bg-slate-50" />
@@ -393,31 +393,31 @@ export function AuthenticatedProfileWorkspace({
         dir={isRtl ? "rtl" : "ltr"}
         className="mx-auto max-w-4xl py-6 sm:py-12"
       >
-        <div className="grid overflow-hidden rounded-2xl border border-[#D7E4F2] bg-white shadow-[0_14px_36px_-16px_rgba(15,36,62,0.12)] lg:grid-cols-12">
+        <div className="grid overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-[0_14px_36px_-16px_rgba(15,36,62,0.12)] lg:grid-cols-12">
           {/* Soft Clinical Sky Protected Account Panel */}
-          <div className="atlas-ice-grid flex flex-col justify-between border-b border-[#D7E4F2] p-7 text-[#0F243E] lg:col-span-5 lg:border-e lg:border-b-0">
+          <div className="atlas-ice-grid flex flex-col justify-between border-b border-slate-200/85 p-7 text-[#0B192C] lg:col-span-5 lg:border-e lg:border-b-0">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-[#BFDBFE] bg-[#EBF4FF] px-3 py-1 text-xs font-semibold text-[#0052A3]">
+              <p className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-[#0B192C]">
                 <span className="h-2 w-2 rounded-full bg-[#0066CC]" />
                 <span>{copy.guestProtectedBadge}</span>
               </p>
-              <p className="font-editorial mt-4 text-2xl font-bold leading-snug text-[#0F243E] sm:text-[28px]">
+              <p className="font-editorial mt-4 text-2xl font-bold leading-snug text-[#0B192C] sm:text-[28px]">
                 {copy.guestEyebrow}
               </p>
             </div>
 
-            <dl className="mt-6 space-y-2.5 border-t border-[#D7E4F2] pt-4 text-xs text-[#4A627D]">
+            <dl className="mt-6 space-y-2.5 border-t border-slate-200/85 pt-4 text-xs text-slate-600">
               <div className="flex items-center justify-between gap-2">
                 <dt>{copy.guestPrivacyLabel}</dt>
                 <dd className="font-semibold text-[#0066CC]">{copy.guestPrivacyValue}</dd>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <dt>{copy.guestSecurityLabel}</dt>
-                <dd className="font-semibold text-[#0F243E]">{copy.guestSecurityValue}</dd>
+                <dd className="font-semibold text-[#0B192C]">{copy.guestSecurityValue}</dd>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <dt>{copy.guestRegionLabel}</dt>
-                <dd className="font-semibold text-[#0F243E]">
+                <dd className="font-semibold text-[#0B192C]">
                   {formatCountryDisplayName(
                     activeCountryCode,
                     resolvedCountryPack?.name ?? activeCountryCode,
@@ -431,10 +431,10 @@ export function AuthenticatedProfileWorkspace({
           {/* Pure White Unlock Plate */}
           <div className="flex flex-col justify-between bg-white p-7 sm:p-9 lg:col-span-7">
             <div>
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] text-[#0066CC]">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-[#0066CC]">
                 <UserCheck className="h-5 w-5" aria-hidden="true" />
               </span>
-              <h1 className="font-editorial mt-4 text-3xl leading-[1.08] tracking-[-0.02em] text-[#0F243E] sm:text-[36px]">
+              <h1 className="font-editorial mt-4 text-3xl leading-[1.08] tracking-[-0.02em] text-[#0B192C] sm:text-[36px]">
                 {copy.guestTitle}
               </h1>
               <div className="mt-6 flex flex-wrap items-center gap-2.5">
@@ -451,7 +451,7 @@ export function AuthenticatedProfileWorkspace({
               </div>
             </div>
 
-            <div className="mt-8 flex items-center justify-between border-t border-[#D7E4F2] pt-4 text-xs text-[#5B7087]">
+            <div className="mt-8 flex items-center justify-between border-t border-slate-200/85 pt-4 text-xs text-slate-500">
               <span>MediSync Pro</span>
               <UiLinkButton href="/pro" variant="ghost" size="sm">
                 <span>{copy.guestProLink}</span>
@@ -491,7 +491,7 @@ export function AuthenticatedProfileWorkspace({
       />
 
       {/* Pure White Medical Member Dossier Header */}
-      <section className="atlas-medical-grid rounded-2xl border border-[#D7E4F2] bg-white p-5 text-[#0F243E] sm:p-6">
+      <section className="atlas-medical-grid rounded-2xl border border-slate-200/85 bg-white p-5 text-[#0B192C] sm:p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
             <div className="relative flex shrink-0 items-center gap-3">
@@ -507,7 +507,7 @@ export function AuthenticatedProfileWorkspace({
                       subtitle: formatRoleLabel(user.role, locale),
                     })
                   }
-                  className="rounded-full ring-2 ring-[#D7E4F2] transition hover:ring-[#0066CC] focus:outline-none"
+                  className="rounded-full ring-2 ring-slate-200/85 transition hover:ring-[#0066CC] focus:outline-none"
                 >
                   <EntityAvatar
                     name={user.fullName}
@@ -528,17 +528,17 @@ export function AuthenticatedProfileWorkspace({
 
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-editorial text-2xl leading-tight text-[#0F243E] sm:text-3xl">
+                <h2 className="font-editorial text-2xl leading-tight text-[#0B192C] sm:text-3xl">
                   <bdi dir="auto">{user.fullName}</bdi>
                 </h2>
-                <span className="inline-flex items-center gap-1 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold uppercase text-[#2C3E54]">
+                <span className="inline-flex items-center gap-1 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold uppercase text-[#2C3E54]">
                   {formatRoleLabel(user.role, locale)} · {user.countryCode}
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 rounded-xl border px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold uppercase ${
                     pendingStaff
                       ? "border-amber-200 bg-amber-50 text-amber-900"
-                      : "border-[#BFDBFE] bg-[#EBF4FF] text-[#00448A]"
+                      : "border-slate-200 bg-slate-100 text-[#0B192C]"
                   }`}
                 >
                   {pendingStaff ? (
@@ -554,11 +554,11 @@ export function AuthenticatedProfileWorkspace({
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-tabular text-[11px] text-[#5B7087]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-tabular text-[11px] text-slate-500">
                 {user.email ? <bdi dir="ltr">{user.email}</bdi> : null}
                 <span
                   className={`inline-flex items-center gap-1 font-medium ${
-                    user.emailVerified ? "text-[#0066CC]" : "text-[#6E8298]"
+                    user.emailVerified ? "text-[#0066CC]" : "text-slate-400"
                   }`}
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -568,7 +568,7 @@ export function AuthenticatedProfileWorkspace({
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 font-medium ${
-                    user.phoneVerified ? "text-[#0066CC]" : "text-[#6E8298]"
+                    user.phoneVerified ? "text-[#0066CC]" : "text-slate-400"
                   }`}
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -581,7 +581,7 @@ export function AuthenticatedProfileWorkspace({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
-            <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#CBDDF0] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F243E] transition hover:border-[#0066CC] hover:bg-[#F3F8FD] active:scale-[0.98]">
+            <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200/85 bg-white px-3 py-1.5 text-xs font-semibold text-[#0B192C] transition hover:border-[#0066CC] hover:bg-[#FAFBFD] active:scale-[0.98]">
               <Camera className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
               <span>
                 {avatarProgress !== null
@@ -616,7 +616,7 @@ export function AuthenticatedProfileWorkspace({
 
       {/* Main Split Grid: Identity + Password/Sessions on Left, Verification/Role Access on Right */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <section className="min-w-0 rounded-2xl border border-[#D7E4F2] bg-white p-5 sm:p-6 lg:col-span-7">
+        <section className="min-w-0 rounded-2xl border border-slate-200/85 bg-white p-5 sm:p-6 lg:col-span-7">
           <AccountProfileSecurityCard
             apiBaseUrl={apiBaseUrl}
             token={session.token}
@@ -650,9 +650,9 @@ export function AuthenticatedProfileWorkspace({
 
         <aside className="min-w-0 space-y-5 lg:col-span-5">
           {staffRole ? (
-            <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D7E4F2] pb-3">
-                <h2 className="text-sm font-bold text-[#0F243E]">
+            <section className="rounded-2xl border border-slate-200/85 bg-white p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/85 pb-3">
+                <h2 className="text-sm font-bold text-[#0B192C]">
                   {copy.credentialsTitle}
                 </h2>
                 <UiButton
@@ -689,7 +689,7 @@ export function AuthenticatedProfileWorkspace({
           ) : null}
 
           {/* Account & Session Ledger */}
-          <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5 sm:p-6">
+          <section className="rounded-2xl border border-slate-200/85 bg-white p-5 sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-950">
                 <Clock3

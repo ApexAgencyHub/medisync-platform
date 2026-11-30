@@ -28,6 +28,20 @@ const TEST_AUTH_SECRET =
   process.env.AUTH_SECRET ??
   "medisync-ci-ephemeral-test-secret-minimum-32-chars";
 
+function getNextFutureUtcMondayIsoDate(): string {
+  const now = new Date();
+  const dow = now.getUTCDay();
+  const daysAhead = ((8 - dow) % 7) || 7;
+  const target = new Date(
+    Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate() + daysAhead,
+    ),
+  );
+  return target.toISOString().slice(0, 10);
+}
+
 describe("api slice 3 booking: multi-clinic doctor schedules & transactional locking", () => {
   let pool: Pool;
   let redis: Redis;
@@ -143,8 +157,8 @@ describe("api slice 3 booking: multi-clinic doctor schedules & transactional loc
   }
 
   it("prevents concurrent double-booking, blocks cross-clinic slot overlaps, enforces RBAC & tenancy, and frees cancelled slots", async () => {
-    // Target UTC Monday 2026-11-16 (getUTCDay() === 1)
-    const testDate = "2026-11-16";
+    // Target an upcoming future UTC Monday (getUTCDay() === 1)
+    const testDate = getNextFutureUtcMondayIsoDate();
     const dayOfWeek = 1;
 
     const opsPasswordHash = await hashPassword("OpsSecret!123");
@@ -275,6 +289,39 @@ describe("api slice 3 booking: multi-clinic doctor schedules & transactional loc
       schedBetaRes.json<{ schedule: DoctorScheduleSummary }>().schedule;
     createdScheduleIds.push(schedBeta.id);
 
+    const targetSlotIso = `${testDate}T09:00:00.000Z`;
+    const flexSlotIso = `${testDate}T09:30:00.000Z`;
+
+    // Pending (unverified) facility clinicAlpha must be excluded from slots and rejected on booking until verified
+    const pendingBookRes = await app.inject({
+      method: "POST",
+      url: "/v1/booking/appointments",
+      headers: { authorization: `Bearer ${patientA.token}` },
+      payload: {
+        scheduleId: schedAlpha.id,
+        slotStartIso: targetSlotIso,
+      },
+    });
+    expect(pendingBookRes.statusCode).toBe(403);
+
+    // Past time slot must be rejected with 400 Bad Request
+    const pastSlotRes = await app.inject({
+      method: "POST",
+      url: "/v1/booking/appointments",
+      headers: { authorization: `Bearer ${patientA.token}` },
+      payload: {
+        scheduleId: schedBeta.id,
+        slotStartIso: "2020-01-06T09:00:00.000Z",
+      },
+    });
+    expect(pastSlotRes.statusCode).toBe(400);
+
+    // Verify both clinicAlpha and clinicBeta so both clinics appear in open slots
+    await pool.query(
+      `UPDATE facilities SET verification_status = 'VERIFIED' WHERE id = ANY($1::uuid[])`,
+      [[clinicAlpha.id, clinicBeta.id]],
+    );
+
     // Explore available slots before booking
     const slotsBeforeRes = await app.inject({
       method: "GET",
@@ -285,7 +332,6 @@ describe("api slice 3 booking: multi-clinic doctor schedules & transactional loc
     expect(slotsBefore.slots.length).toBe(4);
 
     // Concurrent race: 5 requests attempt to book the exact same 09:00 slot for different patients at Clinic Alpha
-    const targetSlotIso = "2026-11-16T09:00:00.000Z";
     const racers = [patientA, patientB, patientC];
     const raceResponses = await Promise.all(
       racers.map((p) =>
@@ -346,7 +392,7 @@ describe("api slice 3 booking: multi-clinic doctor schedules & transactional loc
       headers: { authorization: `Bearer ${francePatient.token}` },
       payload: {
         scheduleId: schedAlpha.id,
-        slotStartIso: "2026-11-16T09:30:00.000Z",
+        slotStartIso: flexSlotIso,
       },
     });
     expect(crossCountryRes.statusCode).toBe(403);
@@ -400,7 +446,13 @@ describe("api slice 3 booking: multi-clinic doctor schedules & transactional loc
     const rebooked = rebookRes.json<AppointmentResponse>().appointment;
     createdAppointmentIds.push(rebooked.id);
 
-    // Clinic staff checks patient in, then doctor completes the appointment
+    // Clinic staff bound to Clinic Beta checks patient in, then doctor completes the appointment
+    await pool.query(
+      `UPDATE users SET facility_id = $1, credential_verified = TRUE, account_status = 'ACTIVE' WHERE id = $2`,
+      [clinicBeta.id, clinicStaff.user.id],
+    );
+    await redis.del(`medisync:auth:state:${clinicStaff.user.id}`);
+
     const checkInRes = await app.inject({
       method: "PATCH",
       url: `/v1/booking/appointments/${rebooked.id}/status`,
@@ -434,7 +486,6 @@ describe("api slice 3 booking: multi-clinic doctor schedules & transactional loc
     expect(docList.appointments.some((a) => a.id === rebooked.id)).toBe(true);
 
     // Doctor schedule supports choosing either workplace visit (IN_PERSON) or Video Call (TELEHEALTH) on remaining 09:30 slot
-    const flexSlotIso = "2026-11-16T09:30:00.000Z";
     const telehealthSlotsRes = await app.inject({
       method: "GET",
       url: `/v1/booking/slots?countryCode=MA&date=${testDate}&doctorUserId=${doctor.user.id}&visitMode=TELEHEALTH&includeBooked=false`,
@@ -464,6 +515,23 @@ describe("api slice 3 booking: multi-clinic doctor schedules & transactional loc
       bookVideoOnClinicSched.json<AppointmentResponse>().appointment;
     createdAppointmentIds.push(videoAppt.id);
     expect(videoAppt.visitMode).toBe("TELEHEALTH");
+
+    // Patient reschedules confirmed videoAppt to the same slot in IN_PERSON mode at schedBeta -> succeeds atomically
+    const reschedRes = await app.inject({
+      method: "PATCH",
+      url: `/v1/booking/appointments/${videoAppt.id}/reschedule`,
+      headers: { authorization: `Bearer ${patientB.token}` },
+      payload: {
+        scheduleId: schedBeta.id,
+        slotStartIso: flexSlotIso,
+        visitMode: "IN_PERSON",
+        note: "Switching to in-person follow-up",
+      },
+    });
+    expect(reschedRes.statusCode).toBe(200);
+    const rescheduled = reschedRes.json<AppointmentResponse>().appointment;
+    expect(rescheduled.scheduleId).toBe(schedBeta.id);
+    expect(rescheduled.visitMode).toBe("IN_PERSON");
 
     // Reject HOME_VISIT on a doctor clinic/telehealth schedule
     const rejectHomeRes = await app.inject({

@@ -12,11 +12,21 @@ import {
   type UserRole,
   type ViewportFacilityItem,
 } from "@medisync/contracts";
+import { readOptionalEnvPositiveInt } from "../../shared/env.js";
+
+export const DEFAULT_MAX_OPEN_DISPATCHES_PER_PATIENT = 3;
 
 export class TargetFacilityInvalidError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "TargetFacilityInvalidError";
+  }
+}
+
+export class TooManyActiveDispatchesError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "TooManyActiveDispatchesError";
   }
 }
 
@@ -243,6 +253,7 @@ export async function createDispatchRequest(
   countryCode: string,
   input: CreateDispatchRequestInput,
   actorRole?: UserRole,
+  maxOpenDispatchesPerPatient?: number,
 ): Promise<DispatchRequestSummary> {
   const cleanAddress = input.pickupAddress.trim();
   const cleanNotes = input.notes?.trim() ?? null;
@@ -315,6 +326,26 @@ export async function createDispatchRequest(
     if (recentDuplicate.rowCount && recentDuplicate.rows[0]) {
       await client.query("COMMIT");
       return DispatchRequestSummarySchema.parse(recentDuplicate.rows[0]);
+    }
+
+    if (actorRole === "PATIENT" || actorRole === "CAREGIVER") {
+      const maxOpen =
+        maxOpenDispatchesPerPatient ??
+        readOptionalEnvPositiveInt("MAX_OPEN_DISPATCHES_PER_PATIENT") ??
+        DEFAULT_MAX_OPEN_DISPATCHES_PER_PATIENT;
+      const openCountRes = await client.query<{ cnt: string }>(
+        `SELECT COUNT(*)::text AS cnt
+         FROM dispatch_requests
+         WHERE patient_user_id = $1
+           AND status IN ('REQUESTED', 'ASSIGNED', 'EN_ROUTE', 'ARRIVED')`,
+        [patientUserId],
+      );
+      const openCount = Number(openCountRes.rows[0]?.cnt ?? "0");
+      if (openCount >= maxOpen) {
+        throw new TooManyActiveDispatchesError(
+          `Maximum of ${maxOpen} active dispatch requests reached. Complete or cancel an existing request first.`,
+        );
+      }
     }
 
     const res = await client.query(
@@ -427,7 +458,12 @@ const DISPATCH_SUMMARY_SELECT_COLS = `
 
 export async function transitionDispatchStatus(
   pool: Pool,
-  actor: { userId: string; role: UserRole; countryCode: string },
+  actor: {
+    userId: string;
+    role: UserRole;
+    countryCode: string;
+    facilityId?: string | null;
+  },
   dispatchId: string,
   nextStatus: DispatchStatus,
   requestedDriverId?: string,
@@ -457,6 +493,21 @@ export async function transitionDispatchStatus(
       throw new DispatchForbiddenError(
         "Cross-country dispatch mutation forbidden.",
       );
+    }
+    if (actor.role === "CLINIC_STAFF" || actor.role === "HOSPITAL_ADMIN") {
+      if (!actor.facilityId) {
+        throw new DispatchForbiddenError(
+          "Facility assignment is required for staff dispatch actions.",
+        );
+      }
+      if (
+        current.targetFacilityId &&
+        current.targetFacilityId !== actor.facilityId
+      ) {
+        throw new DispatchForbiddenError(
+          "Staff may only manage dispatches targeting their assigned facility.",
+        );
+      }
     }
 
     const allowedNext = ALLOWED_TRANSITIONS[current.status];

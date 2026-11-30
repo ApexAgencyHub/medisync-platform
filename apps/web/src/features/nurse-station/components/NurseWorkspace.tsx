@@ -693,7 +693,7 @@ export function NurseWorkspace({ packs, apiBaseUrl }: NurseWorkspaceProps) {
         {activeTab === "care" ? (
           <div className="space-y-4">
             {/* Persistent Bedside Patient Safety & Allergy Banner */}
-            <section className="rounded-2xl border border-[#BFDBFE] bg-gradient-to-r from-[#EBF4FF]/80 via-white to-white p-4 shadow-[0_6px_22px_-12px_rgba(0,102,204,0.14)] sm:p-5">
+            <section className="rounded-2xl border border-slate-200 bg-gradient-to-r from-[#F1F5F9]/80 via-white to-white p-4 shadow-[0_6px_22px_-12px_rgba(0,102,204,0.14)] sm:p-5">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                 <div className="min-w-0 flex-1">
                   <EntityPicker
@@ -722,7 +722,7 @@ export function NurseWorkspace({ packs, apiBaseUrl }: NurseWorkspaceProps) {
                     <a
                       href={`tel:${patientProfile.emergencyContactPhone}`}
                       dir="ltr"
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#CBDDF0] bg-white px-3 text-xs font-semibold text-[#0F243E] hover:border-[#0066CC] hover:text-[#0066CC]"
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-slate-200/85 bg-white px-3 text-xs font-semibold text-[#0B192C] hover:border-[#0066CC] hover:text-[#0066CC]"
                     >
                       <Phone className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
                       <span>ICE: {patientProfile.emergencyContactPhone}</span>
@@ -732,7 +732,7 @@ export function NurseWorkspace({ packs, apiBaseUrl }: NurseWorkspaceProps) {
               </div>
 
               {patientProfileLoading ? (
-                <p className="mt-3 text-xs text-[#6B829D]">
+                <p className="mt-3 text-xs text-slate-400">
                   {locale === "fr"
                     ? "Chargement du profil sécurité patient…"
                     : locale === "ar"
@@ -740,7 +740,7 @@ export function NurseWorkspace({ packs, apiBaseUrl }: NurseWorkspaceProps) {
                       : "Loading patient safety profile…"}
                 </p>
               ) : patientProfile ? (
-                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#D7E4F2]/70 pt-3 text-xs">
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200/85/70 pt-3 text-xs">
                   {patientProfile.allergies.length > 0 ? (
                     <div className="flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3 py-1.5 font-bold text-rose-950">
                       <AlertTriangle className="h-4 w-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
@@ -756,7 +756,7 @@ export function NurseWorkspace({ packs, apiBaseUrl }: NurseWorkspaceProps) {
                       </span>
                     </div>
                   ) : (
-                    <span className="inline-flex items-center rounded-xl border border-[#B2E5DC] bg-[#E6F7F4] px-3 py-1.5 font-semibold text-[#0B6B5C]">
+                    <span className="inline-flex items-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 font-semibold text-emerald-700">
                       {locale === "fr"
                         ? "Aucune allergie connue"
                         : locale === "ar"
@@ -765,8 +765,8 @@ export function NurseWorkspace({ packs, apiBaseUrl }: NurseWorkspaceProps) {
                     </span>
                   )}
                   {patientProfile.chronicConditions.length > 0 ? (
-                    <span className="rounded-xl border border-[#D7E4F2] bg-white px-3 py-1.5 text-[#2F4661]">
-                      <strong className="text-[#0F243E]">
+                    <span className="rounded-xl border border-slate-200/85 bg-white px-3 py-1.5 text-slate-700">
+                      <strong className="text-[#0B192C]">
                         {locale === "fr"
                           ? "Antécédents :"
                           : locale === "ar"
@@ -777,8 +777,8 @@ export function NurseWorkspace({ packs, apiBaseUrl }: NurseWorkspaceProps) {
                     </span>
                   ) : null}
                   {patientProfile.currentMedications.length > 0 ? (
-                    <span className="rounded-xl border border-[#D7E4F2] bg-white px-3 py-1.5 text-[#2F4661]">
-                      <strong className="text-[#0F243E]">
+                    <span className="rounded-xl border border-slate-200/85 bg-white px-3 py-1.5 text-slate-700">
+                      <strong className="text-[#0B192C]">
                         {locale === "fr"
                           ? "Traitements :"
                           : locale === "ar"
@@ -792,9 +792,9 @@ export function NurseWorkspace({ packs, apiBaseUrl }: NurseWorkspaceProps) {
               ) : null}
             </section>
 
-            <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8F1FA] pb-4">
-                <h2 className="font-editorial text-base font-bold text-[#0F243E]">{c.careTitle}</h2>
+            <section className="rounded-2xl border border-slate-200/85 bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <h2 className="font-editorial text-base font-bold text-[#0B192C]">{c.careTitle}</h2>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {(
                     [
@@ -953,7 +953,7 @@ export function NurseWorkspace({ packs, apiBaseUrl }: NurseWorkspaceProps) {
                         setAssessment(tpl.a[locale]);
                         setPlan(tpl.p[locale]);
                       }}
-                      className="min-h-[30px] rounded-full border border-[#BFDBFE] bg-[#EBF4FF] px-2.5 py-1 text-[11px] font-semibold text-[#0052A3] transition hover:bg-[#0066CC] hover:text-white active:scale-95"
+                      className="min-h-[30px] rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-[#0B192C] transition hover:bg-[#0066CC] hover:text-white active:scale-95"
                     >
                       {tpl.labels[locale]}
                     </button>
@@ -961,7 +961,7 @@ export function NurseWorkspace({ packs, apiBaseUrl }: NurseWorkspaceProps) {
                 </div>
               </div>
 
-              <div className="my-4 flex items-center gap-2 rounded-xl border border-[#BFDBFE] bg-[#EBF4FF]/65 px-3.5 py-2 text-xs font-medium text-[#0052A3]">
+              <div className="my-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-100/65 px-3.5 py-2 text-xs font-medium text-[#0B192C]">
                 <Info className="h-4 w-4 shrink-0 text-[#0066CC]" aria-hidden="true" />
                 <span>{c.rxRestrictionBanner}</span>
               </div>
@@ -1067,8 +1067,8 @@ export function NurseWorkspace({ packs, apiBaseUrl }: NurseWorkspaceProps) {
                     </div>
 
                     {/* Tactile Visual 0-10 Pain Scale Bar */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#D7E4F2] bg-[#F8FBFE] px-3.5 py-2.5">
-                      <span className="text-xs font-bold text-[#0F243E]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/85 bg-[#FAFBFD] px-3.5 py-2.5">
+                      <span className="text-xs font-bold text-[#0B192C]">
                         {painLabel}:{" "}
                         <span className="font-mono-tabular text-[#0066CC]">{painScore}/10</span>
                       </span>
@@ -1085,8 +1085,8 @@ export function NurseWorkspace({ packs, apiBaseUrl }: NurseWorkspaceProps) {
                                   ? "bg-amber-600 text-white border-amber-700"
                                   : "bg-white text-amber-800 border-amber-200 hover:bg-amber-50"
                                 : selected
-                                  ? "bg-[#0F9D88] text-white border-[#0B6B5C]"
-                                  : "bg-white text-[#0B6B5C] border-[#B2E5DC] hover:bg-[#E6F7F4]";
+                                  ? "bg-emerald-600 text-white border-[#047857]"
+                                  : "bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50";
                           return (
                             <button
                               key={lvl}
@@ -1215,22 +1215,22 @@ export function NurseWorkspace({ packs, apiBaseUrl }: NurseWorkspaceProps) {
                             className="flex flex-wrap items-center gap-1.5 font-mono-tabular text-[11px]"
                           >
                             {note.vitals?.temperatureC ? (
-                              <span className="rounded-full border border-[#B2E5DC] bg-[#E6F7F4] px-2 py-0.5 font-semibold text-[#0B6B5C]">
+                              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
                                 {note.vitals.temperatureC}°C
                               </span>
                             ) : null}
                             {note.vitals?.systolicMmHg && note.vitals?.diastolicMmHg ? (
-                              <span className="rounded-full border border-[#BFDBFE] bg-[#EBF4FF] px-2 py-0.5 font-semibold text-[#0052A3]">
+                              <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 font-semibold text-[#0B192C]">
                                 {note.vitals.systolicMmHg}/{note.vitals.diastolicMmHg} mmHg
                               </span>
                             ) : null}
                             {note.vitals?.heartRateBpm ? (
-                              <span className="rounded-full border border-[#D7E4F2] bg-white px-2 py-0.5 font-semibold text-[#2F4661]">
+                              <span className="rounded-full border border-slate-200/85 bg-white px-2 py-0.5 font-semibold text-slate-700">
                                 {note.vitals.heartRateBpm} bpm
                               </span>
                             ) : null}
                             {spo2Match ? (
-                              <span className="rounded-full border border-[#BFDBFE] bg-[#EBF4FF] px-2 py-0.5 font-semibold text-[#0052A3]">
+                              <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 font-semibold text-[#0B192C]">
                                 SpO2 {spo2Match[1]}
                               </span>
                             ) : null}

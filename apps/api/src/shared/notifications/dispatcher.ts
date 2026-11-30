@@ -82,3 +82,64 @@ export async function dispatchVerificationNotification(
     provider: payload.channel === "EMAIL" ? "WEBHOOK_SMTP" : "WEBHOOK_SMS",
   };
 }
+
+export interface TransactionalNotificationPayload {
+  channel: "EMAIL" | "SMS";
+  recipient: string;
+  event:
+    | "APPOINTMENT_CONFIRMED"
+    | "APPOINTMENT_RESCHEDULED"
+    | "APPOINTMENT_CANCELLED";
+  subject: string;
+  message: string;
+  metadata?: Record<string, string | number | boolean> | undefined;
+}
+
+/**
+ * Best-effort transactional email/SMS dispatcher for booking & operational alerts.
+ * Only sends when SMTP_WEBHOOK_URL or SMS_WEBHOOK_URL is configured; never logs PII.
+ */
+export async function dispatchTransactionalNotification(
+  payload: TransactionalNotificationPayload,
+  config: NotificationTransportConfig = {},
+): Promise<NotificationDispatchResult> {
+  const endpoint =
+    payload.channel === "EMAIL"
+      ? (config.smtpWebhookUrl?.trim() || readOptionalEnvString("SMTP_WEBHOOK_URL"))
+      : (config.smsWebhookUrl?.trim() || readOptionalEnvString("SMS_WEBHOOK_URL"));
+
+  if (!endpoint) {
+    return {
+      delivered: false,
+      provider: payload.channel === "EMAIL" ? "WEBHOOK_SMTP" : "WEBHOOK_SMS",
+    };
+  }
+
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        id: crypto.randomUUID(),
+        channel: payload.channel,
+        to: payload.recipient,
+        recipientMasked: maskRecipient(payload.recipient),
+        event: payload.event,
+        subject: payload.subject,
+        message: payload.message,
+        ...(payload.metadata ? { metadata: payload.metadata } : {}),
+        issuedAtIso: new Date().toISOString(),
+      }),
+      signal: AbortSignal.timeout(4000),
+    });
+    return {
+      delivered: res.ok,
+      provider: payload.channel === "EMAIL" ? "WEBHOOK_SMTP" : "WEBHOOK_SMS",
+    };
+  } catch {
+    return {
+      delivered: false,
+      provider: payload.channel === "EMAIL" ? "WEBHOOK_SMTP" : "WEBHOOK_SMS",
+    };
+  }
+}

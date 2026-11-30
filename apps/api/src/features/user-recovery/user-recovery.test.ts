@@ -124,11 +124,19 @@ describe("api slice 8 user-recovery: email/SMS OTP verification, password reset 
     expect(verifyEmailRes.statusCode).toBe(200);
     expect(verifyEmailRes.json<{ user: AuthResponse["user"] }>().user.emailVerified).toBe(true);
 
-    // 2. Request SMS phone OTP -> confirm
+    // 2. Unauthenticated VERIFY_PHONE with a new phone is blocked (403); authenticated owner succeeds
     const phone = "+212661223344";
+    const unauthSmsRes = await app.inject({
+      method: "POST",
+      url: "/v1/auth/verification/request",
+      payload: { email, purpose: "VERIFY_PHONE", phone },
+    });
+    expect(unauthSmsRes.statusCode).toBe(403);
+
     const reqSmsRes = await app.inject({
       method: "POST",
       url: "/v1/auth/verification/request",
+      headers: { authorization: `Bearer ${regBody.token}` },
       payload: { email, purpose: "VERIFY_PHONE", phone },
     });
     expect(reqSmsRes.statusCode).toBe(200);
@@ -138,6 +146,7 @@ describe("api slice 8 user-recovery: email/SMS OTP verification, password reset 
     const verifySmsRes = await app.inject({
       method: "POST",
       url: "/v1/auth/verification/confirm",
+      headers: { authorization: `Bearer ${regBody.token}` },
       payload: {
         email,
         purpose: "VERIFY_PHONE",

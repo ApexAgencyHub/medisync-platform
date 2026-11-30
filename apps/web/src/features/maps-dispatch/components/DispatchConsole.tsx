@@ -13,6 +13,8 @@ import {
   DispatchStreamEventSchema,
   DRIVER_OFFER_WINDOW_SECONDS,
   FacilityKindSchema,
+  LiveDriverMarkerSchema,
+  WsDriversSnapshotSchema,
   type AuthResponse,
   type CountryPack,
   type DirectoryDoctorSummary,
@@ -35,12 +37,13 @@ import {
   fetchDirectoryFacilities,
 } from "@/shared/api/directory-client";
 import {
+  SESSION_CHANGE_EVENT,
   clearStoredSession,
   readStoredSession,
 } from "@/shared/auth/session-storage";
+import { ensureGuestPatientSession } from "@/shared/auth/guest-session";
 import { isConsumerUserOrGuest } from "@/shared/auth/role-capabilities";
 import { ConsumerWorkspaceGuard } from "@/shared/auth/ConsumerWorkspaceGuard";
-import { addGuestActivityPass } from "@/shared/patient/patient-local-store";
 import {
   formatFacilityKind,
   formatOpenStatus,
@@ -66,6 +69,10 @@ import {
   searchMoroccanLocations,
   type MoroccanLocationMatch,
 } from "@/shared/config/morocco-standards";
+import {
+  findMoroccanCity,
+  MOROCCAN_CITIES_CATALOG,
+} from "@medisync/country-packs";
 import { MoroccanPlacePicker } from "@/shared/ui/MoroccanPlacePicker";
 import {
   SessionAccountBar,
@@ -92,6 +99,7 @@ import {
   listDispatchRequests,
   queryNearbyDrivers,
   queryViewportFacilities,
+  requestDispatchWsTicket,
   sendDriverLocationPing,
   updateDispatchStatus,
 } from "../api-client";
@@ -128,8 +136,6 @@ const ViewportVectorMap = dynamic(
     ),
   },
 );
-
-const GUEST_DISPATCH_STORAGE_KEY = "medisync_guest_active_dispatch_v1";
 import {
   PatientDispatchHud,
   type AutoDetectedPickupState,
@@ -169,6 +175,74 @@ function calcDistanceKm(
       Math.sin(dLng / 2) *
       Math.sin(dLng / 2);
   return 2 * earthKm * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function calcBearingDeg(
+  fromLat: number,
+  fromLng: number,
+  toLat: number,
+  toLng: number,
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const toDeg = (rad: number) => (rad * 180) / Math.PI;
+  const y = Math.sin(toRad(toLng - fromLng)) * Math.cos(toRad(toLat));
+  const x =
+    Math.cos(toRad(fromLat)) * Math.sin(toRad(toLat)) -
+    Math.sin(toRad(fromLat)) *
+      Math.cos(toRad(toLat)) *
+      Math.cos(toRad(toLng - fromLng));
+  return Math.round(((toDeg(Math.atan2(y, x)) % 360) + 360) % 360);
+}
+
+function computeLocalRadiusKm(box: ViewportBox, isStaff: boolean): number {
+  const center = getViewportCenter(box);
+  const halfDiagKm = calcDistanceKm(
+    center.lat,
+    center.lng,
+    box.maxLat,
+    box.maxLng,
+  );
+  const minKm = isStaff ? 5 : 4;
+  const maxKm = isStaff ? 45 : 25;
+  return Number(
+    Math.min(maxKm, Math.max(minKm, halfDiagKm * 1.3)).toFixed(1),
+  );
+}
+
+function isCoordinateWithinMorocco(lat: number, lng: number): boolean {
+  return lat >= 20.5 && lat <= 36.2 && lng >= -17.5 && lng <= -0.8;
+}
+
+function findNearestMoroccanCity(lat: number, lng: number) {
+  let best = MOROCCAN_CITIES_CATALOG[0]!;
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (const city of MOROCCAN_CITIES_CATALOG) {
+    const d = calcDistanceKm(lat, lng, city.lat, city.lng);
+    if (d < bestDist) {
+      bestDist = d;
+      best = city;
+    }
+  }
+  return best;
+}
+
+function buildWsDispatchUrl(apiBaseUrl: string, ticket?: string): string {
+  const base = apiBaseUrl.trim().replace(/\/+$/, "");
+  let wsBase: string;
+  if (base.startsWith("https://")) {
+    wsBase = `wss://${base.slice("https://".length)}`;
+  } else if (base.startsWith("http://")) {
+    wsBase = `ws://${base.slice("http://".length)}`;
+  } else if (typeof window !== "undefined") {
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const prefix = base ? (base.startsWith("/") ? base : `/${base}`) : "";
+    wsBase = `${proto}//${window.location.host}${prefix}`;
+  } else {
+    wsBase = "ws://127.0.0.1:4000";
+  }
+  return ticket
+    ? `${wsBase}/v1/dispatch/ws?ticket=${encodeURIComponent(ticket)}`
+    : `${wsBase}/v1/dispatch/ws`;
 }
 
 function resolveDispatchDestinationFromList(
@@ -341,9 +415,9 @@ export function DispatchConsole({
   const [drivers, setDrivers] = useState<LiveDriverMarker[]>([]);
   const [redisQueryMs, setRedisQueryMs] = useState<number | null>(null);
   const [dispatches, setDispatches] = useState<DispatchRequestSummary[]>([]);
-  const [guestTrackedDispatch, setGuestTrackedDispatch] =
-    useState<DispatchRequestSummary | null>(null);
-  const guestDispatchHydratedRef = useRef(false);
+  const [fastBookGuestName, setFastBookGuestName] = useState("");
+  const [fastBookGuestPhone, setFastBookGuestPhone] = useState("");
+  const [fastBookGuestError, setFastBookGuestError] = useState<string | null>(null);
   const activeAssignedDriverIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     activeAssignedDriverIdsRef.current = new Set(
@@ -370,6 +444,7 @@ export function DispatchConsole({
   const [pickupLabel, setPickupLabel] = useState<string>("");
   const [detectingPickup, setDetectingPickup] = useState(false);
   const [fastBookFacilityId, setFastBookFacilityId] = useState("");
+  const manualCitySelectSeqRef = useRef(0);
   const [mapSearchQuery, setMapSearchQuery] = useState("");
   const mapSearchQueryRef = useRef("");
   useEffect(() => {
@@ -399,6 +474,12 @@ export function DispatchConsole({
   }, [driverDutyHydrated]);
   const [autoGpsActive, setAutoGpsActive] = useState(false);
   const lastAutoPingMsRef = useRef(0);
+  const lastAutoPingCoordsRef = useRef<{ lat: number; lng: number } | null>(null);
+  const wsConnRef = useRef<WebSocket | null>(null);
+  const wsReadyRef = useRef(false);
+  const wsFailureCountRef = useRef(0);
+  const [wsSessionSeq, setWsSessionSeq] = useState(0);
+  const [sseFallback, setSseFallback] = useState(false);
   const [driverSidebarTab, setDriverSidebarTab] =
     useState<DriverSidebarTab>("radar");
   const [driverQueueFilter, setDriverQueueFilter] =
@@ -550,6 +631,48 @@ export function DispatchConsole({
     }
 
     let cancelled = false;
+    if (
+      !urlFacilityId &&
+      params.get("fastBook") !== "1" &&
+      workspaceMode !== "driver" &&
+      !storedIsBlockedOnPublicMap &&
+      typeof navigator !== "undefined" &&
+      navigator.permissions &&
+      typeof navigator.permissions.query === "function" &&
+      "geolocation" in navigator &&
+      typeof navigator.geolocation.getCurrentPosition === "function"
+    ) {
+      void navigator.permissions
+        .query({ name: "geolocation" as PermissionName })
+        .then((perm) => {
+          if (cancelled || perm.state !== "granted") return;
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              if (cancelled || manualCitySelectSeqRef.current > 0) return;
+              const { latitude, longitude } = pos.coords;
+              if (!isCoordinateWithinMorocco(latitude, longitude)) return;
+              const nearestCity = findNearestMoroccanCity(latitude, longitude);
+              setSelectedCountry("MA");
+              setSelectedCityId(nearestCity.id);
+              setSelectedPlaceLabel("");
+              setViewport({
+                districtLabel: nearestCity.districtLabel,
+                minLat: Number(Math.max(-89, latitude - 0.025).toFixed(4)),
+                maxLat: Number(Math.min(89, latitude + 0.025).toFixed(4)),
+                minLng: Number(Math.max(-179, longitude - 0.032).toFixed(4)),
+                maxLng: Number(Math.min(179, longitude + 0.032).toFixed(4)),
+              });
+              setPickupPin({ lat: latitude, lng: longitude });
+              setPickupSource("GPS");
+              setPickupLabel(nearestCity.name);
+            },
+            () => undefined,
+            { enableHighAccuracy: false, timeout: 4000, maximumAge: 60_000 },
+          );
+        })
+        .catch(() => undefined);
+    }
+
     checkBackendOnline().then((online) => {
       if (!cancelled) {
         setApiOnline(online);
@@ -562,36 +685,29 @@ export function DispatchConsole({
   }, [defaultCode, workspaceMode]);
 
   useEffect(() => {
-    try {
-      const raw = window.sessionStorage.getItem(GUEST_DISPATCH_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as DispatchRequestSummary;
-        if (parsed && typeof parsed.id === "string") {
-          setGuestTrackedDispatch(parsed);
+    const syncStoredSession = () => {
+      const latest = readStoredSession();
+      setSession((prev) => {
+        if (!latest) {
+          setDrivers([]);
+          setDispatches([]);
+          setDriverUserMedia([]);
+          setSelectedDispatchId(null);
+          return null;
         }
-      }
-    } catch {
-      // Ignore storage parse failure
-    } finally {
-      guestDispatchHydratedRef.current = true;
-    }
+        if (prev?.token === latest.token && prev?.user.id === latest.user.id) {
+          return prev;
+        }
+        return latest;
+      });
+    };
+    window.addEventListener(SESSION_CHANGE_EVENT, syncStoredSession);
+    window.addEventListener("storage", syncStoredSession);
+    return () => {
+      window.removeEventListener(SESSION_CHANGE_EVENT, syncStoredSession);
+      window.removeEventListener("storage", syncStoredSession);
+    };
   }, []);
-
-  useEffect(() => {
-    if (!guestDispatchHydratedRef.current) return;
-    try {
-      if (guestTrackedDispatch) {
-        window.sessionStorage.setItem(
-          GUEST_DISPATCH_STORAGE_KEY,
-          JSON.stringify(guestTrackedDispatch),
-        );
-      } else {
-        window.sessionStorage.removeItem(GUEST_DISPATCH_STORAGE_KEY);
-      }
-    } catch {
-      // Ignore storage quota failure
-    }
-  }, [guestTrackedDispatch]);
 
   useEffect(() => {
     if (!sessionHydrated) return;
@@ -691,10 +807,17 @@ export function DispatchConsole({
   function handleSelectCity(cityId: string, options?: { silent?: boolean }) {
     const preset = getCityPresetById(cityId);
     if (!preset) return;
+    const nextBox = toViewportBox(preset);
+    const nextCenter = getViewportCenter(nextBox);
+    manualCitySelectSeqRef.current += 1;
     setSelectedCityId(preset.id);
     setSelectedPlaceLabel("");
     setSelectedCountry(preset.countryCode);
-    setViewport(toViewportBox(preset));
+    setViewport(nextBox);
+    setPickupPin(nextCenter);
+    setPickupSource("AREA");
+    setPickupLabel(nextBox.districtLabel);
+    setFastBookFacilityId("");
     setDetailCardOpen(false);
     setSelectedFacilityId(null);
     setSelectedDoctorId(null);
@@ -727,10 +850,17 @@ export function DispatchConsole({
       );
       return;
     }
+    const nextBox = locationMatchToViewportBox(match);
+    const nextCenter = getViewportCenter(nextBox);
+    manualCitySelectSeqRef.current += 1;
     setSelectedCityId(match.cityId);
     setSelectedPlaceLabel(match.kind === "PLACE" ? match.labels[locale] : "");
     setSelectedCountry("MA");
-    setViewport(locationMatchToViewportBox(match));
+    setViewport(nextBox);
+    setPickupPin(nextCenter);
+    setPickupSource("AREA");
+    setPickupLabel(nextBox.districtLabel);
+    setFastBookFacilityId("");
     setDetailCardOpen(false);
     setSelectedFacilityId(null);
     setSelectedDoctorId(null);
@@ -911,18 +1041,26 @@ export function DispatchConsole({
         }
       });
 
-      if (sessionToken && currentUser && !isPendingStaff) {
+      if (
+        sessionToken &&
+        currentUser &&
+        !isPendingStaff &&
+        !wsReadyRef.current
+      ) {
         const center = getViewportCenter(viewport);
         const scopedCountry =
           currentUser.role === "OPS_ADMIN"
             ? selectedCountry
             : currentUser.countryCode;
+        const isStaffViewer =
+          currentUser.role !== "PATIENT" && currentUser.role !== "CAREGIVER";
+        const localRadiusKm = computeLocalRadiusKm(viewport, isStaffViewer);
 
         void queryNearbyDrivers(apiBaseUrl, sessionToken, {
           countryCode: scopedCountry,
           lat: center.lat,
           lng: center.lng,
-          radiusKm: 100,
+          radiusKm: localRadiusKm,
           signal: controller.signal,
         }).then((drvRes) => {
           if (!active || !drvRes.ok) return;
@@ -1175,69 +1313,171 @@ export function DispatchConsole({
     currentUser?.countryCode,
   ]);
 
-  // Live Server-Sent Events Subscription (zero setInterval polling)
+  const selectedCountryRef = useRef(selectedCountry);
+  selectedCountryRef.current = selectedCountry;
+  const viewportRef = useRef(viewport);
+  viewportRef.current = viewport;
+
+  // Live Geo-Scoped WebSocket Subscription (with automatic SSE fallback)
   useEffect(() => {
     if (
       !apiOnline ||
       !sessionHydrated ||
       isBlockedMapVisitor ||
       (workspaceMode === "driver" && !driverWorkspaceAuthorized) ||
-      !sessionToken ||
-      isPendingStaff ||
-      typeof EventSource === "undefined"
+      isPendingStaff
     ) {
+      wsReadyRef.current = false;
+      wsConnRef.current = null;
       setStreamConnected(false);
       return;
     }
 
-    const scopedStreamCountry =
-      currentUser?.role === "OPS_ADMIN" ? selectedCountry : undefined;
-    const streamUrl = `${apiBaseUrl}/v1/dispatch/stream?token=${encodeURIComponent(
-      sessionToken,
-    )}${scopedStreamCountry ? `&countryCode=${encodeURIComponent(scopedStreamCountry)}` : ""}`;
-    const es = new EventSource(streamUrl);
     let active = true;
     let hasConnectedOnce = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let activeSocket: WebSocket | null = null;
+    let activeEs: EventSource | null = null;
 
-    const handleDriverLocation = (event: MessageEvent<string>) => {
-      try {
-        const parsed = DispatchStreamEventSchema.safeParse(
-          JSON.parse(event.data),
+    const applyIncomingDriverLocation = (incoming: LiveDriverMarker) => {
+      setDrivers((prev) => {
+        const without = prev.filter((d) => d.driverId !== incoming.driverId);
+        if (incoming.status === "OFF_DUTY") {
+          return without;
+        }
+        return [incoming, ...without].sort(
+          (a, b) => a.distanceKm - b.distanceKm,
         );
-        if (!parsed.success || parsed.data.type !== "driver.location") return;
-        const incoming = parsed.data.driver;
+      });
 
-        setDrivers((prev) => {
-          const without = prev.filter((d) => d.driverId !== incoming.driverId);
-          if (incoming.status === "OFF_DUTY") {
-            return without;
-          }
-          return [incoming, ...without];
-        });
+      if (
+        isDriverWorkspace &&
+        currentUser?.role === "DRIVER" &&
+        sessionToken &&
+        incoming.driverId === currentUser.id &&
+        !(incoming.status === "OFF_DUTY" && activeDriverTripRef.current)
+      ) {
+        const prevDuty = driverStatusRef.current;
+        dutyStatusMutationSeqRef.current += 1;
+        driverStatusRef.current = incoming.status;
+        setDriverStatus(incoming.status);
+        driverDutyHydratedRef.current = true;
+        setDriverDutyHydrated(true);
+        if (incoming.status === "OFF_DUTY") {
+          setDispatches((prev) =>
+            prev.filter((item) => item.status !== "REQUESTED"),
+          );
+          setSelectedDispatchId((prev) =>
+            activeDriverTripRef.current && prev === activeDriverTripRef.current.id
+              ? prev
+              : null,
+          );
+        } else if (prevDuty === "OFF_DUTY" && incoming.status === "AVAILABLE") {
+          const resyncStartedAtMs = Date.now();
+          const dutySeqAtFetch = dutyStatusMutationSeqRef.current;
+          void listDispatchRequests(
+            apiBaseUrl,
+            sessionToken,
+            currentUser.countryCode,
+          ).then((dispRes) => {
+            if (!active || !dispRes.ok) return;
+            applySyncedDispatchListRef.current(dispRes.data, {
+              driverMode: true,
+              userId: currentUser.id,
+              userRole: currentUser.role,
+              fetchStartedAtMs: resyncStartedAtMs,
+              dutySeqAtFetch,
+              revealMode: "all",
+            });
+          });
+        }
+      }
+    };
 
-        if (
-          isDriverWorkspace &&
-          currentUser?.role === "DRIVER" &&
-          incoming.driverId === currentUser.id &&
-          !(incoming.status === "OFF_DUTY" && activeDriverTripRef.current)
-        ) {
-          const prevDuty = driverStatusRef.current;
+    const applyIncomingDispatchUpdate = (incoming: DispatchRequestSummary) => {
+      if (
+        isDriverWorkspace &&
+        incoming.status === "REQUESTED" &&
+        driverStatusRef.current === "OFF_DUTY"
+      ) {
+        return;
+      }
+
+      const nowMs = Date.now();
+      lastSseArrivalMsRef.current.set(incoming.id, nowMs);
+      if (isDriverWorkspace) {
+        syncOfferDeadline(incoming, nowMs, true);
+      }
+
+      const hiddenForDriver =
+        isDriverWorkspace &&
+        (declinedDispatchIdsRef.current.has(incoming.id) ||
+          (incoming.status !== "REQUESTED" &&
+            incoming.driverUserId !== currentUser?.id));
+      const isNewLiveOfferForDriver =
+        isDriverWorkspace &&
+        !hiddenForDriver &&
+        incoming.status === "REQUESTED" &&
+        !activeDriverTripRef.current &&
+        !knownVisibleOfferIdsRef.current.has(incoming.id);
+
+      if (hiddenForDriver || incoming.status !== "REQUESTED") {
+        knownVisibleOfferIdsRef.current.delete(incoming.id);
+      } else if (isDriverWorkspace) {
+        knownVisibleOfferIdsRef.current.add(incoming.id);
+      }
+
+      setDispatches((prev) => {
+        if (hiddenForDriver) {
+          offerDeadlinesRef.current.delete(incoming.id);
+          return prev.filter((item) => item.id !== incoming.id);
+        }
+        const idx = prev.findIndex((item) => item.id === incoming.id);
+        if (idx === -1) {
+          return [incoming, ...prev];
+        }
+        return prev.map((item) => (item.id === incoming.id ? incoming : item));
+      });
+
+      if (
+        isDriverWorkspace &&
+        currentUser?.role === "DRIVER" &&
+        sessionToken &&
+        incoming.driverUserId === currentUser.id
+      ) {
+        if (incoming.status === "ASSIGNED") {
           dutyStatusMutationSeqRef.current += 1;
-          driverStatusRef.current = incoming.status;
-          setDriverStatus(incoming.status);
+          driverStatusRef.current = "ASSIGNED";
+          setDriverStatus("ASSIGNED");
           driverDutyHydratedRef.current = true;
           setDriverDutyHydrated(true);
-          if (incoming.status === "OFF_DUTY") {
-            setDispatches((prev) =>
-              prev.filter((item) => item.status !== "REQUESTED"),
-            );
+        } else if (
+          incoming.status === "EN_ROUTE" ||
+          incoming.status === "ARRIVED"
+        ) {
+          dutyStatusMutationSeqRef.current += 1;
+          driverStatusRef.current = "EN_ROUTE";
+          setDriverStatus("EN_ROUTE");
+          driverDutyHydratedRef.current = true;
+          setDriverDutyHydrated(true);
+        } else if (
+          incoming.status === "COMPLETED" ||
+          incoming.status === "CANCELLED"
+        ) {
+          const wasActiveMission =
+            activeDriverTripRef.current?.id === incoming.id ||
+            driverStatusRef.current === "ASSIGNED" ||
+            driverStatusRef.current === "EN_ROUTE";
+          if (wasActiveMission) {
+            activeDriverTripRef.current = null;
+            dutyStatusMutationSeqRef.current += 1;
+            driverStatusRef.current = "AVAILABLE";
+            setDriverStatus("AVAILABLE");
+            driverDutyHydratedRef.current = true;
+            setDriverDutyHydrated(true);
             setSelectedDispatchId((prev) =>
-              activeDriverTripRef.current &&
-              prev === activeDriverTripRef.current.id
-                ? prev
-                : null,
+              prev === incoming.id ? null : prev,
             );
-          } else if (prevDuty === "OFF_DUTY" && incoming.status === "AVAILABLE") {
             const resyncStartedAtMs = Date.now();
             const dutySeqAtFetch = dutyStatusMutationSeqRef.current;
             void listDispatchRequests(
@@ -1257,213 +1497,284 @@ export function DispatchConsole({
             });
           }
         }
-      } catch {
-        // Ignore malformed SSE payload
       }
-    };
 
-    const handleDispatchUpdated = (event: MessageEvent<string>) => {
-      try {
-        const parsed = DispatchStreamEventSchema.safeParse(
-          JSON.parse(event.data),
-        );
-        if (!parsed.success || parsed.data.type !== "dispatch.updated") return;
-        const incoming = parsed.data.dispatch;
-
-        if (
-          isDriverWorkspace &&
-          incoming.status === "REQUESTED" &&
-          driverStatusRef.current === "OFF_DUTY"
-        ) {
-          return;
-        }
-
-        const nowMs = Date.now();
-        lastSseArrivalMsRef.current.set(incoming.id, nowMs);
-        if (isDriverWorkspace) {
-          syncOfferDeadline(incoming, nowMs, true);
-        }
-
-        const hiddenForDriver =
-          isDriverWorkspace &&
-          (declinedDispatchIdsRef.current.has(incoming.id) ||
-            (incoming.status !== "REQUESTED" &&
-              incoming.driverUserId !== currentUser?.id));
-        const isNewLiveOfferForDriver =
-          isDriverWorkspace &&
-          !hiddenForDriver &&
-          incoming.status === "REQUESTED" &&
-          !activeDriverTripRef.current &&
-          !knownVisibleOfferIdsRef.current.has(incoming.id);
-
-        if (hiddenForDriver || incoming.status !== "REQUESTED") {
-          knownVisibleOfferIdsRef.current.delete(incoming.id);
-        } else if (isDriverWorkspace) {
-          knownVisibleOfferIdsRef.current.add(incoming.id);
-        }
-
-        setDispatches((prev) => {
-          if (hiddenForDriver) {
-            offerDeadlinesRef.current.delete(incoming.id);
-            return prev.filter((item) => item.id !== incoming.id);
-          }
-          const idx = prev.findIndex((item) => item.id === incoming.id);
-          if (idx === -1) {
-            return [incoming, ...prev];
-          }
-          return prev.map((item) => (item.id === incoming.id ? incoming : item));
+      if (isNewLiveOfferForDriver) {
+        setOfferClockNowMs(nowMs);
+        setSelectedDispatchId(incoming.id);
+        setDriverSidebarTab("radar");
+        setDetailCardOpen(false);
+        clearBlockingDriverFiltersRef.current([incoming]);
+        focusCoordinatesOnMap(incoming.pickupLat, incoming.pickupLng);
+        setBanner({
+          tone: "info",
+          text: copyRef.current.liveDemandArrived,
         });
-
-        if (
-          isDriverWorkspace &&
-          currentUser?.role === "DRIVER" &&
-          incoming.driverUserId === currentUser.id
-        ) {
-          if (incoming.status === "ASSIGNED") {
-            dutyStatusMutationSeqRef.current += 1;
-            driverStatusRef.current = "ASSIGNED";
-            setDriverStatus("ASSIGNED");
-            driverDutyHydratedRef.current = true;
-            setDriverDutyHydrated(true);
-          } else if (
-            incoming.status === "EN_ROUTE" ||
-            incoming.status === "ARRIVED"
-          ) {
-            dutyStatusMutationSeqRef.current += 1;
-            driverStatusRef.current = "EN_ROUTE";
-            setDriverStatus("EN_ROUTE");
-            driverDutyHydratedRef.current = true;
-            setDriverDutyHydrated(true);
-          } else if (
-            incoming.status === "COMPLETED" ||
-            incoming.status === "CANCELLED"
-          ) {
-            const wasActiveMission =
-              activeDriverTripRef.current?.id === incoming.id ||
-              driverStatusRef.current === "ASSIGNED" ||
-              driverStatusRef.current === "EN_ROUTE";
-            if (wasActiveMission) {
-              activeDriverTripRef.current = null;
-              dutyStatusMutationSeqRef.current += 1;
-              driverStatusRef.current = "AVAILABLE";
-              setDriverStatus("AVAILABLE");
-              driverDutyHydratedRef.current = true;
-              setDriverDutyHydrated(true);
-              setSelectedDispatchId((prev) =>
-                prev === incoming.id ? null : prev,
-              );
-              const resyncStartedAtMs = Date.now();
-              const dutySeqAtFetch = dutyStatusMutationSeqRef.current;
-              void listDispatchRequests(
-                apiBaseUrl,
-                sessionToken,
-                currentUser.countryCode,
-              ).then((dispRes) => {
-                if (!active || !dispRes.ok) return;
-                applySyncedDispatchListRef.current(dispRes.data, {
-                  driverMode: true,
-                  userId: currentUser.id,
-                  userRole: currentUser.role,
-                  fetchStartedAtMs: resyncStartedAtMs,
-                  dutySeqAtFetch,
-                  revealMode: "all",
-                });
-              });
-            }
-          }
-        }
-
-        if (isNewLiveOfferForDriver) {
-          setOfferClockNowMs(nowMs);
-          setSelectedDispatchId(incoming.id);
-          setDriverSidebarTab("radar");
-          setDetailCardOpen(false);
-          clearBlockingDriverFiltersRef.current([incoming]);
-          focusCoordinatesOnMap(incoming.pickupLat, incoming.pickupLng);
-          setBanner({
-            tone: "info",
-            text: copyRef.current.liveDemandArrived,
-          });
-        }
-      } catch {
-        // Ignore malformed SSE payload
       }
     };
 
-    const handleOfferExpired = (event: MessageEvent<string>) => {
-      try {
-        const parsed = DispatchStreamEventSchema.safeParse(
-          JSON.parse(event.data),
+    const applyIncomingOfferExpired = (expiredId: string) => {
+      const wasVisibleOffer = knownVisibleOfferIdsRef.current.has(expiredId);
+      knownVisibleOfferIdsRef.current.delete(expiredId);
+      declinedDispatchIdsRef.current.add(expiredId);
+      offerDeadlinesRef.current.delete(expiredId);
+
+      setDispatches((prev) =>
+        prev.filter(
+          (item) => !(item.id === expiredId && item.status === "REQUESTED"),
+        ),
+      );
+      setSelectedDispatchId((prev) => (prev === expiredId ? null : prev));
+      if (wasVisibleOffer) {
+        setBanner({
+          tone: "info",
+          text: copyRef.current.offerExpiredAutoRefused,
+        });
+      }
+    };
+
+    const syncDispatchesAfterReconnect = () => {
+      const scopedCountry =
+        currentUser?.role === "OPS_ADMIN"
+          ? selectedCountryRef.current
+          : currentUser?.countryCode;
+      if (scopedCountry && currentUser && sessionToken) {
+        const resyncStartedAtMs = Date.now();
+        const dutySeqAtFetch = dutyStatusMutationSeqRef.current;
+        void listDispatchRequests(apiBaseUrl, sessionToken, scopedCountry).then(
+          (dispRes) => {
+            if (!active || !dispRes.ok) return;
+            applySyncedDispatchListRef.current(dispRes.data, {
+              driverMode: isDriverWorkspace,
+              userId: currentUser.id,
+              userRole: currentUser.role,
+              fetchStartedAtMs: resyncStartedAtMs,
+              dutySeqAtFetch,
+              revealMode: "new",
+            });
+          },
         );
-        if (!parsed.success || parsed.data.type !== "dispatch.offer_expired") {
+      }
+    };
+
+    const canUseWebSocket = !sseFallback && typeof WebSocket !== "undefined";
+
+    const connectWebSocket = async () => {
+      let wsTicket: string | undefined;
+      if (sessionToken) {
+        const ticketRes = await requestDispatchWsTicket(apiBaseUrl, sessionToken);
+        if (!active) return;
+        if (ticketRes.ok) {
+          wsTicket = ticketRes.data.ticket;
+        }
+      }
+      if (!active) return;
+
+      const wsUrl = buildWsDispatchUrl(apiBaseUrl, wsTicket);
+      let ws: WebSocket;
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch {
+        wsFailureCountRef.current += 1;
+        if (wsFailureCountRef.current >= 2 && sessionToken) {
+          setSseFallback(true);
+        }
+        return;
+      }
+
+      activeSocket = ws;
+      wsConnRef.current = ws;
+
+      ws.onopen = () => {
+        if (!active) {
+          ws.close();
           return;
         }
-        const expiredId = parsed.data.dispatchId;
-        const wasVisibleOffer = knownVisibleOfferIdsRef.current.has(expiredId);
-        knownVisibleOfferIdsRef.current.delete(expiredId);
-        declinedDispatchIdsRef.current.add(expiredId);
-        offerDeadlinesRef.current.delete(expiredId);
-
-        setDispatches((prev) =>
-          prev.filter(
-            (item) => !(item.id === expiredId && item.status === "REQUESTED"),
-          ),
-        );
-        setSelectedDispatchId((prev) => (prev === expiredId ? null : prev));
-        if (wasVisibleOffer) {
-          setBanner({
-            tone: "info",
-            text: copyRef.current.offerExpiredAutoRefused,
-          });
+        wsReadyRef.current = true;
+        wsFailureCountRef.current = 0;
+        setStreamConnected(true);
+        setWsSessionSeq((seq) => seq + 1);
+        if (hasConnectedOnce) {
+          syncDispatchesAfterReconnect();
         }
-      } catch {
-        // Ignore malformed SSE payload
-      }
-    };
+        hasConnectedOnce = true;
+      };
 
-    const handleSnapshot = () => {
-      setStreamConnected(true);
-      if (hasConnectedOnce) {
-        const scopedCountry =
-          currentUser?.role === "OPS_ADMIN"
-            ? selectedCountry
-            : currentUser?.countryCode;
-        if (scopedCountry && currentUser) {
-          const resyncStartedAtMs = Date.now();
-          const dutySeqAtFetch = dutyStatusMutationSeqRef.current;
-          void listDispatchRequests(apiBaseUrl, sessionToken, scopedCountry).then(
-            (dispRes) => {
-              if (!active || !dispRes.ok) return;
-              applySyncedDispatchListRef.current(dispRes.data, {
-                driverMode: isDriverWorkspace,
-                userId: currentUser.id,
-                userRole: currentUser.role,
-                fetchStartedAtMs: resyncStartedAtMs,
-                dutySeqAtFetch,
-                revealMode: "new",
-              });
-            },
+      ws.onmessage = (event) => {
+        if (!active || typeof event.data !== "string") return;
+        let payload: unknown;
+        try {
+          payload = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+
+        const snapParsed = WsDriversSnapshotSchema.safeParse(payload);
+        if (snapParsed.success) {
+          const sorted = [...snapParsed.data.drivers].sort(
+            (a, b) => a.distanceKm - b.distanceKm,
           );
+          setDrivers((prev) => {
+            const freshIds = new Set(sorted.map((d) => d.driverId));
+            const preservedAssigned = prev.filter(
+              (d) =>
+                !freshIds.has(d.driverId) &&
+                activeAssignedDriverIdsRef.current.has(d.driverId),
+            );
+            return [...sorted, ...preservedAssigned];
+          });
+          return;
         }
-      }
-      hasConnectedOnce = true;
+
+        const streamParsed = DispatchStreamEventSchema.safeParse(payload);
+        if (streamParsed.success) {
+          if (streamParsed.data.type === "driver.location") {
+            applyIncomingDriverLocation(streamParsed.data.driver);
+          } else if (streamParsed.data.type === "dispatch.updated") {
+            applyIncomingDispatchUpdate(streamParsed.data.dispatch);
+          } else if (streamParsed.data.type === "dispatch.offer_expired") {
+            applyIncomingOfferExpired(streamParsed.data.dispatchId);
+          }
+          return;
+        }
+
+        if (
+          payload &&
+          typeof payload === "object" &&
+          "type" in payload &&
+          payload.type === "driver.ping.ack" &&
+          "driver" in payload
+        ) {
+          const markerParsed = LiveDriverMarkerSchema.safeParse(payload.driver);
+          if (markerParsed.success) {
+            applyIncomingDriverLocation(markerParsed.data);
+          }
+        }
+      };
+
+      ws.onclose = () => {
+        if (wsConnRef.current === ws) {
+          wsConnRef.current = null;
+        }
+        wsReadyRef.current = false;
+        setStreamConnected(false);
+        if (!active) return;
+
+        wsFailureCountRef.current += 1;
+        if (wsFailureCountRef.current >= 2 && sessionToken) {
+          setSseFallback(true);
+          return;
+        }
+        const delayMs = Math.min(
+          12_000,
+          1500 * Math.pow(2, Math.max(0, wsFailureCountRef.current - 1)),
+        );
+        reconnectTimer = setTimeout(() => {
+          if (active) void connectWebSocket();
+        }, delayMs);
+      };
+
+      ws.onerror = () => {
+        wsReadyRef.current = false;
+        setStreamConnected(false);
+      };
     };
 
-    es.addEventListener("snapshot", handleSnapshot);
-    es.addEventListener("driver.location", handleDriverLocation as EventListener);
-    es.addEventListener(
-      "dispatch.updated",
-      handleDispatchUpdated as EventListener,
-    );
-    es.addEventListener(
-      "dispatch.offer_expired",
-      handleOfferExpired as EventListener,
-    );
-    es.onerror = () => setStreamConnected(false);
+    if (canUseWebSocket) {
+      void connectWebSocket();
+    } else if (sessionToken && typeof EventSource !== "undefined") {
+      const center = getViewportCenter(viewportRef.current);
+      const isStaffViewer =
+        Boolean(currentUser) &&
+        currentUser?.role !== "PATIENT" &&
+        currentUser?.role !== "CAREGIVER";
+      const localRadiusKm = computeLocalRadiusKm(
+        viewportRef.current,
+        isStaffViewer,
+      );
+      const scopedStreamCountry =
+        currentUser?.role === "OPS_ADMIN"
+          ? selectedCountryRef.current
+          : undefined;
+      const qs = new URLSearchParams({
+        lat: String(center.lat),
+        lng: String(center.lng),
+        radiusKm: String(localRadiusKm),
+      });
+      if (scopedStreamCountry) {
+        qs.set("countryCode", scopedStreamCountry);
+      }
+      const es = new EventSource(`${apiBaseUrl}/v1/dispatch/stream?${qs.toString()}`, {
+        withCredentials: true,
+      });
+      activeEs = es;
+
+      es.addEventListener("snapshot", () => {
+        setStreamConnected(true);
+        if (hasConnectedOnce) {
+          syncDispatchesAfterReconnect();
+        }
+        hasConnectedOnce = true;
+      });
+      es.addEventListener("driver.location", ((event: MessageEvent<string>) => {
+        try {
+          const parsed = DispatchStreamEventSchema.safeParse(
+            JSON.parse(event.data),
+          );
+          if (parsed.success && parsed.data.type === "driver.location") {
+            applyIncomingDriverLocation(parsed.data.driver);
+          }
+        } catch {
+          // Ignore malformed SSE payload
+        }
+      }) as EventListener);
+      es.addEventListener("dispatch.updated", ((event: MessageEvent<string>) => {
+        try {
+          const parsed = DispatchStreamEventSchema.safeParse(
+            JSON.parse(event.data),
+          );
+          if (parsed.success && parsed.data.type === "dispatch.updated") {
+            applyIncomingDispatchUpdate(parsed.data.dispatch);
+          }
+        } catch {
+          // Ignore malformed SSE payload
+        }
+      }) as EventListener);
+      es.addEventListener(
+        "dispatch.offer_expired",
+        ((event: MessageEvent<string>) => {
+          try {
+            const parsed = DispatchStreamEventSchema.safeParse(
+              JSON.parse(event.data),
+            );
+            if (parsed.success && parsed.data.type === "dispatch.offer_expired") {
+              applyIncomingOfferExpired(parsed.data.dispatchId);
+            }
+          } catch {
+            // Ignore malformed SSE payload
+          }
+        }) as EventListener,
+      );
+      es.onerror = () => setStreamConnected(false);
+    } else {
+      setStreamConnected(false);
+    }
 
     return () => {
       active = false;
-      es.close();
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+      }
+      if (activeSocket) {
+        activeSocket.close();
+      }
+      if (wsConnRef.current === activeSocket) {
+        wsConnRef.current = null;
+      }
+      wsReadyRef.current = false;
+      if (activeEs) {
+        activeEs.close();
+      }
       setStreamConnected(false);
     };
   }, [
@@ -1476,10 +1787,10 @@ export function DispatchConsole({
     driverWorkspaceAuthorized,
     isPendingStaff,
     isDriverWorkspace,
+    sseFallback,
     currentUser?.id,
     currentUser?.role,
     currentUser?.countryCode,
-    selectedCountry,
     setBanner,
   ]);
 
@@ -1666,15 +1977,54 @@ export function DispatchConsole({
         const liveStatus = driverStatusRef.current;
         if (liveStatus === "OFF_DUTY") return;
         const now = Date.now();
-        if (now - lastAutoPingMsRef.current < 15_000) return;
-        lastAutoPingMsRef.current = now;
         const nextLat = pos.coords.latitude;
         const nextLng = pos.coords.longitude;
+        const hasActiveMission = Boolean(activeDriverTripRef.current);
+        const minIntervalMs = hasActiveMission ? 2_500 : 20_000;
+        const minMoveKm = hasActiveMission ? 0.015 : 0.05;
+        const prevCoords = lastAutoPingCoordsRef.current;
+        const movedKm = prevCoords
+          ? calcDistanceKm(prevCoords.lat, prevCoords.lng, nextLat, nextLng)
+          : Infinity;
+        if (now - lastAutoPingMsRef.current < minIntervalMs && movedKm < minMoveKm) {
+          return;
+        }
+        lastAutoPingMsRef.current = now;
+        lastAutoPingCoordsRef.current = { lat: nextLat, lng: nextLng };
+
+        const rawHeading = pos.coords.heading;
+        const headingDeg =
+          typeof rawHeading === "number" &&
+          Number.isFinite(rawHeading) &&
+          rawHeading >= 0 &&
+          rawHeading <= 360
+            ? Math.round(rawHeading)
+            : prevCoords && movedKm > 0.005
+              ? Math.round(
+                  calcBearingDeg(prevCoords.lat, prevCoords.lng, nextLat, nextLng),
+                )
+              : undefined;
+
         setDriverLat(nextLat.toFixed(5));
         setDriverLng(nextLng.toFixed(5));
+
+        const ws = wsConnRef.current;
+        if (ws && ws.readyState === WebSocket.OPEN && wsReadyRef.current) {
+          ws.send(
+            JSON.stringify({
+              type: "driver.ping",
+              lat: nextLat,
+              lng: nextLng,
+              ...(headingDeg !== undefined ? { headingDeg } : {}),
+              status: liveStatus,
+            }),
+          );
+          return;
+        }
         void sendDriverLocationPing(apiBaseUrl, sessionToken, {
           lat: nextLat,
           lng: nextLng,
+          ...(headingDeg !== undefined ? { headingDeg } : {}),
           status: liveStatus,
         });
       },
@@ -1910,6 +2260,11 @@ export function DispatchConsole({
       setPickupLabel(viewport.districtLabel);
     }
 
+    // Respect an explicitly chosen city when merely opening Fast Book (unless the user taps GPS re-detect)
+    if (!explicit && manualCitySelectSeqRef.current > 0) {
+      return;
+    }
+
     if (
       typeof navigator === "undefined" ||
       !("geolocation" in navigator) ||
@@ -1924,10 +2279,14 @@ export function DispatchConsole({
       return;
     }
 
+    const seqAtStart = manualCitySelectSeqRef.current;
     setDetectingPickup(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setDetectingPickup(false);
+        if (!explicit && manualCitySelectSeqRef.current !== seqAtStart) {
+          return;
+        }
         const { latitude, longitude } = pos.coords;
         if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
 
@@ -1988,58 +2347,34 @@ export function DispatchConsole({
     const resolvedTargetId =
       fastBookFacilityId || autoClosestFacility?.facility.id || "";
 
-    if (!sessionToken) {
-      const code = `SOS-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-      const sortedUnits = [...transportUnits].sort((a, b) => {
-        const availA = a.status === "AVAILABLE" ? 0 : 1;
-        const availB = b.status === "AVAILABLE" ? 0 : 1;
-        if (availA !== availB) return availA - availB;
-        return (
-          calcDistanceKm(effectivePickup.lat, effectivePickup.lng, a.lat, a.lng) -
-          calcDistanceKm(effectivePickup.lat, effectivePickup.lng, b.lat, b.lng)
-        );
-      });
-      const nearestUnit = sortedUnits[0] ?? null;
-      const nowIso = new Date().toISOString();
-      const guestDispatch: DispatchRequestSummary = {
-        id: `guest-dispatch-${Date.now()}`,
-        countryCode: selectedCountry,
-        patientUserId: "guest",
-        driverUserId: nearestUnit?.id ?? null,
-        targetFacilityId: resolvedTargetId || null,
-        pickupLat: effectivePickup.lat,
-        pickupLng: effectivePickup.lng,
-        pickupAddress: autoPickupAddress,
-        urgency: "URGENT",
-        status: nearestUnit ? "ASSIGNED" : "REQUESTED",
-        notes: "1-Tap Fast Book",
-        createdAtIso: nowIso,
-        updatedAtIso: nowIso,
-      };
-      addGuestActivityPass({
-        id: `guest-fb-${Date.now()}`,
-        kind: "FAST_BOOK",
-        countryCode: selectedCountry,
-        title: "Medical Pickup Alert",
-        landmarkOrFacility: autoPickupAddress,
-        scheduledAtIso: nowIso,
-        trackingCode: code,
-        statusLabel: nearestUnit ? "Unit Assigned" : "Broadcasted",
-      });
-      setGuestTrackedDispatch(guestDispatch);
-      setSelectedDispatchId(guestDispatch.id);
-      setFastBookOpen(false);
-      setBanner({
-        tone: "success",
-        text: nearestUnit
-          ? `1-Tap Fast Book (${code}): ${nearestUnit.fullName} dispatched toward ${autoPickupAddress}.`
-          : `1-Tap Fast Book (${code}) broadcasted to nearby ambulances around ${autoPickupAddress}.`,
-      });
-      return;
+    let activeToken = sessionToken;
+    if (!activeToken) {
+      setFastBookGuestError(null);
+      setBusy(true);
+      const guestSession = await ensureGuestPatientSession(
+        apiBaseUrl,
+        selectedCountry,
+        {
+          fullName: fastBookGuestName,
+          phone: fastBookGuestPhone,
+        },
+      );
+      if (!guestSession.ok) {
+        setBusy(false);
+        setFastBookGuestError(guestSession.message);
+        setBanner({
+          tone: "error",
+          text: guestSession.message,
+        });
+        return;
+      }
+      setSession(guestSession.session);
+      activeToken = guestSession.session.token;
+    } else {
+      setBusy(true);
     }
 
-    setBusy(true);
-    const res = await createDispatchRequest(apiBaseUrl, sessionToken, {
+    const res = await createDispatchRequest(apiBaseUrl, activeToken, {
       ...(currentUser?.role === "OPS_ADMIN"
         ? { countryCode: selectedCountry }
         : {}),
@@ -2059,6 +2394,7 @@ export function DispatchConsole({
       return;
     }
 
+    setFastBookGuestError(null);
     setDispatches((prev) => [res.data.dispatch, ...prev]);
     setSelectedDispatchId(res.data.dispatch.id);
     setFastBookOpen(false);
@@ -2101,7 +2437,7 @@ export function DispatchConsole({
         acceptsEmergency: fac.kind === "HOSPITAL",
         ownerUserId: "",
         distanceMeters: null,
-        createdAtIso: "2026-01-01T00:00:00.000Z",
+        createdAtIso: new Date().toISOString(),
       });
     }
     return Array.from(merged.values());
@@ -2115,7 +2451,7 @@ export function DispatchConsole({
     const mapped = directoryDrivers
       .map((drv, idx) => {
         const marker = markerById.get(drv.id);
-        const status = marker?.status ?? drv.liveStatus ?? "AVAILABLE";
+        const status: DriverStatus = marker?.status ?? "OFF_DUTY";
         const matchedFacility =
           (drv.facilityId
             ? facilityPool.find((f) => f.id === drv.facilityId)
@@ -2131,19 +2467,33 @@ export function DispatchConsole({
                 );
               })
             : undefined);
+        const fallbackCity =
+          (drv.facilityCity ? findMoroccanCity(drv.facilityCity) : undefined) ??
+          (drv.serviceZone ? findMoroccanCity(drv.serviceZone) : undefined);
+        if (!marker && !matchedFacility && !fallbackCity && drv.facilityCity) {
+          return null;
+        }
         const angle = idx * 2.1 + 0.65;
         const offsetLat = Math.sin(angle) * 0.0042;
         const offsetLng = Math.cos(angle) * 0.0052;
+        const anchorLat = matchedFacility?.lat ?? fallbackCity?.lat ?? center.lat;
+        const anchorLng = matchedFacility?.lng ?? fallbackCity?.lng ?? center.lng;
         const resolvedLat =
           marker?.lat ??
-          (matchedFacility
-            ? Number((matchedFacility.lat + offsetLat).toFixed(5))
-            : Number((center.lat + offsetLat * 1.35).toFixed(5)));
+          Number(
+            (
+              anchorLat +
+              (matchedFacility || fallbackCity ? offsetLat : offsetLat * 1.35)
+            ).toFixed(5),
+          );
         const resolvedLng =
           marker?.lng ??
-          (matchedFacility
-            ? Number((matchedFacility.lng + offsetLng).toFixed(5))
-            : Number((center.lng + offsetLng * 1.35).toFixed(5)));
+          Number(
+            (
+              anchorLng +
+              (matchedFacility || fallbackCity ? offsetLng : offsetLng * 1.35)
+            ).toFixed(5),
+          );
         const resolvedDistanceKm =
           marker?.distanceKm ??
           Number(
@@ -2164,7 +2514,24 @@ export function DispatchConsole({
           distanceKm: resolvedDistanceKm,
         };
       })
-      .filter((unit) => (openNowOnly ? unit.status === "AVAILABLE" : true));
+      .filter(
+        (unit): unit is {
+          id: string;
+          fullName: string;
+          avatarUrl: string | null;
+          vehicleType: DirectoryDriverSummary["vehicleType"];
+          vehicleLabel: string;
+          serviceZone: string;
+          facilityName: string;
+          countryCode: string;
+          status: DriverStatus;
+          lat: number;
+          lng: number;
+          distanceKm: number;
+        } =>
+          unit !== null &&
+          (openNowOnly ? unit.status === "AVAILABLE" : true),
+      );
 
     const seen = new Set(mapped.map((unit) => unit.id));
     for (const marker of visibleDrivers) {
@@ -2185,6 +2552,7 @@ export function DispatchConsole({
         });
       }
     }
+    mapped.sort((a, b) => a.distanceKm - b.distanceKm);
     return mapped;
   }, [
     directoryDrivers,
@@ -2703,8 +3071,7 @@ export function DispatchConsole({
   );
 
   const patientTrackedDispatch = useMemo(() => {
-    if (isDriverWorkspace) return null;
-    if (!currentUser) return guestTrackedDispatch;
+    if (isDriverWorkspace || !currentUser) return null;
     const active = dispatches.filter(
       (d) => d.status !== "COMPLETED" && d.status !== "CANCELLED",
     );
@@ -2717,7 +3084,7 @@ export function DispatchConsole({
       active[0] ??
       null
     );
-  }, [isDriverWorkspace, currentUser, guestTrackedDispatch, dispatches, selectedDispatchId]);
+  }, [isDriverWorkspace, currentUser, dispatches, selectedDispatchId]);
 
   const patientAssignedDriver = useMemo<LiveDriverMarker | null>(() => {
     if (!patientTrackedDispatch?.driverUserId) return null;
@@ -2781,6 +3148,58 @@ export function DispatchConsole({
       },
     ];
   }, [isDriverWorkspace, patientTrackedDispatch, patientDestinationFacility]);
+
+  const lastSubscribedWsSeqRef = useRef<number>(-1);
+  useEffect(() => {
+    if (!apiOnline || wsSessionSeq === 0) return;
+
+    const sendSubscribe = () => {
+      const ws = wsConnRef.current;
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      const center = getViewportCenter(viewport);
+      const isStaffViewer = Boolean(
+        currentUser &&
+          currentUser.role !== "PATIENT" &&
+          currentUser.role !== "CAREGIVER",
+      );
+      const localRadiusKm = computeLocalRadiusKm(viewport, isStaffViewer);
+      const targetCountry =
+        isDriverWorkspace && currentUser?.role !== "OPS_ADMIN"
+          ? currentUser?.countryCode ?? selectedCountry
+          : selectedCountry;
+      const trackedDriverId = patientTrackedDispatch?.driverUserId ?? null;
+
+      ws.send(
+        JSON.stringify({
+          type: "subscribe",
+          countryCode: targetCountry,
+          lat: center.lat,
+          lng: center.lng,
+          radiusKm: localRadiusKm,
+          ...(trackedDriverId ? { trackDriverId: trackedDriverId } : {}),
+        }),
+      );
+    };
+
+    if (lastSubscribedWsSeqRef.current !== wsSessionSeq) {
+      lastSubscribedWsSeqRef.current = wsSessionSeq;
+      sendSubscribe();
+      return;
+    }
+
+    const timer = window.setTimeout(sendSubscribe, 220);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [
+    wsSessionSeq,
+    apiOnline,
+    viewport,
+    selectedCountry,
+    isDriverWorkspace,
+    currentUser,
+    patientTrackedDispatch?.driverUserId,
+  ]);
 
   const mapFacilities = useMemo(() => {
     if (isDriverWorkspace) {
@@ -2851,35 +3270,24 @@ export function DispatchConsole({
     }
     if (sectorFilter === "DRIVER") {
       const allowedIds = new Set(filteredTransportUnits.map((u) => u.id));
-      const matchedLive = visibleDrivers.filter((d) =>
-        normalizedSearch ? allowedIds.has(d.driverId) : true,
-      );
-      const liveIds = new Set(matchedLive.map((d) => d.driverId));
-      const fallbackUnits: LiveDriverMarker[] = filteredTransportUnits
-        .filter((u) => !liveIds.has(u.id))
-        .map((u) => ({
-          driverId: u.id,
-          countryCode: u.countryCode,
-          lat: u.lat,
-          lng: u.lng,
-          headingDeg: 45,
-          status: u.status,
-          distanceKm: u.distanceKm,
-          recordedAtIso: "2026-01-01T00:00:00.000Z",
-        }));
-      const combined = [...matchedLive, ...fallbackUnits].filter(
-        (d) =>
-          d.driverId === patientAssignedDriver?.driverId ||
-          d.driverId === selectedDriverId ||
-          isCoordinateNearViewport(d.lat, d.lng, viewport),
-      );
-      if (
-        patientAssignedDriver &&
-        !combined.some((d) => d.driverId === patientAssignedDriver.driverId)
-      ) {
-        return [patientAssignedDriver, ...combined];
+      const matchedLive = visibleDrivers
+        .filter((d) => (normalizedSearch ? allowedIds.has(d.driverId) : true))
+        .filter(
+          (d) =>
+            d.driverId === patientAssignedDriver?.driverId ||
+            d.driverId === selectedDriverId ||
+            isCoordinateNearViewport(d.lat, d.lng, viewport),
+        )
+        .sort((a, b) => a.distanceKm - b.distanceKm);
+      if (patientAssignedDriver) {
+        return [
+          patientAssignedDriver,
+          ...matchedLive.filter(
+            (d) => d.driverId !== patientAssignedDriver.driverId,
+          ),
+        ];
       }
-      return combined;
+      return matchedLive;
     }
     return patientAssignedDriver ? [patientAssignedDriver] : [];
   }, [
@@ -3150,9 +3558,9 @@ export function DispatchConsole({
     return (
       <div dir={isRtl ? "rtl" : "ltr"} className="h-full overflow-y-auto px-4 py-8">
         <div className="mx-auto max-w-2xl space-y-5">
-          <section className="space-y-4 rounded-2xl border border-[#D7E4F2] bg-white p-6 sm:p-8">
+          <section className="space-y-4 rounded-2xl border border-slate-200/85 bg-white p-6 sm:p-8">
             <div className="flex items-start gap-3">
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] text-[#0066CC] ">
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/85 bg-[#FAFBFD] text-[#0066CC] ">
                 <Ambulance className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
@@ -3170,7 +3578,7 @@ export function DispatchConsole({
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 href="/pro?tab=register&role=DRIVER"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#0066CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0052A3]"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#0066CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0B192C]"
               >
                 {copy.driverGateRegisterCta}
               </Link>
@@ -3452,7 +3860,49 @@ export function DispatchConsole({
           onPan={(dLat, dLng) =>
             setViewport((box) => panViewport(box, dLat, dLng))
           }
-          onReset={() => setViewport(toViewportBox(activeCityPreset))}
+          onReset={() => {
+            if (
+              !isDriverWorkspace &&
+              typeof navigator !== "undefined" &&
+              "geolocation" in navigator &&
+              typeof navigator.geolocation.getCurrentPosition === "function"
+            ) {
+              navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                  const { latitude, longitude } = pos.coords;
+                  if (!isCoordinateWithinMorocco(latitude, longitude)) {
+                    setViewport(toViewportBox(activeCityPreset));
+                    return;
+                  }
+                  const nearestCity = findNearestMoroccanCity(
+                    latitude,
+                    longitude,
+                  );
+                  setSelectedCountry("MA");
+                  setSelectedCityId(nearestCity.id);
+                  setSelectedPlaceLabel("");
+                  setViewport({
+                    districtLabel: nearestCity.districtLabel,
+                    minLat: Number(Math.max(-89, latitude - 0.025).toFixed(4)),
+                    maxLat: Number(Math.min(89, latitude + 0.025).toFixed(4)),
+                    minLng: Number(
+                      Math.max(-179, longitude - 0.032).toFixed(4),
+                    ),
+                    maxLng: Number(
+                      Math.min(179, longitude + 0.032).toFixed(4),
+                    ),
+                  });
+                  setPickupPin({ lat: latitude, lng: longitude });
+                  setPickupSource("GPS");
+                  setPickupLabel(nearestCity.name);
+                },
+                () => setViewport(toViewportBox(activeCityPreset)),
+                { enableHighAccuracy: true, timeout: 4500, maximumAge: 60_000 },
+              );
+              return;
+            }
+            setViewport(toViewportBox(activeCityPreset));
+          }}
           onViewportChange={setViewport}
         />
       </div>
@@ -3772,10 +4222,10 @@ export function DispatchConsole({
                     !driverDutyHydrated
                       ? "bg-slate-100 text-slate-500"
                       : driverStatus === "OFF_DUTY"
-                        ? "bg-slate-100 text-slate-600 hover:bg-[#EBF4FF] hover:text-[#0066CC]"
+                        ? "bg-slate-100 text-slate-600 hover:bg-slate-100 hover:text-[#0066CC]"
                         : activeDriverTrip || driverStatus === "EN_ROUTE"
                           ? "bg-amber-50 text-amber-900"
-                          : "bg-[#E6F7F4] text-[#0B6B5C]"
+                          : "bg-emerald-50 text-emerald-700"
                   }`}
                 >
                   <Power className="h-3 w-3 shrink-0 xl:hidden" aria-hidden="true" />
@@ -3788,7 +4238,7 @@ export function DispatchConsole({
                           ? "bg-slate-400"
                           : activeDriverTrip || driverStatus === "EN_ROUTE"
                             ? "bg-amber-500 animate-pulse"
-                            : "bg-[#0F9D88] animate-pulse"
+                            : "bg-emerald-600 animate-pulse"
                     }`}
                   />
                   <span>
@@ -3848,27 +4298,29 @@ export function DispatchConsole({
           selectedFastBookFacility={selectedFastBookFacility}
           autoClosestFacility={autoClosestFacility}
           fastBookOpen={fastBookOpen}
+          requiresGuestContact={!sessionToken}
+          guestFullName={fastBookGuestName}
+          guestPhone={fastBookGuestPhone}
+          guestContactError={fastBookGuestError}
           busy={busy}
           detailsDrawerOpen={Boolean(selectedEntityData)}
-          onOpenFastBook={() => openFastBookPanel()}
+          onOpenFastBook={() => {
+            setFastBookGuestError(null);
+            openFastBookPanel();
+          }}
           onCloseFastBook={() => setFastBookOpen(false)}
           onRedetectPickup={() => detectAutoPickupLocation(true)}
           onClearSelectedFacility={() => setFastBookFacilityId("")}
+          onGuestFullNameChange={(val) => {
+            setFastBookGuestName(val);
+            if (fastBookGuestError) setFastBookGuestError(null);
+          }}
+          onGuestPhoneChange={(val) => {
+            setFastBookGuestPhone(val);
+            if (fastBookGuestError) setFastBookGuestError(null);
+          }}
           onSubmitFastBook={(e) => void handleFastBookSubmit(e)}
           onCancelDispatch={(dispatchId) => {
-            if (
-              !sessionToken &&
-              guestTrackedDispatch &&
-              dispatchId === guestTrackedDispatch.id
-            ) {
-              setGuestTrackedDispatch(null);
-              setSelectedDispatchId(null);
-              setBanner({
-                tone: "info",
-                text: copy.cancelRequestBtn,
-              });
-              return;
-            }
             void handleTransition(dispatchId, "CANCELLED");
           }}
         />

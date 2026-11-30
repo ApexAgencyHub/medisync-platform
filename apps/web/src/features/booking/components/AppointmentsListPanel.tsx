@@ -5,13 +5,11 @@ import Link from "next/link";
 import type {
   AppointmentStatus,
   AppointmentSummary,
-  GuestActivityPass,
 } from "@medisync/contracts";
 import {
   CalendarClock,
   CalendarPlus,
   MapPin,
-  Trash2,
   Video,
 } from "lucide-react";
 import {
@@ -25,41 +23,40 @@ import { UiBadge, UiButton } from "@/shared/ui/primitives";
 import { BOOKING_COPY } from "../booking-i18n";
 import {
   downloadAppointmentIcs,
-  formatReadableDateLabel,
+  formatLocalDateFromIso,
+  formatSlotRangeLocal,
   getAppointmentStatusMeta,
 } from "./booking-utils";
 
 interface AppointmentsListPanelProps {
   appointments: readonly AppointmentSummary[];
-  guestPasses: readonly GuestActivityPass[];
   countryCode: string;
   hasSession: boolean;
   canManageStatus: boolean;
   busy: boolean;
   onTransitionStatus: (appointmentId: string, status: AppointmentStatus) => void;
-  onRemoveGuestPass: (id: string) => void;
+  onRescheduleAppointment: (appointment: AppointmentSummary) => void;
   onBrowseSlots: () => void;
 }
 
 type VisitStatusFilter = "ALL" | "UPCOMING" | "COMPLETED" | "CANCELLED";
 
-/** Focused appointment history, calendar export (.ics), map link & status transitions. */
+/** Focused appointment history, calendar export (.ics), map link, reschedule & status transitions. */
 export function AppointmentsListPanel({
   appointments,
-  guestPasses,
   countryCode,
   hasSession,
   canManageStatus,
   busy,
   onTransitionStatus,
-  onRemoveGuestPass,
+  onRescheduleAppointment,
   onBrowseSlots,
 }: AppointmentsListPanelProps) {
   const { locale, isRtl } = useLocale();
   const copy = BOOKING_COPY[locale];
   const [statusFilter, setStatusFilter] = useState<VisitStatusFilter>("ALL");
 
-  const hasAny = appointments.length > 0 || guestPasses.length > 0;
+  const hasAny = appointments.length > 0;
   const countryDisplay = formatCountryDisplayName(
     countryCode,
     countryCode,
@@ -68,7 +65,10 @@ export function AppointmentsListPanel({
 
   const filteredAppointments = appointments.filter((appt) => {
     if (statusFilter === "UPCOMING") {
-      return appt.status === "CONFIRMED" || appt.status === "CHECKED_IN";
+      if (appt.status === "CHECKED_IN") return true;
+      if (appt.status !== "CONFIRMED") return false;
+      const endMs = new Date(appt.slotEndIso).getTime();
+      return Number.isNaN(endMs) || endMs >= Date.now();
     }
     if (statusFilter === "COMPLETED") return appt.status === "COMPLETED";
     if (statusFilter === "CANCELLED") {
@@ -80,11 +80,11 @@ export function AppointmentsListPanel({
   return (
     <section
       dir={isRtl ? "rtl" : "ltr"}
-      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5"
+      className="rounded-2xl bg-white p-4 shadow-[0_2px_16px_-8px_rgba(11,25,44,0.06)] ring-1 ring-slate-900/[0.06] sm:p-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 pb-3.5">
         <div>
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-base font-bold tracking-[-0.01em] text-[#0B192C]">
             {copy.appointmentsHeading}
           </h2>
           <p className="text-xs text-slate-500">
@@ -94,7 +94,7 @@ export function AppointmentsListPanel({
 
         <div className="flex flex-wrap items-center gap-2">
           {appointments.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1 rounded-full bg-slate-100/90 p-1 ring-1 ring-slate-900/[0.05]">
               {(
                 [
                   { id: "ALL", label: copy.filterAll },
@@ -106,11 +106,12 @@ export function AppointmentsListPanel({
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={statusFilter === opt.id}
                   onClick={() => setStatusFilter(opt.id)}
-                  className={`h-8 rounded-full px-3 text-xs font-semibold transition ${
+                  className={`h-7 rounded-full px-3 text-xs font-semibold transition ${
                     statusFilter === opt.id
-                      ? "bg-[#0066CC] text-white"
-                      : "bg-[#F3F8FD] border border-[#D7E4F2] text-slate-600 hover:bg-[#E1EBF2]"
+                      ? "bg-[#0B192C] text-white shadow-2xs"
+                      : "text-slate-600 hover:text-[#0B192C]"
                   }`}
                 >
                   {opt.label}
@@ -122,7 +123,7 @@ export function AppointmentsListPanel({
           {!hasSession ? (
             <Link
               href="/portal"
-              className="inline-flex min-h-[34px] items-center rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-3.5 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-[#E1EBF2] hover:text-[#0066CC]"
+              className="inline-flex h-9 items-center rounded-full border border-slate-200/85 bg-[#FAFBFD] px-3.5 text-xs font-semibold text-[#0B192C] transition hover:border-slate-300 hover:bg-white"
             >
               {copy.portalSignInCta}
             </Link>
@@ -131,7 +132,7 @@ export function AppointmentsListPanel({
       </div>
 
       {!hasAny ? (
-        <div className="mt-4 rounded-2xl border border-[#D7E4F2] bg-white p-6 text-center">
+        <div className="mt-4 rounded-2xl border border-slate-200/85 bg-white p-6 text-center">
           <CalendarClock
             className="mx-auto h-6 w-6 text-[#0066CC]"
             aria-hidden="true"
@@ -152,19 +153,22 @@ export function AppointmentsListPanel({
             </Link>
           </div>
         </div>
-      ) : filteredAppointments.length === 0 && guestPasses.length === 0 ? (
-        <div className="mt-4 rounded-2xl border border-[#D7E4F2] bg-white p-6 text-center text-xs text-slate-600">
+      ) : filteredAppointments.length === 0 ? (
+        <div className="mt-4 rounded-2xl border border-slate-200/85 bg-white p-6 text-center text-xs text-slate-600">
           {copy.noMatchingStatus}
         </div>
       ) : (
         <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
           {filteredAppointments.map((appt) => {
             const statusMeta = getAppointmentStatusMeta(appt.status, locale);
-            const dateText = formatReadableDateLabel(
-              appt.slotStartIso.slice(0, 10),
+            const dateText = formatLocalDateFromIso(appt.slotStartIso, locale);
+            const timeWindow = formatSlotRangeLocal(
+              appt.slotStartIso,
+              appt.slotEndIso,
               locale,
             );
-            const timeWindow = `${appt.slotStartIso.slice(11, 16)}–${appt.slotEndIso.slice(11, 16)}`;
+            const isFutureStart =
+              new Date(appt.slotStartIso).getTime() > Date.now();
             const localizedSpecialty = formatSpecialtyLabel(
               appt.specialty,
               locale,
@@ -173,7 +177,7 @@ export function AppointmentsListPanel({
             return (
               <article
                 key={appt.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#D7E4F2] bg-white p-4 text-xs"
+                className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-4 text-xs"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -208,18 +212,18 @@ export function AppointmentsListPanel({
                   </div>
 
                   {appt.reason ? (
-                    <p className="mt-2.5 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-3 py-1.5 text-[11px] text-slate-600 ">
+                    <p className="mt-2.5 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 py-1.5 text-[11px] text-slate-600 ">
                       {appt.reason}
                     </p>
                   ) : null}
                 </div>
 
-                <div className="mt-3.5 flex flex-wrap items-center gap-1.5 pt-2">
+                <div className="mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-slate-100/90 pt-3">
                   {appt.visitMode === "TELEHEALTH" &&
                   (appt.status === "CONFIRMED" || appt.status === "CHECKED_IN") ? (
                     <Link
                       href={`/consultation/${encodeURIComponent(appt.id)}`}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#0066CC] px-3 text-[11px] font-semibold text-white shadow-2xs transition hover:bg-[#0052A3]"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#0B192C] px-3.5 text-[11px] font-semibold text-white shadow-2xs transition hover:bg-[#172A45]"
                     >
                       <Video className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{copy.joinVideoCall}</span>
@@ -230,22 +234,35 @@ export function AppointmentsListPanel({
                     <button
                       type="button"
                       onClick={() => downloadAppointmentIcs(appt, locale)}
-                      className="inline-flex h-8 items-center gap-1 rounded-xl bg-white px-3 text-[11px] font-semibold text-slate-700 shadow-2xs hover:text-[#0066CC]"
+                      className="inline-flex h-8 items-center gap-1 rounded-full border border-slate-200/85 bg-[#FAFBFD] px-3 text-[11px] font-semibold text-[#0B192C] transition hover:border-slate-300 hover:bg-white"
                     >
-                      <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <CalendarPlus className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                       <span>{copy.addToCalendar}</span>
                     </button>
                   ) : null}
 
                   <Link
                     href={`/map?facilityId=${encodeURIComponent(appt.facilityId)}`}
-                    className="inline-flex h-8 items-center gap-1 rounded-xl bg-white px-3 text-[11px] font-semibold text-slate-700 shadow-2xs hover:text-[#0066CC]"
+                    className="inline-flex h-8 items-center gap-1 rounded-full border border-slate-200/85 bg-[#FAFBFD] px-3 text-[11px] font-semibold text-[#0B192C] transition hover:border-slate-300 hover:bg-white"
                   >
-                    <MapPin className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
+                    <MapPin className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                     <span>{copy.viewMap}</span>
                   </Link>
 
-                  {appt.status === "CONFIRMED" ? (
+                  {appt.status === "CONFIRMED" && isFutureStart ? (
+                    <UiButton
+                      size="sm"
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => onRescheduleAppointment(appt)}
+                      className="rounded-full"
+                    >
+                      {copy.rescheduleVisit}
+                    </UiButton>
+                  ) : null}
+
+                  {appt.status === "CONFIRMED" &&
+                  (canManageStatus || isFutureStart) ? (
                     <UiButton
                       size="sm"
                       variant="secondary"
@@ -280,37 +297,6 @@ export function AppointmentsListPanel({
               </article>
             );
           })}
-
-          {guestPasses.map((pass) => (
-            <article
-              key={pass.id}
-              className="rounded-2xl border border-[#D7E4F2] bg-[#F3F8FD] p-4 text-xs"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono-tabular font-bold text-[#0066CC]">
-                  {pass.trackingCode}
-                </span>
-                <UiBadge tone="emerald">{pass.statusLabel}</UiBadge>
-              </div>
-              <p className="mt-1.5 font-semibold text-slate-900">{pass.title}</p>
-              <p className="mt-0.5 text-slate-600">
-                {pass.landmarkOrFacility} ·{" "}
-                <span className="font-mono-tabular">
-                  {pass.scheduledAtIso.slice(0, 16).replace("T", " ")}
-                </span>
-              </p>
-              <div className="mt-2.5 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => onRemoveGuestPass(pass.id)}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-500 hover:bg-white hover:text-rose-700"
-                >
-                  <Trash2 className="h-3 w-3" aria-hidden="true" />
-                  <span>{copy.dismissPass}</span>
-                </button>
-              </div>
-            </article>
-          ))}
         </div>
       )}
     </section>

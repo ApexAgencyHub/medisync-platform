@@ -261,7 +261,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {toasts.length > 0 ? (
         <div
           aria-label="Notifications"
-          className="pointer-events-none fixed bottom-4 left-1/2 z-[180] flex w-[min(380px,calc(100vw-24px))] -translate-x-1/2 flex-col-reverse gap-2"
+          className="pointer-events-none fixed top-16 z-[180] flex w-[min(380px,calc(100vw-24px))] flex-col gap-2 max-sm:left-1/2 max-sm:-translate-x-1/2 sm:end-4"
         >
           {toasts.map((toast) => (
             <ToastCard key={toast.id} toast={toast} onDismiss={dismissToast} />

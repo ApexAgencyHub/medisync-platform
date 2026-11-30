@@ -126,6 +126,26 @@ function pickAvatarVariant(seed: string, list: readonly string[]): string {
   return list[idx] ?? list[0]!;
 }
 
+function isLikelyFemaleFirstName(fullName: string): boolean {
+  const cleaned = fullName
+    .trim()
+    .toLowerCase()
+    .replace(/^(dr|dre|pr|prof|mme|mlle|ms|mrs)\.?\s+/i, "");
+  const firstToken = cleaned.split(/[\s-]+/)[0] ?? "";
+  return FEMALE_DOCTOR_NAMES.includes(firstToken);
+}
+
+function extractInitials(name: string): string {
+  const parts = name
+    .trim()
+    .replace(/^(dr|dre|pr|prof)\.?\s+/i, "")
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ""}${parts[parts.length - 1]![0] ?? ""}`.toUpperCase();
+}
+
 /** Picks a curated local medical portrait when no custom photo was uploaded yet. */
 export function resolveDefaultAvatar(
   name: string,
@@ -146,7 +166,7 @@ export function resolveDefaultAvatar(
   }
 
   if (normalizedRole === "DOCTOR" || lowerName.startsWith("dr.")) {
-    const looksFemale = FEMALE_DOCTOR_NAMES.some((n) => lowerName.includes(n));
+    const looksFemale = isLikelyFemaleFirstName(name);
     return pickAvatarVariant(
       lowerName,
       looksFemale ? FEMALE_DOCTOR_AVATARS : MALE_DOCTOR_AVATARS,
@@ -189,10 +209,19 @@ export function resolveVehiclePicture(vehicleType: VehicleType | string): string
 export function resolveProductPicture(
   category: PharmacyProductCategory,
   imageUrl?: string | null,
+  productName?: string | null,
 ): string {
-  return imageUrl && imageUrl.length > 0
-    ? imageUrl
-    : PRODUCT_CATEGORY_IMAGES[category];
+  if (imageUrl && imageUrl.length > 0) {
+    return imageUrl;
+  }
+  if (
+    category === "MEDICAL_DEVICE" &&
+    productName &&
+    /oxim|spo2|oxym/i.test(productName)
+  ) {
+    return "/media/products/pulse-oximeter.webp";
+  }
+  return PRODUCT_CATEGORY_IMAGES[category];
 }
 
 interface EntityAvatarProps {
@@ -221,8 +250,20 @@ export function EntityAvatar({
   const { locale } = useLocale();
   const avLabels = AVATAR_LABELS[locale] ?? AVATAR_LABELS.en;
   const defaultSrc = resolveDefaultAvatar(name, role, specialty);
-  const preferredSrc = avatarUrl && avatarUrl.length > 0 ? avatarUrl : defaultSrc;
-  const [activeSrc, setActiveSrc] = useState(preferredSrc);
+  const normalizedRole = (role ?? "").toUpperCase();
+  const useMonogramForPatient =
+    (!avatarUrl || avatarUrl.length === 0) &&
+    (normalizedRole === "" ||
+      normalizedRole === "PATIENT" ||
+      normalizedRole === "CAREGIVER") &&
+    !name.toLowerCase().startsWith("dr.") &&
+    !isLikelyFemaleFirstName(name);
+  const preferredSrc = useMonogramForPatient
+    ? null
+    : avatarUrl && avatarUrl.length > 0
+      ? avatarUrl
+      : defaultSrc;
+  const [activeSrc, setActiveSrc] = useState<string | null>(preferredSrc);
   const [fallbackFailed, setFallbackFailed] = useState(false);
 
   useEffect(() => {
@@ -232,13 +273,13 @@ export function EntityAvatar({
 
   const sizeClass = SIZE_CLASSES[size];
 
-  if (fallbackFailed) {
+  if (fallbackFailed || !activeSrc) {
     return (
       <div
-        aria-hidden="true"
-        className={`flex shrink-0 items-center justify-center rounded-full bg-emerald-50 font-bold text-emerald-800 ring-1 ring-slate-900/[0.08] ${sizeClass} ${className}`}
+        aria-label={name}
+        className={`flex shrink-0 items-center justify-center rounded-full bg-slate-100 font-bold tracking-tight text-[#0B192C] ring-1 ring-slate-900/[0.08] ${sizeClass} ${className}`}
       >
-        {name.slice(0, 2).toUpperCase()}
+        {extractInitials(name)}
       </div>
     );
   }
@@ -248,7 +289,7 @@ export function EntityAvatar({
       src={activeSrc}
       alt={name}
       onError={() => {
-        if (activeSrc !== defaultSrc) {
+        if (defaultSrc && activeSrc !== defaultSrc) {
           setActiveSrc(defaultSrc);
         } else {
           setFallbackFailed(true);
@@ -313,8 +354,8 @@ export function ProductThumbnail({
   const { openImage } = useImageLightbox();
   const { locale } = useLocale();
   const avLabels = AVATAR_LABELS[locale] ?? AVATAR_LABELS.en;
-  const defaultSrc = PRODUCT_CATEGORY_IMAGES[category];
-  const preferredSrc = resolveProductPicture(category, imageUrl);
+  const defaultSrc = resolveProductPicture(category, null, name);
+  const preferredSrc = resolveProductPicture(category, imageUrl, name);
   const [activeSrc, setActiveSrc] = useState(preferredSrc);
 
   useEffect(() => {

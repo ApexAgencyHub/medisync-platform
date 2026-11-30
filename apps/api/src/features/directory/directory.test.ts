@@ -109,10 +109,12 @@ describe("api slice 7 directory & world seed: pickers, RBAC country isolation & 
     expect(
       maNursesBody.doctors.some(
         (d) =>
-          d.email === "nurse.ma@medisync.global" &&
+          d.role === "NURSE" &&
+          d.fullName === "Rachid Amrani" &&
           /Infirmiers/i.test(d.specialty),
       ),
     ).toBe(true);
+    expect(maNursesBody.doctors.every((d) => d.email === undefined)).toBe(true);
 
     const maDriversRes = await app.inject({
       method: "GET",
@@ -123,7 +125,7 @@ describe("api slice 7 directory & world seed: pickers, RBAC country isolation & 
     expect(
       maDriversBody.drivers.some(
         (drv) =>
-          drv.email === "driver.ma@medisync.global" &&
+          drv.fullName === "Hassan Chraibi" &&
           drv.vehicleType === "AMBULANCE" &&
           drv.liveStatus === "AVAILABLE",
       ),
@@ -131,11 +133,14 @@ describe("api slice 7 directory & world seed: pickers, RBAC country isolation & 
     expect(
       maDriversBody.drivers.some(
         (drv) =>
-          drv.email === "courier.ma@medisync.global" &&
+          drv.fullName === "Karim Tazi" &&
           drv.vehicleType === "MEDICAL_SHUTTLE" &&
           drv.liveStatus === "AVAILABLE",
       ),
     ).toBe(true);
+    expect(maDriversBody.drivers.every((drv) => drv.email === undefined)).toBe(
+      true,
+    );
 
     // 2. Demo personas endpoint & sign-in verification
     const personasRes = await app.inject({

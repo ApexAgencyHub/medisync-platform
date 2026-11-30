@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   PHONE_NUMBER_REGEX,
+  type AppointmentSummary,
   type AvailableSlot,
   type VisitMode,
 } from "@medisync/contracts";
@@ -23,8 +24,14 @@ import { useLocale } from "@/shared/i18n/locale-store";
 import { formatSpecialtyLabel } from "@/shared/i18n/specialties";
 import { isNursingSpecialty } from "@/shared/config/morocco-standards";
 import { EntityAvatar } from "@/shared/ui/EntityAvatar";
+import { useFocusTrap } from "@/shared/ui/useFocusTrap";
 import { UiBadge, UiButton, UiInput } from "@/shared/ui/primitives";
 import { BOOKING_COPY } from "../booking-i18n";
+import {
+  formatSlotRangeLocal,
+  getLocalHour,
+  getTodayIsoDate,
+} from "./booking-utils";
 
 export interface SelectedPractitionerInfo {
   key: string;
@@ -61,6 +68,7 @@ interface BookingScheduleModalProps {
   rollingDates: ReadonlyArray<{ label: string; sublabel: string; value: string }>;
   nextAvailableSuggestion: { isoDate: string; label: string } | null;
   signedInUserName: string | null;
+  reschedulingAppointment?: AppointmentSummary | null | undefined;
   busy: boolean;
   onSelectDate: (date: string) => void;
   onConfirm: (
@@ -81,6 +89,7 @@ export function BookingScheduleModal({
   rollingDates,
   nextAvailableSuggestion,
   signedInUserName,
+  reschedulingAppointment,
   busy,
   onSelectDate,
   onConfirm,
@@ -116,31 +125,55 @@ export function BookingScheduleModal({
       ? "TELEHEALTH"
       : "IN_PERSON",
   );
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(
+    () => reschedulingAppointment?.reason ?? "",
+  );
   const [guestFullName, setGuestFullName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
   const [guestCndpConsent, setGuestCndpConsent] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
   const [locatingHomeGps, setLocatingHomeGps] = useState(false);
+  const dialogPanelRef = useRef<HTMLDivElement | null>(null);
+  useFocusTrap(dialogPanelRef, true);
 
   useEffect(() => {
     setModalError(null);
     setGuestCndpConsent(false);
+    setReason(reschedulingAppointment?.reason ?? "");
     if (allowTelehealth && practitioner.preferredVisitMode === "TELEHEALTH") {
       setSelectedDoctorMode("TELEHEALTH");
     } else if (practitioner.preferredVisitMode === "IN_PERSON") {
       setSelectedDoctorMode("IN_PERSON");
     }
-  }, [practitioner.key, practitioner.preferredVisitMode, allowTelehealth]);
+  }, [
+    practitioner.key,
+    practitioner.preferredVisitMode,
+    allowTelehealth,
+    reschedulingAppointment?.reason,
+  ]);
+
+  const appliedInitialKeyRef = useRef<string | null>(
+    practitioner.initialSlotKey && defaultSlot
+      ? `${practitioner.key}:${practitioner.initialSlotKey}`
+      : null,
+  );
 
   useEffect(() => {
-    if (practitioner.initialSlotKey) {
+    const initialSignature = practitioner.initialSlotKey
+      ? `${practitioner.key}:${practitioner.initialSlotKey}`
+      : null;
+    if (
+      initialSignature &&
+      appliedInitialKeyRef.current !== initialSignature &&
+      practitioner.initialSlotKey
+    ) {
       const requested = slots.find(
         (s) =>
           `${s.scheduleId}-${s.slotStartIso}` === practitioner.initialSlotKey &&
           s.isAvailable,
       );
       if (requested) {
+        appliedInitialKeyRef.current = initialSignature;
         setSelectedSlotKey(`${requested.scheduleId}-${requested.slotStartIso}`);
         return;
       }
@@ -154,7 +187,7 @@ export function BookingScheduleModal({
       const next = slots.find((s) => s.isAvailable) ?? slots[0] ?? null;
       setSelectedSlotKey(next ? `${next.scheduleId}-${next.slotStartIso}` : "");
     }
-  }, [slots, selectedSlotKey, practitioner.initialSlotKey]);
+  }, [slots, selectedSlotKey, practitioner.key, practitioner.initialSlotKey]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -182,7 +215,7 @@ export function BookingScheduleModal({
     if (!activeSlot || !activeSlot.isAvailable) return;
 
     let guestContact: GuestBookingContact | undefined;
-    if (!signedInUserName) {
+    if (!signedInUserName && !reschedulingAppointment) {
       const trimmedName = guestFullName.trim();
       const trimmedPhone = guestPhone.trim();
       if (trimmedName.length < 2) {
@@ -236,10 +269,10 @@ export function BookingScheduleModal({
   }
 
   const morningSlots = slots.filter(
-    (s) => Number(s.slotStartIso.slice(11, 13)) < 12,
+    (s) => getLocalHour(s.slotStartIso) < 12,
   );
   const afternoonSlots = slots.filter(
-    (s) => Number(s.slotStartIso.slice(11, 13)) >= 12,
+    (s) => getLocalHour(s.slotStartIso) >= 12,
   );
 
   function renderModeIcon(mode: AvailableSlot["visitMode"], className: string) {
@@ -263,7 +296,11 @@ export function BookingScheduleModal({
             const isSelected =
               activeSlot &&
               `${activeSlot.scheduleId}-${activeSlot.slotStartIso}` === slotKey;
-            const timeRange = `${slot.slotStartIso.slice(11, 16)}–${slot.slotEndIso.slice(11, 16)}`;
+            const timeRange = formatSlotRangeLocal(
+              slot.slotStartIso,
+              slot.slotEndIso,
+              locale,
+            );
 
             return (
               <button
@@ -274,10 +311,10 @@ export function BookingScheduleModal({
                 aria-pressed={Boolean(isSelected)}
                 className={
                   !slot.isAvailable
-                    ? "inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl bg-slate-100 px-2 py-1.5 font-mono-tabular text-xs font-medium text-slate-400 line-through"
+                    ? "inline-flex min-h-[38px] items-center justify-center gap-1 rounded-full bg-slate-100/90 px-2.5 py-1.5 font-mono-tabular text-xs font-medium text-slate-400 line-through"
                     : isSelected
-                      ? "inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#0066CC] px-2 py-1.5 font-mono-tabular text-xs font-semibold text-white shadow-xs active:scale-95"
-                      : "inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] px-2 py-1.5 font-mono-tabular text-xs font-semibold text-slate-800 hover:bg-[#E1EBF2] hover:text-[#0066CC] active:scale-95"
+                      ? "inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full bg-[#0B192C] px-2.5 py-1.5 font-mono-tabular text-xs font-semibold text-white shadow-xs active:scale-95"
+                      : "inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-slate-200/85 bg-[#FAFBFD] px-2.5 py-1.5 font-mono-tabular text-xs font-semibold text-[#0B192C] transition hover:border-[#0B192C]/40 hover:bg-white active:scale-95"
                 }
               >
                 {renderModeIcon(
@@ -305,11 +342,12 @@ export function BookingScheduleModal({
       className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/50 p-2.5 backdrop-blur-xs sm:items-center sm:p-4"
     >
       <div
+        ref={dialogPanelRef}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#D7E4F2] bg-white shadow-2xl"
+        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-2xl"
       >
         {/* Modal Header */}
-        <div className="shrink-0 space-y-2.5 bg-[#F3F8FD] border border-[#D7E4F2] px-5 py-4">
+        <div className="shrink-0 space-y-2.5 bg-[#FAFBFD] border border-slate-200/85 px-5 py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <EntityAvatar
@@ -389,23 +427,23 @@ export function BookingScheduleModal({
                   type="button"
                   aria-pressed={selectedDoctorMode === "IN_PERSON"}
                   onClick={() => setSelectedDoctorMode("IN_PERSON")}
-                  className={`flex items-start gap-2.5 rounded-xl p-3 text-start transition active:scale-[0.99] ${
+                  className={`flex items-start gap-2.5 rounded-2xl border p-3 text-start transition active:scale-[0.99] ${
                     selectedDoctorMode === "IN_PERSON"
-                      ? "bg-emerald-50 ring-2 ring-emerald-700"
-                      : "bg-[#F3F8FD] border border-[#D7E4F2] hover:bg-[#E1EBF2]"
+                      ? "border-[#0B192C] bg-[#FAFBFD] ring-1 ring-[#0B192C]"
+                      : "border-slate-200/85 bg-[#FAFBFD] hover:border-slate-300 hover:bg-white"
                   }`}
                 >
                   <span
-                    className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                    className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
                       selectedDoctorMode === "IN_PERSON"
-                        ? "bg-[#0066CC] text-white"
-                        : "bg-white text-slate-600 shadow-2xs"
+                        ? "bg-[#0B192C] text-white"
+                        : "bg-white text-slate-600 ring-1 ring-slate-900/[0.06]"
                     }`}
                   >
                     <Stethoscope className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-900">
+                    <p className="text-xs font-bold text-[#0B192C]">
                       {copy.visitWorkplace}
                     </p>
                     <p className="truncate text-[11px] text-slate-600">
@@ -424,23 +462,23 @@ export function BookingScheduleModal({
                     type="button"
                     aria-pressed={selectedDoctorMode === "TELEHEALTH"}
                     onClick={() => setSelectedDoctorMode("TELEHEALTH")}
-                    className={`flex items-start gap-2.5 rounded-xl p-3 text-start transition active:scale-[0.99] ${
+                    className={`flex items-start gap-2.5 rounded-2xl border p-3 text-start transition active:scale-[0.99] ${
                       selectedDoctorMode === "TELEHEALTH"
-                        ? "bg-emerald-50 ring-2 ring-emerald-700"
-                        : "bg-[#F3F8FD] border border-[#D7E4F2] hover:bg-[#E1EBF2]"
+                        ? "border-[#0B192C] bg-[#FAFBFD] ring-1 ring-[#0B192C]"
+                        : "border-slate-200/85 bg-[#FAFBFD] hover:border-slate-300 hover:bg-white"
                     }`}
                   >
                     <span
-                      className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                      className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
                         selectedDoctorMode === "TELEHEALTH"
-                          ? "bg-[#0066CC] text-white"
-                          : "bg-white text-slate-600 shadow-2xs"
+                          ? "bg-[#0B192C] text-white"
+                          : "bg-white text-slate-600 ring-1 ring-slate-900/[0.06]"
                       }`}
                     >
                       <Video className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900">
+                      <p className="text-xs font-bold text-[#0B192C]">
                         {copy.videoCall}
                       </p>
                       <p className="text-[11px] text-slate-600">
@@ -469,8 +507,8 @@ export function BookingScheduleModal({
                     onClick={() => onSelectDate(preset.value)}
                     className={`inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition ${
                       active
-                        ? "bg-[#0066CC] text-white"
-                        : "bg-[#F3F8FD] border border-[#D7E4F2] text-slate-700 hover:bg-[#E1EBF2]"
+                        ? "bg-[#0B192C] text-white shadow-2xs"
+                        : "border border-slate-200/85 bg-[#FAFBFD] text-slate-700 hover:border-slate-300 hover:bg-white hover:text-[#0B192C]"
                     }`}
                   >
                     <span>{preset.label}</span>
@@ -480,11 +518,12 @@ export function BookingScheduleModal({
               <input
                 type="date"
                 aria-label={copy.modalChangeDateAria}
+                min={getTodayIsoDate()}
                 value={selectedDate}
                 onChange={(e) => {
                   if (e.target.value) onSelectDate(e.target.value);
                 }}
-                className="h-8 rounded-xl border border-slate-200 bg-white px-2.5 font-mono-tabular text-xs font-semibold text-slate-800 focus:border-emerald-600 focus:outline-none"
+                className="h-8 rounded-full border border-slate-200/85 bg-[#FAFBFD] px-3 font-mono-tabular text-xs font-semibold text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none"
               />
             </div>
           </div>
@@ -497,7 +536,7 @@ export function BookingScheduleModal({
             </p>
 
             {slots.length === 0 ? (
-              <div className="space-y-2.5 rounded-2xl bg-[#F3F8FD] border border-[#D7E4F2] p-5 text-center">
+              <div className="space-y-2.5 rounded-2xl bg-[#FAFBFD] border border-slate-200/85 p-5 text-center">
                 <CalendarClock
                   className="mx-auto h-6 w-6 text-slate-400"
                   aria-hidden="true"
@@ -529,12 +568,15 @@ export function BookingScheduleModal({
           {/* Consultation / Home Visit Confirmation Note */}
           {activeSlot && activeSlot.isAvailable ? (
             <div className="space-y-3 border-t border-slate-100 pt-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#E8F1FA] px-3.5 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-100 px-3.5 py-2.5 text-xs">
                 <span className="font-semibold text-slate-800">
                   {copy.modalSelectedWindow}{" "}
                   <span dir="ltr" className="inline-block font-mono-tabular text-[#0066CC]">
-                    {activeSlot.slotStartIso.slice(11, 16)}–
-                    {activeSlot.slotEndIso.slice(11, 16)}
+                    {formatSlotRangeLocal(
+                      activeSlot.slotStartIso,
+                      activeSlot.slotEndIso,
+                      locale,
+                    )}
                   </span>
                 </span>
                 <UiBadge tone="emerald">
@@ -542,8 +584,14 @@ export function BookingScheduleModal({
                 </UiBadge>
               </div>
 
-              {!signedInUserName ? (
-                <div className="space-y-2.5 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] p-3.5">
+              {reschedulingAppointment ? (
+                <p className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] font-medium text-sky-900">
+                  {copy.rescheduleModalLabel}
+                </p>
+              ) : null}
+
+              {!signedInUserName && !reschedulingAppointment ? (
+                <div className="space-y-2.5 rounded-xl bg-[#FAFBFD] border border-slate-200/85 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-800">
                       {copy.modalContactDetails}{" "}
@@ -685,8 +733,8 @@ export function BookingScheduleModal({
                         onClick={() => setReason(chip)}
                         className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition active:scale-95 ${
                           active
-                            ? "border-[#0066CC] bg-[#0066CC] text-white"
-                            : "border-[#D7E4F2] bg-[#F3F8FD] text-[#2F4661] hover:border-[#0066CC] hover:bg-white"
+                            ? "border-[#0B192C] bg-[#0B192C] text-white"
+                            : "border-slate-200/85 bg-[#FAFBFD] text-slate-700 hover:border-slate-300 hover:bg-white"
                         }`}
                       >
                         {chip}
@@ -722,7 +770,8 @@ export function BookingScheduleModal({
             <div className="flex items-center gap-2">
               <UiButton
                 type="button"
-                variant="secondary"
+                variant="outline"
+                pill
                 disabled={busy}
                 onClick={onClose}
               >
@@ -730,10 +779,17 @@ export function BookingScheduleModal({
               </UiButton>
               <UiButton
                 type="submit"
+                pill
                 disabled={busy || !activeSlot || !activeSlot.isAvailable}
               >
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{busy ? copy.modalConfirming : copy.modalConfirmVisit}</span>
+                <span>
+                  {busy
+                    ? copy.modalConfirming
+                    : reschedulingAppointment
+                      ? copy.rescheduleConfirmCta
+                      : copy.modalConfirmVisit}
+                </span>
               </UiButton>
             </div>
           </div>

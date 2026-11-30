@@ -4,7 +4,11 @@ import type {
   LocaleCode,
   UserRole,
 } from "@medisync/contracts";
-import { clearStoredSession, writeStoredSession } from "./session-storage";
+import {
+  clearStoredSession,
+  isCookieSessionToken,
+  writeStoredSession,
+} from "./session-storage";
 import { isPendingStaffVerification } from "../ui/VerificationGateNotice";
 
 export const VISIT_NOTE_VIEWER_ROLES: ReadonlySet<UserRole> = new Set([
@@ -407,9 +411,13 @@ export async function syncPendingSessionStatus(
   }
 
   try {
+    const headers: Record<string, string> = {};
+    if (!isCookieSessionToken(session.token)) {
+      headers.Authorization = `Bearer ${session.token}`;
+    }
     const response = await fetch(`${apiBaseUrl}/v1/auth/me`, {
       credentials: "include",
-      headers: { Authorization: `Bearer ${session.token}` },
+      headers,
       cache: "no-store",
     });
 

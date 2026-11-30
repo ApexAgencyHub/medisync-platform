@@ -273,6 +273,8 @@ export async function listVisitNotesScoped(
   query: ClinicalFilterQuery,
 ): Promise<VisitNoteSummary[]> {
   const scope = resolveScopedPatientAndCountry(actor, query);
+  const restrictByCareRelationship =
+    actor.role === "DOCTOR" || actor.role === "NURSE";
   const res = await pool.query(
     `SELECT
        vn.id,
@@ -295,9 +297,31 @@ export async function listVisitNotesScoped(
      JOIN users doc ON doc.id = vn.doctor_user_id
      WHERE ($1::text IS NULL OR vn.country_code = $1)
        AND ($2::uuid IS NULL OR vn.patient_user_id = $2)
+       AND (
+         $4::boolean IS NOT TRUE
+         OR vn.doctor_user_id = $5::uuid
+         OR ($6::uuid IS NOT NULL AND vn.facility_id = $6::uuid)
+         OR EXISTS (
+           SELECT 1 FROM appointments a
+           WHERE a.patient_user_id = vn.patient_user_id
+             AND (a.doctor_user_id = $5::uuid OR ($6::uuid IS NOT NULL AND a.facility_id = $6::uuid))
+         )
+         OR EXISTS (
+           SELECT 1 FROM patient_medical_profiles pmp
+           WHERE pmp.user_id = vn.patient_user_id
+             AND (pmp.primary_doctor_user_id = $5::uuid OR ($6::uuid IS NOT NULL AND pmp.preferred_facility_id = $6::uuid))
+         )
+       )
      ORDER BY vn.created_at DESC
      LIMIT $3`,
-    [scope.countryCode, scope.patientUserId, query.limit],
+    [
+      scope.countryCode,
+      scope.patientUserId,
+      query.limit,
+      restrictByCareRelationship,
+      actor.sub,
+      actor.facilityId ?? null,
+    ],
   );
   if (actor.role !== "PATIENT" && actor.role !== "CAREGIVER" && res.rows.length > 0) {
     await appendAuditLog(pool, {
@@ -529,6 +553,20 @@ export async function listPrescriptionsScoped(
   query: ClinicalFilterQuery,
 ): Promise<PrescriptionSummary[]> {
   const scope = resolveScopedPatientAndCountry(actor, query);
+  if (actor.role === "HOSPITAL_ADMIN" && !actor.facilityId) {
+    throw new ClinicalForbiddenError(
+      "Hospital admins must be assigned to a verified facility before viewing prescriptions.",
+    );
+  }
+  const actorScopeMode =
+    actor.role === "DOCTOR" || actor.role === "NURSE"
+      ? "PRACTITIONER"
+      : actor.role === "PHARMACIST"
+        ? "PHARMACIST"
+        : actor.role === "HOSPITAL_ADMIN"
+          ? "HOSPITAL_ADMIN"
+          : "UNRESTRICTED";
+
   const res = await pool.query(
     `SELECT
        p.id,
@@ -554,6 +592,50 @@ export async function listPrescriptionsScoped(
      WHERE ($1::text IS NULL OR p.country_code = $1)
        AND ($2::uuid IS NULL OR p.patient_user_id = $2)
        AND ($3::text IS NULL OR p.status = $3)
+       AND (
+         $5::text = 'UNRESTRICTED'
+         OR (
+           $5::text = 'PRACTITIONER' AND (
+             p.doctor_user_id = $6::uuid
+             OR ($7::uuid IS NOT NULL AND p.facility_id = $7::uuid)
+             OR EXISTS (
+               SELECT 1 FROM appointments a
+               WHERE a.patient_user_id = p.patient_user_id
+                 AND (a.doctor_user_id = $6::uuid OR ($7::uuid IS NOT NULL AND a.facility_id = $7::uuid))
+             )
+             OR EXISTS (
+               SELECT 1 FROM visit_notes vn
+               WHERE vn.patient_user_id = p.patient_user_id
+                 AND (vn.doctor_user_id = $6::uuid OR ($7::uuid IS NOT NULL AND vn.facility_id = $7::uuid))
+             )
+             OR EXISTS (
+               SELECT 1 FROM patient_medical_profiles pmp
+               WHERE pmp.user_id = p.patient_user_id
+                 AND (pmp.primary_doctor_user_id = $6::uuid OR ($7::uuid IS NOT NULL AND pmp.preferred_facility_id = $7::uuid))
+             )
+           )
+         )
+         OR (
+           $5::text = 'PHARMACIST' AND (
+             p.dispensed_by_user_id = $6::uuid
+             OR ($7::uuid IS NOT NULL AND (
+               p.pharmacy_facility_id = $7::uuid
+               OR p.facility_id = $7::uuid
+               OR EXISTS (
+                 SELECT 1 FROM pharmacy_orders po
+                 WHERE po.prescription_id = p.id
+                   AND po.facility_id = $7::uuid
+               )
+             ))
+           )
+         )
+         OR (
+           $5::text = 'HOSPITAL_ADMIN' AND $7::uuid IS NOT NULL AND (
+             p.facility_id = $7::uuid
+             OR p.pharmacy_facility_id = $7::uuid
+           )
+         )
+       )
      ORDER BY p.issued_at DESC
      LIMIT $4`,
     [
@@ -561,9 +643,28 @@ export async function listPrescriptionsScoped(
       scope.patientUserId,
       query.status ?? null,
       query.limit,
+      actorScopeMode,
+      actor.sub,
+      actor.facilityId ?? null,
     ],
   );
-  return res.rows.map((row) => PrescriptionSummarySchema.parse(row));
+
+  return res.rows.map((row) => {
+    const parsed = PrescriptionSummarySchema.parse(row);
+    const canExposeQrToken =
+      actor.role === "OPS_ADMIN" ||
+      ((actor.role === "PATIENT" || actor.role === "CAREGIVER") &&
+        parsed.patientUserId === actor.sub) ||
+      (actor.role === "DOCTOR" && parsed.doctorUserId === actor.sub);
+    if (canExposeQrToken) {
+      return parsed;
+    }
+    return {
+      ...parsed,
+      qrToken: "",
+      qrSignature: "",
+    };
+  });
 }
 
 export async function verifyPrescriptionQrRecord(
@@ -607,6 +708,31 @@ export async function dispensePrescriptionAtomic(
   actor: AuthTokenClaims,
   input: DispensePrescriptionInput,
 ): Promise<PrescriptionSummary> {
+  if (actor.role !== "OPS_ADMIN") {
+    if (actor.role !== "PHARMACIST") {
+      throw new ClinicalForbiddenError(
+        "Only verified pharmacists or ops admins may dispense prescriptions.",
+      );
+    }
+    if (!actor.credentialVerified || actor.accountStatus !== "ACTIVE") {
+      throw new ClinicalForbiddenError("PROVIDER_VERIFICATION_REQUIRED");
+    }
+    if (!actor.facilityId) {
+      throw new ClinicalForbiddenError("PHARMACIST_FACILITY_REQUIRED");
+    }
+    if (
+      input.pharmacyFacilityId &&
+      input.pharmacyFacilityId !== actor.facilityId
+    ) {
+      throw new ClinicalForbiddenError("PHARMACIST_FACILITY_MISMATCH");
+    }
+  }
+
+  const resolvedPharmacyFacilityId =
+    actor.role === "OPS_ADMIN"
+      ? (input.pharmacyFacilityId ?? actor.facilityId ?? null)
+      : actor.facilityId!;
+
   const client = await pool.connect();
 
   try {
@@ -632,6 +758,41 @@ export async function dispensePrescriptionAtomic(
       );
     }
 
+    if (resolvedPharmacyFacilityId) {
+      const facRes = await client.query<{
+        id: string;
+        kind: string;
+        countryCode: string;
+        verificationStatus: string;
+      }>(
+        `SELECT
+           id,
+           kind,
+           country_code AS "countryCode",
+           verification_status AS "verificationStatus"
+         FROM facilities
+         WHERE id = $1`,
+        [resolvedPharmacyFacilityId],
+      );
+      const fac = facRes.rows[0];
+      if (!fac) {
+        throw new ClinicalNotFoundError("Dispensing pharmacy facility not found.");
+      }
+      if (fac.verificationStatus === "SUSPENDED") {
+        throw new ClinicalForbiddenError("Dispensing pharmacy facility is suspended.");
+      }
+      if (actor.role !== "OPS_ADMIN" && fac.kind !== "PHARMACY") {
+        throw new ClinicalForbiddenError(
+          "Pharmacist must be assigned to a PHARMACY facility to dispense prescriptions.",
+        );
+      }
+      if (fac.countryCode !== existing.countryCode) {
+        throw new ClinicalForbiddenError(
+          "Dispensing pharmacy facility must belong to the same CountryPack jurisdiction.",
+        );
+      }
+    }
+
     // Atomic conditional update: guarantees only one concurrent pharmacist request wins
     const updateRes = await client.query<{ id: string }>(
       `UPDATE prescriptions
@@ -646,7 +807,7 @@ export async function dispensePrescriptionAtomic(
       [
         prescriptionId,
         actor.sub,
-        input.pharmacyFacilityId ?? actor.facilityId ?? null,
+        resolvedPharmacyFacilityId,
         input.dispensingNote ?? null,
       ],
     );
@@ -663,7 +824,7 @@ export async function dispensePrescriptionAtomic(
       resourceType: "prescription",
       resourceId: prescriptionId,
       metadata: {
-        pharmacyFacilityId: input.pharmacyFacilityId ?? actor.facilityId ?? null,
+        pharmacyFacilityId: resolvedPharmacyFacilityId,
       },
     });
 
@@ -721,6 +882,15 @@ export async function createLabOrder(
   actor: AuthTokenClaims,
   input: CreateLabOrderInput,
 ): Promise<LabOrderSummary> {
+  if (
+    (actor.role === "CLINIC_STAFF" || actor.role === "HOSPITAL_ADMIN") &&
+    !actor.facilityId
+  ) {
+    throw new ClinicalForbiddenError(
+      "Facility assignment is required for clinic staff and hospital admins to create lab orders.",
+    );
+  }
+
   const client = await pool.connect();
   let insertedId: string;
 
@@ -732,6 +902,26 @@ export async function createLabOrder(
       input.patientUserId,
       input.facilityId,
     );
+
+    if (
+      (actor.role === "CLINIC_STAFF" || actor.role === "HOSPITAL_ADMIN") &&
+      actor.facilityId &&
+      input.facilityId !== actor.facilityId
+    ) {
+      const relRes = await client.query<{ hasRel: boolean }>(
+        `SELECT (
+           EXISTS (SELECT 1 FROM appointments WHERE patient_user_id = $1 AND facility_id = $2)
+           OR EXISTS (SELECT 1 FROM visit_notes WHERE patient_user_id = $1 AND facility_id = $2)
+           OR EXISTS (SELECT 1 FROM patient_medical_profiles WHERE user_id = $1 AND preferred_facility_id = $2)
+         ) AS "hasRel"`,
+        [input.patientUserId, actor.facilityId],
+      );
+      if (!relRes.rows[0]?.hasRel) {
+        throw new ClinicalForbiddenError(
+          "Staff may only order external labs for patients with an active care relationship at their assigned facility.",
+        );
+      }
+    }
 
     const insertRes = await client.query<{ id: string }>(
       `INSERT INTO lab_orders (
@@ -793,6 +983,27 @@ export async function listLabOrdersScoped(
   query: ClinicalFilterQuery,
 ): Promise<LabOrderSummary[]> {
   const scope = resolveScopedPatientAndCountry(actor, query);
+  if (
+    (actor.role === "CLINIC_STAFF" || actor.role === "HOSPITAL_ADMIN") &&
+    !actor.facilityId
+  ) {
+    throw new ClinicalForbiddenError(
+      "Facility assignment is required to view facility lab orders.",
+    );
+  }
+  if (actor.role === "LAB_TECH" && !actor.facilityId) {
+    return [];
+  }
+
+  const actorScopeMode =
+    actor.role === "DOCTOR" || actor.role === "NURSE"
+      ? "PRACTITIONER"
+      : actor.role === "LAB_TECH"
+        ? "LAB_TECH"
+        : actor.role === "CLINIC_STAFF" || actor.role === "HOSPITAL_ADMIN"
+          ? "FACILITY_STAFF"
+          : "UNRESTRICTED";
+
   const res = await pool.query(
     `SELECT
        lo.id,
@@ -819,6 +1030,42 @@ export async function listLabOrdersScoped(
      WHERE ($1::text IS NULL OR lo.country_code = $1)
        AND ($2::uuid IS NULL OR lo.patient_user_id = $2)
        AND ($3::text IS NULL OR lo.status = $3)
+       AND (
+         $5::text = 'UNRESTRICTED'
+         OR ($5::text = 'LAB_TECH' AND $7::uuid IS NOT NULL AND lo.facility_id = $7::uuid)
+         OR (
+           $5::text = 'FACILITY_STAFF' AND $7::uuid IS NOT NULL AND (
+             lo.facility_id = $7::uuid
+             OR doc.facility_id = $7::uuid
+             OR EXISTS (
+               SELECT 1 FROM appointments a
+               WHERE a.patient_user_id = lo.patient_user_id
+                 AND a.facility_id = $7::uuid
+             )
+           )
+         )
+         OR (
+           $5::text = 'PRACTITIONER' AND (
+             lo.ordered_by_doctor_id = $6::uuid
+             OR ($7::uuid IS NOT NULL AND lo.facility_id = $7::uuid)
+             OR EXISTS (
+               SELECT 1 FROM appointments a
+               WHERE a.patient_user_id = lo.patient_user_id
+                 AND (a.doctor_user_id = $6::uuid OR ($7::uuid IS NOT NULL AND a.facility_id = $7::uuid))
+             )
+             OR EXISTS (
+               SELECT 1 FROM visit_notes vn
+               WHERE vn.patient_user_id = lo.patient_user_id
+                 AND (vn.doctor_user_id = $6::uuid OR ($7::uuid IS NOT NULL AND vn.facility_id = $7::uuid))
+             )
+             OR EXISTS (
+               SELECT 1 FROM patient_medical_profiles pmp
+               WHERE pmp.user_id = lo.patient_user_id
+                 AND (pmp.primary_doctor_user_id = $6::uuid OR ($7::uuid IS NOT NULL AND pmp.preferred_facility_id = $7::uuid))
+             )
+           )
+         )
+       )
      ORDER BY lo.created_at DESC
      LIMIT $4`,
     [
@@ -826,6 +1073,9 @@ export async function listLabOrdersScoped(
       scope.patientUserId,
       query.status ?? null,
       query.limit,
+      actorScopeMode,
+      actor.sub,
+      actor.facilityId ?? null,
     ],
   );
   return res.rows.map((row) => LabOrderSummarySchema.parse(row));
@@ -837,6 +1087,12 @@ export async function updateLabOrderStatus(
   actor: AuthTokenClaims,
   input: UpdateLabOrderStatusInput,
 ): Promise<LabOrderSummary> {
+  if (actor.role !== "OPS_ADMIN" && !actor.facilityId) {
+    throw new ClinicalForbiddenError(
+      "Staff must be assigned to a diagnostic lab facility to update lab order status.",
+    );
+  }
+
   const client = await pool.connect();
 
   try {
@@ -845,9 +1101,14 @@ export async function updateLabOrderStatus(
     const curRes = await client.query<{
       id: string;
       countryCode: string;
+      facilityId: string;
       status: LabOrderStatus;
     }>(
-      `SELECT id, country_code AS "countryCode", status
+      `SELECT
+         id,
+         country_code AS "countryCode",
+         facility_id AS "facilityId",
+         status
        FROM lab_orders WHERE id = $1 FOR UPDATE`,
       [labOrderId],
     );
@@ -858,6 +1119,11 @@ export async function updateLabOrderStatus(
     if (actor.role !== "OPS_ADMIN" && existing.countryCode !== actor.countryCode) {
       throw new ClinicalForbiddenError(
         "Cross-country lab order access is forbidden.",
+      );
+    }
+    if (actor.role !== "OPS_ADMIN" && existing.facilityId !== actor.facilityId) {
+      throw new ClinicalForbiddenError(
+        "Staff may only update lab orders assigned to their own facility.",
       );
     }
 
@@ -944,16 +1210,29 @@ export async function createPresignedMediaUpload(
     );
     countryCode = validated.countryCode;
 
+    if (
+      (actor.role === "LAB_TECH" ||
+        actor.role === "CLINIC_STAFF" ||
+        actor.role === "HOSPITAL_ADMIN") &&
+      !actor.facilityId
+    ) {
+      throw new ClinicalForbiddenError(
+        "Facility assignment is required to upload clinical media.",
+      );
+    }
+
     if (input.labOrderId) {
       const labRes = await client.query<{
         id: string;
         patientUserId: string;
         countryCode: string;
+        facilityId: string;
       }>(
         `SELECT
            id,
            patient_user_id AS "patientUserId",
-           country_code AS "countryCode"
+           country_code AS "countryCode",
+           facility_id AS "facilityId"
          FROM lab_orders WHERE id = $1`,
         [input.labOrderId],
       );
@@ -964,6 +1243,24 @@ export async function createPresignedMediaUpload(
       if (lab.patientUserId !== input.patientUserId || lab.countryCode !== countryCode) {
         throw new ClinicalBadRequestError(
           "Referenced lab order does not match patient or CountryPack.",
+        );
+      }
+      if (actor.role === "LAB_TECH" && lab.facilityId !== actor.facilityId) {
+        throw new ClinicalForbiddenError(
+          "Lab technicians may only upload reports for lab orders assigned to their own facility.",
+        );
+      }
+    } else if (actor.role === "LAB_TECH") {
+      const hasLabRes = await client.query<{ hasLab: boolean }>(
+        `SELECT EXISTS (
+           SELECT 1 FROM lab_orders
+           WHERE patient_user_id = $1 AND facility_id = $2
+         ) AS "hasLab"`,
+        [input.patientUserId, actor.facilityId],
+      );
+      if (!hasLabRes.rows[0]?.hasLab) {
+        throw new ClinicalForbiddenError(
+          "Lab technicians may only upload media for patients with lab orders at their assigned facility.",
         );
       }
     }
@@ -1107,12 +1404,14 @@ export async function confirmClinicalMediaUpload(
       "Cross-country clinical media confirmation is forbidden.",
     );
   }
-  if (
-    (actor.role === "PATIENT" || actor.role === "CAREGIVER") &&
-    existing.patientUserId !== actor.sub
-  ) {
+  const canConfirm =
+    actor.role === "OPS_ADMIN" ||
+    existing.uploadedByUserId === actor.sub ||
+    ((actor.role === "PATIENT" || actor.role === "CAREGIVER") &&
+      existing.patientUserId === actor.sub);
+  if (!canConfirm) {
     throw new ClinicalForbiddenError(
-      "Cannot confirm medical media uploaded for another patient.",
+      "Cannot confirm clinical media uploaded by another user.",
     );
   }
 
@@ -1211,29 +1510,103 @@ export async function listClinicalMediaScoped(
   query: ClinicalFilterQuery,
 ): Promise<ClinicalMediaObjectSummary[]> {
   const scope = resolveScopedPatientAndCountry(actor, query);
+  if (
+    (actor.role === "CLINIC_STAFF" || actor.role === "HOSPITAL_ADMIN") &&
+    !actor.facilityId
+  ) {
+    throw new ClinicalForbiddenError(
+      "Facility assignment is required to view clinical media.",
+    );
+  }
+  if (actor.role === "LAB_TECH" && !actor.facilityId) {
+    return [];
+  }
+
+  const actorScopeMode =
+    actor.role === "DOCTOR" || actor.role === "NURSE"
+      ? "PRACTITIONER"
+      : actor.role === "LAB_TECH"
+        ? "LAB_TECH"
+        : actor.role === "CLINIC_STAFF" || actor.role === "HOSPITAL_ADMIN"
+          ? "FACILITY_STAFF"
+          : "UNRESTRICTED";
+
   const res = await pool.query(
     `SELECT
-       id,
-       country_code AS "countryCode",
-       patient_user_id AS "patientUserId",
-       lab_order_id AS "labOrderId",
-       uploaded_by_user_id AS "uploadedByUserId",
-       media_category AS "mediaCategory",
-       object_key AS "objectKey",
-       file_name AS "fileName",
-       mime_type AS "mimeType",
-       size_bytes AS "sizeBytes",
-       confirmed_size_bytes AS "confirmedSizeBytes",
-       upload_status AS "uploadStatus",
-       sha256_checksum AS "sha256Checksum",
-       CASE WHEN confirmed_at IS NULL THEN NULL ELSE to_char(confirmed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END AS "confirmedAtIso",
-       to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "createdAtIso"
-     FROM clinical_media_objects
-     WHERE ($1::text IS NULL OR country_code = $1)
-       AND ($2::uuid IS NULL OR patient_user_id = $2)
-     ORDER BY created_at DESC
+       cmo.id,
+       cmo.country_code AS "countryCode",
+       cmo.patient_user_id AS "patientUserId",
+       cmo.lab_order_id AS "labOrderId",
+       cmo.uploaded_by_user_id AS "uploadedByUserId",
+       cmo.media_category AS "mediaCategory",
+       cmo.object_key AS "objectKey",
+       cmo.file_name AS "fileName",
+       cmo.mime_type AS "mimeType",
+       cmo.size_bytes AS "sizeBytes",
+       cmo.confirmed_size_bytes AS "confirmedSizeBytes",
+       cmo.upload_status AS "uploadStatus",
+       cmo.sha256_checksum AS "sha256Checksum",
+       CASE WHEN cmo.confirmed_at IS NULL THEN NULL ELSE to_char(cmo.confirmed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END AS "confirmedAtIso",
+       to_char(cmo.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "createdAtIso"
+     FROM clinical_media_objects cmo
+     WHERE ($1::text IS NULL OR cmo.country_code = $1)
+       AND ($2::uuid IS NULL OR cmo.patient_user_id = $2)
+       AND (
+         $4::text = 'UNRESTRICTED'
+         OR (
+           $4::text = 'LAB_TECH' AND (
+             cmo.uploaded_by_user_id = $5::uuid
+             OR ($6::uuid IS NOT NULL AND EXISTS (
+               SELECT 1 FROM lab_orders lo
+               WHERE lo.id = cmo.lab_order_id
+                 AND lo.facility_id = $6::uuid
+             ))
+           )
+         )
+         OR (
+           $4::text = 'FACILITY_STAFF' AND $6::uuid IS NOT NULL AND (
+             cmo.uploaded_by_user_id = $5::uuid
+             OR EXISTS (SELECT 1 FROM lab_orders lo WHERE lo.id = cmo.lab_order_id AND lo.facility_id = $6::uuid)
+             OR EXISTS (SELECT 1 FROM appointments a WHERE a.patient_user_id = cmo.patient_user_id AND a.facility_id = $6::uuid)
+             OR EXISTS (SELECT 1 FROM visit_notes vn WHERE vn.patient_user_id = cmo.patient_user_id AND vn.facility_id = $6::uuid)
+           )
+         )
+         OR (
+           $4::text = 'PRACTITIONER' AND (
+             cmo.uploaded_by_user_id = $5::uuid
+             OR EXISTS (
+               SELECT 1 FROM appointments a
+               WHERE a.patient_user_id = cmo.patient_user_id
+                 AND (a.doctor_user_id = $5::uuid OR ($6::uuid IS NOT NULL AND a.facility_id = $6::uuid))
+             )
+             OR EXISTS (
+               SELECT 1 FROM visit_notes vn
+               WHERE vn.patient_user_id = cmo.patient_user_id
+                 AND (vn.doctor_user_id = $5::uuid OR ($6::uuid IS NOT NULL AND vn.facility_id = $6::uuid))
+             )
+             OR EXISTS (
+               SELECT 1 FROM lab_orders lo
+               WHERE lo.patient_user_id = cmo.patient_user_id
+                 AND (lo.ordered_by_doctor_id = $5::uuid OR ($6::uuid IS NOT NULL AND lo.facility_id = $6::uuid))
+             )
+             OR EXISTS (
+               SELECT 1 FROM patient_medical_profiles pmp
+               WHERE pmp.user_id = cmo.patient_user_id
+                 AND (pmp.primary_doctor_user_id = $5::uuid OR ($6::uuid IS NOT NULL AND pmp.preferred_facility_id = $6::uuid))
+             )
+           )
+         )
+       )
+     ORDER BY cmo.created_at DESC
      LIMIT $3`,
-    [scope.countryCode, scope.patientUserId, query.limit],
+    [
+      scope.countryCode,
+      scope.patientUserId,
+      query.limit,
+      actorScopeMode,
+      actor.sub,
+      actor.facilityId ?? null,
+    ],
   );
 
   if (

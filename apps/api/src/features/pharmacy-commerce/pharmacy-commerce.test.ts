@@ -150,6 +150,11 @@ describe("api slice 8 pharmacy-commerce: catalog, atomic stock locks, Rx validat
       `UPDATE facilities SET verification_status = 'VERIFIED' WHERE id = $1`,
       [pharmacy.id],
     );
+    await pool.query(
+      `UPDATE users SET facility_id = $1, credential_verified = TRUE, account_status = 'ACTIVE' WHERE id = $2`,
+      [pharmacy.id, pharmMa.user.id],
+    );
+    await redis.del(`medisync:auth:state:${pharmMa.user.id}`);
 
     // 2. Pharmacist creates OTC item with stock = 1 (to test race) + Rx item with stock = 10
     const otcCreate = await app.inject({

@@ -423,7 +423,7 @@ export function ClinicalConsultationDesk({
   return (
     <div dir={isRtl ? "rtl" : "ltr"} className="space-y-5">
       {/* 1. Persistent Clinical Patient Banner (Epic / Doctolib Pro Header) */}
-      <section className="rounded-2xl border border-[#BFDBFE] bg-gradient-to-r from-[#EBF4FF]/80 via-white to-white p-4 shadow-[0_6px_22px_-12px_rgba(0,102,204,0.14)] sm:p-5">
+      <section className="rounded-2xl border border-slate-200 bg-gradient-to-r from-[#F1F5F9]/80 via-white to-white p-4 shadow-[0_6px_22px_-12px_rgba(0,102,204,0.14)] sm:p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0 flex-1">
             <EntityPicker
@@ -447,7 +447,7 @@ export function ClinicalConsultationDesk({
             {patientProfile?.dateOfBirth ? (
               <span
                 dir="ltr"
-                className="rounded-full border border-[#D7E4F2] bg-white px-2.5 py-1 font-mono-tabular text-[11px] font-semibold text-[#2F4661]"
+                className="rounded-full border border-slate-200/85 bg-white px-2.5 py-1 font-mono-tabular text-[11px] font-semibold text-slate-700"
               >
                 {ui.dob}: {patientProfile.dateOfBirth}
               </span>
@@ -456,7 +456,7 @@ export function ClinicalConsultationDesk({
               <a
                 href={`tel:${patientProfile.emergencyContactPhone}`}
                 dir="ltr"
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#CBDDF0] bg-white px-3 text-xs font-semibold text-[#0F243E] transition-colors hover:border-[#0066CC] hover:text-[#0066CC]"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-slate-200/85 bg-white px-3 text-xs font-semibold text-[#0B192C] transition-colors hover:border-[#0066CC] hover:text-[#0066CC]"
               >
                 <Phone className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
                 <span>ICE: {patientProfile.emergencyContactPhone}</span>
@@ -488,9 +488,9 @@ export function ClinicalConsultationDesk({
 
         {/* High-Visibility Patient Allergy & Chronic Context Bar */}
         {patientProfileLoading ? (
-          <p className="mt-3 text-xs text-[#6B829D]">{ui.loadingEhr}</p>
+          <p className="mt-3 text-xs text-slate-400">{ui.loadingEhr}</p>
         ) : patientProfile ? (
-          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#D7E4F2]/70 pt-3 text-xs">
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200/85/70 pt-3 text-xs">
             {patientProfile.allergies.length > 0 ? (
               <div className="flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3 py-1.5 font-bold text-rose-950">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
@@ -502,19 +502,19 @@ export function ClinicalConsultationDesk({
                 </span>
               </div>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#B2E5DC] bg-[#E6F7F4] px-3 py-1.5 font-semibold text-[#0B6B5C]">
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 font-semibold text-emerald-700">
                 {ui.nkda}
               </span>
             )}
             {patientProfile.chronicConditions.length > 0 ? (
-              <span className="rounded-xl border border-[#D7E4F2] bg-white px-3 py-1.5 text-[#2F4661]">
-                <strong className="text-[#0F243E]">{ui.conditions}</strong>{" "}
+              <span className="rounded-xl border border-slate-200/85 bg-white px-3 py-1.5 text-slate-700">
+                <strong className="text-[#0B192C]">{ui.conditions}</strong>{" "}
                 {patientProfile.chronicConditions.join(", ")}
               </span>
             ) : null}
             {patientProfile.currentMedications.length > 0 ? (
-              <span className="rounded-xl border border-[#D7E4F2] bg-white px-3 py-1.5 text-[#2F4661]">
-                <strong className="text-[#0F243E]">{ui.activeMeds}</strong>{" "}
+              <span className="rounded-xl border border-slate-200/85 bg-white px-3 py-1.5 text-slate-700">
+                <strong className="text-[#0B192C]">{ui.activeMeds}</strong>{" "}
                 {patientProfile.currentMedications.join(", ")}
               </span>
             ) : null}
@@ -523,14 +523,14 @@ export function ClinicalConsultationDesk({
       </section>
 
       {/* 2. Clinical Encounter Editor: Live Vitals + SOAP Note + ICD-10 Chips */}
-      <section className="rounded-2xl border border-[#D7E4F2] bg-white p-4 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
-        <div className="space-y-2.5 border-b border-[#E8F1FA] pb-3.5">
+      <section className="rounded-2xl border border-slate-200/85 bg-white p-4 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
+        <div className="space-y-2.5 border-b border-slate-100 pb-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EBF4FF] text-[#0066CC]">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#0066CC]">
                 <Stethoscope className="h-4.5 w-4.5" aria-hidden="true" />
               </span>
-              <h2 className="font-editorial text-base font-bold text-[#0F243E]">
+              <h2 className="font-editorial text-base font-bold text-[#0B192C]">
                 {isNurse ? ui.nurseHeading : c.doctorTab.heading}
               </h2>
             </div>
@@ -553,7 +553,7 @@ export function ClinicalConsultationDesk({
                   setHeartRate(tpl.vitals.hr);
                   setIncludeVitals(true);
                 }}
-                className="min-h-[30px] rounded-full border border-[#BFDBFE] bg-[#EBF4FF] px-2.5 py-1 text-[11px] font-semibold text-[#0052A3] transition-colors hover:bg-[#0066CC] hover:text-white active:scale-95"
+                className="min-h-[30px] rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-[#0B192C] transition-colors hover:bg-[#0066CC] hover:text-white active:scale-95"
               >
                 {tpl.labels[locale]}
               </button>
@@ -646,7 +646,7 @@ export function ClinicalConsultationDesk({
             <div className="sm:w-64">
               <label
                 htmlFor="clin-icd10"
-                className="block text-xs font-semibold text-[#2F4661]"
+                className="block text-xs font-semibold text-slate-700"
               >
                 {c.doctorTab.icd10Label}
               </label>
@@ -657,7 +657,7 @@ export function ClinicalConsultationDesk({
                 value={icd10Input}
                 onChange={(e) => setIcd10Input(e.target.value)}
                 placeholder="I10, E11.9"
-                className="mt-1 h-9 w-full rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 font-mono-tabular text-xs font-semibold text-[#0F243E] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+                className="mt-1 h-9 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 font-mono-tabular text-xs font-semibold text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
               />
             </div>
             <div className="flex flex-1 flex-wrap items-center gap-1.5">
@@ -670,8 +670,8 @@ export function ClinicalConsultationDesk({
                     onClick={() => toggleIcdCode(chip.code)}
                     className={`min-h-[28px] rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors active:scale-95 ${
                       selected
-                        ? "border-[#0052A3] bg-[#0066CC] text-white"
-                        : "border-[#D7E4F2] bg-[#F8FBFE] text-[#4A627D] hover:border-[#0066CC] hover:text-[#0066CC]"
+                        ? "border-[#0B192C] bg-[#0066CC] text-white"
+                        : "border-slate-200/85 bg-[#FAFBFD] text-slate-600 hover:border-[#0066CC] hover:text-[#0066CC]"
                     }`}
                   >
                     <span dir="ltr" className="font-mono-tabular font-bold">
@@ -691,7 +691,7 @@ export function ClinicalConsultationDesk({
           className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"
         >
           <div>
-            <label htmlFor="clin-soap-subjective" className="block text-xs font-semibold text-[#2F4661]">
+            <label htmlFor="clin-soap-subjective" className="block text-xs font-semibold text-slate-700">
               {c.doctorTab.subjectiveLabel}
             </label>
             <textarea
@@ -701,11 +701,11 @@ export function ClinicalConsultationDesk({
               value={subjective}
               onChange={(e) => setSubjective(e.target.value)}
               placeholder={c.doctorTab.subjectivePlaceholder}
-              className="mt-1 w-full rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 py-2 text-xs text-[#0F243E] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 py-2 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
             />
           </div>
           <div>
-            <label htmlFor="clin-soap-objective" className="block text-xs font-semibold text-[#2F4661]">
+            <label htmlFor="clin-soap-objective" className="block text-xs font-semibold text-slate-700">
               {c.doctorTab.objectiveLabel}
             </label>
             <textarea
@@ -715,11 +715,11 @@ export function ClinicalConsultationDesk({
               value={objective}
               onChange={(e) => setObjective(e.target.value)}
               placeholder={c.doctorTab.objectivePlaceholder}
-              className="mt-1 w-full rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 py-2 text-xs text-[#0F243E] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 py-2 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
             />
           </div>
           <div>
-            <label htmlFor="clin-soap-assessment" className="block text-xs font-semibold text-[#2F4661]">
+            <label htmlFor="clin-soap-assessment" className="block text-xs font-semibold text-slate-700">
               {c.doctorTab.assessmentLabel}
             </label>
             <textarea
@@ -729,11 +729,11 @@ export function ClinicalConsultationDesk({
               value={assessment}
               onChange={(e) => setAssessment(e.target.value)}
               placeholder={c.doctorTab.assessmentPlaceholder}
-              className="mt-1 w-full rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 py-2 text-xs text-[#0F243E] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 py-2 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
             />
           </div>
           <div>
-            <label htmlFor="clin-soap-plan" className="block text-xs font-semibold text-[#2F4661]">
+            <label htmlFor="clin-soap-plan" className="block text-xs font-semibold text-slate-700">
               {c.doctorTab.planLabel}
             </label>
             <textarea
@@ -743,7 +743,7 @@ export function ClinicalConsultationDesk({
               value={plan}
               onChange={(e) => setPlan(e.target.value)}
               placeholder={c.doctorTab.planPlaceholder}
-              className="mt-1 w-full rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 py-2 text-xs text-[#0F243E] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 py-2 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
             />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 sm:col-span-2">
@@ -765,7 +765,7 @@ export function ClinicalConsultationDesk({
                   setAssessment("");
                   setPlan("");
                 }}
-                className="text-xs font-semibold text-[#6B829D] hover:text-[#0F243E]"
+                className="text-xs font-semibold text-slate-400 hover:text-[#0B192C]"
               >
                 {ui.clearDraft}
               </button>
@@ -776,17 +776,17 @@ export function ClinicalConsultationDesk({
 
       {/* 3. Industrial Multi-Drug QR E-Prescription Builder (with Real-Time Allergy CDS) */}
       {!isNurse ? (
-        <section className="rounded-2xl border border-[#D7E4F2] bg-white p-4 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8F1FA] pb-3.5">
+        <section className="rounded-2xl border border-slate-200/85 bg-white p-4 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F7F4] text-[#0F9D88]">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
                 <Pill className="h-4.5 w-4.5" aria-hidden="true" />
               </span>
-              <h3 className="font-editorial text-base font-bold text-[#0F243E]">
+              <h3 className="font-editorial text-base font-bold text-[#0B192C]">
                 {ui.rxTitle}
               </h3>
             </div>
-            <span className="rounded-full border border-[#B2E5DC] bg-[#E6F7F4] px-3 py-1 font-mono-tabular text-xs font-bold text-[#0B6B5C]">
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono-tabular text-xs font-bold text-emerald-700">
               {ui.medReady(effectiveRxMedications.length)}
             </span>
           </div>
@@ -861,7 +861,7 @@ export function ClinicalConsultationDesk({
                     instructions: preset.note,
                   })
                 }
-                className="min-h-[30px] rounded-full border border-[#B2E5DC] bg-[#E6F7F4] px-2.5 py-1 text-[11px] font-semibold text-[#0B6B5C] transition-colors hover:bg-[#0F9D88] hover:text-white active:scale-95"
+                className="min-h-[30px] rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-600 hover:text-white active:scale-95"
               >
                 {preset.label}
               </button>
@@ -870,20 +870,20 @@ export function ClinicalConsultationDesk({
 
           {/* Queued Multi-Drug Lines */}
           {rxQueue.length > 0 ? (
-            <ul className="mt-3 space-y-2 rounded-2xl border border-[#D7E4F2] bg-[#F8FBFE] p-3">
+            <ul className="mt-3 space-y-2 rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-3">
               {rxQueue.map((item, idx) => (
                 <li
                   key={`${item.name}-${idx}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E8F1FA] bg-white px-3 py-2 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-white px-3 py-2 text-xs"
                 >
                   <div className="min-w-0 flex-1">
-                      <p className="font-bold text-[#0F243E]">
+                      <p className="font-bold text-[#0B192C]">
                       {idx + 1}. {item.name}{" "}
                       <span dir="ltr" className="inline-block font-mono-tabular text-[#0066CC]">
                         {item.dosage}
                       </span>
                     </p>
-                    <p className="text-[11px] text-[#556E89]">
+                    <p className="text-[11px] text-slate-500">
                       {item.frequency} · {item.durationDays}{" "}
                       {locale === "fr" ? "jours" : locale === "ar" ? "أيام" : "days"}
                       {item.instructions ? ` · ${item.instructions}` : ""}
@@ -910,7 +910,7 @@ export function ClinicalConsultationDesk({
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <div className="lg:col-span-2">
-                <label htmlFor="clin-rx-med" className="block text-xs font-semibold text-[#2F4661]">
+                <label htmlFor="clin-rx-med" className="block text-xs font-semibold text-slate-700">
                   {c.doctorTab.medicationLabel}
                 </label>
                 <input
@@ -920,11 +920,11 @@ export function ClinicalConsultationDesk({
                   value={rxMedName}
                   onChange={(e) => setRxMedName(e.target.value)}
                   placeholder="e.g., Amlodipine"
-                  className="mt-1 h-9 w-full rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 text-xs text-[#0F243E] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                 />
               </div>
               <div>
-                <label htmlFor="clin-rx-dosage" className="block text-xs font-semibold text-[#2F4661]">
+                <label htmlFor="clin-rx-dosage" className="block text-xs font-semibold text-slate-700">
                   {c.doctorTab.dosageLabel}
                 </label>
                 <input
@@ -935,11 +935,11 @@ export function ClinicalConsultationDesk({
                   value={rxDosage}
                   onChange={(e) => setRxDosage(e.target.value)}
                   placeholder="5 mg"
-                  className="mt-1 h-9 w-full rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 text-xs text-[#0F243E] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                 />
               </div>
               <div>
-                <label htmlFor="clin-rx-frequency" className="block text-xs font-semibold text-[#2F4661]">
+                <label htmlFor="clin-rx-frequency" className="block text-xs font-semibold text-slate-700">
                   {c.doctorTab.frequencyLabel}
                 </label>
                 <input
@@ -949,7 +949,7 @@ export function ClinicalConsultationDesk({
                   value={rxFrequency}
                   onChange={(e) => setRxFrequency(e.target.value)}
                   placeholder="Once daily"
-                  className="mt-1 h-9 w-full rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 text-xs text-[#0F243E] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                 />
                 <div className="mt-1 flex flex-wrap gap-1">
                   {RX_FREQUENCY_PILLS[locale].map((fp) => (
@@ -960,7 +960,7 @@ export function ClinicalConsultationDesk({
                       className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition ${
                         rxFrequency === fp.value
                           ? "bg-[#0066CC] text-white"
-                          : "bg-[#F3F8FD] text-[#4A627D] hover:text-[#0066CC]"
+                          : "bg-[#FAFBFD] text-slate-600 hover:text-[#0066CC]"
                       }`}
                     >
                       {fp.label}
@@ -969,7 +969,7 @@ export function ClinicalConsultationDesk({
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#2F4661]">
+                <label className="block text-xs font-semibold text-slate-700">
                   {c.doctorTab.daysLabel}
                 </label>
                 <div className="mt-1 flex flex-wrap items-center gap-1">
@@ -981,7 +981,7 @@ export function ClinicalConsultationDesk({
                       className={`h-9 min-w-[34px] rounded-lg border px-2 font-mono-tabular text-[11px] font-bold transition ${
                         rxDurationDays === String(days)
                           ? "border-[#0066CC] bg-[#0066CC] text-white"
-                          : "border-[#D7E4F2] bg-[#F8FBFE] text-[#2F4661] hover:border-[#0066CC]"
+                          : "border-slate-200/85 bg-[#FAFBFD] text-slate-700 hover:border-[#0066CC]"
                       }`}
                     >
                       {formatRxDurationChip(days, locale)}
@@ -997,14 +997,14 @@ export function ClinicalConsultationDesk({
                 value={rxInstructions}
                 onChange={(e) => setRxInstructions(e.target.value)}
                 placeholder={ui.lineInstrPlaceholder}
-                className="h-9 w-full rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 text-xs text-[#0F243E] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+                className="h-9 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
               />
               <input
                 type="text"
                 value={rxGeneralNotes}
                 onChange={(e) => setRxGeneralNotes(e.target.value)}
                 placeholder={ui.generalNotePlaceholder}
-                className="h-9 w-full rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 text-xs text-[#0F243E] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+                className="h-9 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
               />
             </div>
 
@@ -1045,16 +1045,16 @@ export function ClinicalConsultationDesk({
       ) : null}
 
       {/* 4. Patient Longitudinal Chart History (Scoped to Patient or All + Instant Search + 1-Click Rx Renewal) */}
-      <section className="space-y-4 rounded-2xl border border-[#D7E4F2] bg-white p-4 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E8F1FA] pb-3">
-          <h3 className="font-editorial text-sm font-bold text-[#0F243E]">
+      <section className="space-y-4 rounded-2xl border border-slate-200/85 bg-white p-4 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
+          <h3 className="font-editorial text-sm font-bold text-[#0B192C]">
             {c.doctorTab.historyTitle(scopedNotes.length)} ·{" "}
             {scopedPrescriptions.length} E-Rx
           </h3>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex items-center">
               <Search
-                className="pointer-events-none absolute start-2.5 h-3.5 w-3.5 text-[#6B829D]"
+                className="pointer-events-none absolute start-2.5 h-3.5 w-3.5 text-slate-400"
                 aria-hidden="true"
               />
               <input
@@ -1062,17 +1062,17 @@ export function ClinicalConsultationDesk({
                 value={historySearch}
                 onChange={(e) => setHistorySearch(e.target.value)}
                 placeholder={ui.filterPlaceholder}
-                className="h-8 w-44 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] pe-2.5 ps-8 text-xs text-[#0F243E] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+                className="h-8 w-44 rounded-xl border border-slate-200/85 bg-[#FAFBFD] pe-2.5 ps-8 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
               />
             </div>
-            <div className="inline-flex rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-0.5">
+            <div className="inline-flex rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-0.5">
               <button
                 type="button"
                 onClick={() => setChartScope("PATIENT")}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                   chartScope === "PATIENT"
                     ? "bg-[#0066CC] text-white"
-                    : "text-[#4A627D] hover:text-[#0F243E]"
+                    : "text-slate-600 hover:text-[#0B192C]"
                 }`}
               >
                 {ui.thisPatient}
@@ -1083,7 +1083,7 @@ export function ClinicalConsultationDesk({
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                   chartScope === "ALL"
                     ? "bg-[#0066CC] text-white"
-                    : "text-[#4A627D] hover:text-[#0F243E]"
+                    : "text-slate-600 hover:text-[#0B192C]"
                 }`}
               >
                 {ui.allPatients(visitNotes.length)}
@@ -1094,7 +1094,7 @@ export function ClinicalConsultationDesk({
 
         {/* Encounter History */}
         {scopedNotes.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-[#CBDDF0] bg-[#F8FBFE] p-4 text-xs text-[#556E89]">
+          <p className="rounded-xl border border-dashed border-slate-200/85 bg-[#FAFBFD] p-4 text-xs text-slate-500">
             {c.doctorTab.historyEmpty(
               formatCountryDisplayName(selectedCountry, selectedCountry, locale),
             )}
@@ -1104,10 +1104,10 @@ export function ClinicalConsultationDesk({
             {scopedNotes.map((note) => (
               <li
                 key={note.id}
-                className="rounded-2xl border border-[#E8F1FA] bg-[#F8FBFE] p-3.5 text-xs"
+                className="rounded-2xl border border-slate-100 bg-[#FAFBFD] p-3.5 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 font-bold text-[#0F243E]">
+                  <span className="flex items-center gap-2 font-bold text-[#0B192C]">
                     <EntityAvatar
                       name={note.doctorName}
                       role="DOCTOR"
@@ -1136,7 +1136,7 @@ export function ClinicalConsultationDesk({
                           return parts.length > 0 ? (
                             <span
                               dir="ltr"
-                              className="rounded-full border border-[#BFDBFE] bg-white px-2.5 py-0.5 font-mono-tabular text-[10.5px] font-bold text-[#0052A3]"
+                              className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-mono-tabular text-[10.5px] font-bold text-[#0B192C]"
                             >
                               {parts.join(" · ")}
                             </span>
@@ -1145,24 +1145,24 @@ export function ClinicalConsultationDesk({
                       : null}
                     <span
                       dir="ltr"
-                      className="rounded-full bg-[#E6F7F4] px-2 py-0.5 font-mono-tabular text-[10.5px] font-bold text-[#0B6B5C]"
+                      className="rounded-full bg-emerald-50 px-2 py-0.5 font-mono-tabular text-[10.5px] font-bold text-emerald-700"
                     >
                       {note.icd10Codes.join(", ") || c.doctorTab.unspecifiedCode}
                     </span>
                     <span
                       dir="ltr"
-                      className="font-mono-tabular text-[10.5px] text-[#6B829D]"
+                      className="font-mono-tabular text-[10.5px] text-slate-400"
                     >
                       {note.createdAtIso.slice(0, 10)}
                     </span>
                   </div>
                 </div>
-                <p className="mt-2 text-[#2F4661]">
-                  <strong className="text-[#0F243E]">
+                <p className="mt-2 text-slate-700">
+                  <strong className="text-[#0B192C]">
                     {c.doctorTab.assessmentInlinePrefix}
                   </strong>{" "}
                   <bdi dir="auto">{note.assessment}</bdi> —{" "}
-                  <strong className="text-[#0F243E]">
+                  <strong className="text-[#0B192C]">
                     {c.doctorTab.planInlinePrefix}
                   </strong>{" "}
                   <bdi dir="auto">{note.plan}</bdi>
@@ -1174,8 +1174,8 @@ export function ClinicalConsultationDesk({
 
         {/* Signed QR Prescriptions with 1-Click Renew */}
         {scopedPrescriptions.length > 0 ? (
-          <div className="space-y-2.5 border-t border-[#E8F1FA] pt-4">
-            <h4 className="text-xs font-bold uppercase tracking-wide text-[#556E89]">
+          <div className="space-y-2.5 border-t border-slate-100 pt-4">
+            <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">
               {c.doctorTab.qrPrescriptionsTitle(scopedPrescriptions.length)}
             </h4>
             <div className="space-y-2.5">
@@ -1187,7 +1187,7 @@ export function ClinicalConsultationDesk({
                       <button
                         type="button"
                         onClick={() => handleRenewPrescription(rx)}
-                        className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-[#BFDBFE] bg-[#EBF4FF] px-2.5 py-1 text-[11px] font-semibold text-[#0052A3] transition-colors hover:bg-[#0066CC] hover:text-white active:scale-95"
+                        className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-[#0B192C] transition-colors hover:bg-[#0066CC] hover:text-white active:scale-95"
                       >
                         <RotateCcw className="h-3 w-3" aria-hidden="true" />
                         <span>{ui.renewRx}</span>

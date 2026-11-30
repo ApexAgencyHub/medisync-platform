@@ -52,9 +52,10 @@ const PLACEHOLDER_SECRET_PATTERN =
 
 const ApiEnvSchema = z
   .object({
-    NODE_ENV: z
-      .enum(["development", "test", "production"])
-      .default("development"),
+    NODE_ENV: z.preprocess(
+      emptyToUndefined,
+      z.enum(["development", "test", "production"]).optional(),
+    ),
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     HOST: z.string().min(1).default("127.0.0.1"),
     DEFAULT_COUNTRY_CODE: z.string().regex(/^[A-Z]{2,4}$/).default("INTL"),
@@ -133,7 +134,24 @@ const ApiEnvSchema = z
     ),
     ALLOW_SIMULATED_PAYMENTS: optionalBooleanFlag,
     ENABLE_DEV_OTP_PREVIEW: optionalBooleanFlag,
+    ALLOW_DEV_SEED: optionalBooleanFlag,
     COOKIE_SECURE: optionalBooleanFlag,
+    GUEST_RATE_LIMIT_MAX: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(1000).optional(),
+    ),
+    MAX_OPEN_DISPATCHES_PER_PATIENT: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(50).optional(),
+    ),
+    DISPATCH_RATE_LIMIT_MAX: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(100).optional(),
+    ),
+    PHARMACY_UNPAID_ORDER_TTL_MINUTES: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(1440).optional(),
+    ),
     SMTP_WEBHOOK_URL: optionalTrimmedUrl,
     SMS_WEBHOOK_URL: optionalTrimmedUrl,
     PAYMENT_WEBHOOK_SECRET: z.preprocess(
@@ -153,9 +171,31 @@ const ApiEnvSchema = z
       emptyToUndefined,
       z.coerce.number().int().min(60).max(86400).optional(),
     ),
+    METRICS_SCRAPE_TOKEN: z.preprocess(
+      emptyToUndefined,
+      z.string().trim().min(16).optional(),
+    ),
+    METRICS_TOKEN: z.preprocess(
+      emptyToUndefined,
+      z.string().trim().min(16).optional(),
+    ),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== "production") return;
+    if (env.ENABLE_DEV_OTP_PREVIEW === true) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["ENABLE_DEV_OTP_PREVIEW"],
+        message: "ENABLE_DEV_OTP_PREVIEW=true is forbidden when NODE_ENV=production.",
+      });
+    }
+    if (env.ALLOW_DEV_SEED === true) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["ALLOW_DEV_SEED"],
+        message: "ALLOW_DEV_SEED=true is forbidden when NODE_ENV=production.",
+      });
+    }
     const secretFields: Array<[keyof typeof env, string | undefined]> = [
       ["AUTH_SECRET", env.AUTH_SECRET],
       ["DATABASE_URL", env.DATABASE_URL],
@@ -206,6 +246,67 @@ export function readOptionalEnvBool(
   if (val === "true") return true;
   if (val === "false") return false;
   return undefined;
+}
+
+/**
+ * Safely reads an optional positive integer env variable, returning undefined if absent or invalid.
+ */
+export function readOptionalEnvPositiveInt(
+  name: string,
+  raw: NodeJS.ProcessEnv = process.env,
+): number | undefined {
+  const val = readOptionalEnvString(name, raw);
+  if (val === undefined) return undefined;
+  const parsed = Number.parseInt(val, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+/**
+ * Returns true only when running inside an automated test runner (Vitest or NODE_ENV=test).
+ */
+export function isTestRuntime(raw: NodeJS.ProcessEnv = process.env): boolean {
+  return raw.VITEST === "true" || raw.NODE_ENV === "test";
+}
+
+/**
+ * Safe-by-default check for exposing dev OTP preview codes.
+ * Defaults to false when NODE_ENV is unset; requires explicit ENABLE_DEV_OTP_PREVIEW=true
+ * (and NODE_ENV !== "production") OR running inside Vitest/test unless explicitly disabled.
+ */
+export function isDevOtpPreviewEnabled(
+  raw: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (raw.NODE_ENV === "production") return false;
+  const flag = readOptionalEnvBool("ENABLE_DEV_OTP_PREVIEW", raw);
+  if (flag === false) return false;
+  if (flag === true) return true;
+  return isTestRuntime(raw);
+}
+
+/**
+ * Safe-by-default check for auto-seeding demo accounts & exposing demo personas.
+ * Defaults to false when NODE_ENV is unset; requires explicit ALLOW_DEV_SEED=true
+ * (and NODE_ENV !== "production") OR running inside Vitest/test unless explicitly disabled.
+ */
+export function isDevSeedAllowed(
+  raw: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (raw.NODE_ENV === "production") return false;
+  const flag = readOptionalEnvBool("ALLOW_DEV_SEED", raw);
+  if (flag === false) return false;
+  if (flag === true) return true;
+  return isTestRuntime(raw);
+}
+
+/**
+ * Safe-by-default check for allowing unauthenticated /metrics scrapes.
+ * Requires explicit NODE_ENV=development or test runtime; unset NODE_ENV and production
+ * both default to requiring METRICS_SCRAPE_TOKEN / METRICS_TOKEN or OPS_ADMIN auth.
+ */
+export function isOpenMetricsAllowed(
+  raw: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return raw.NODE_ENV === "development" || isTestRuntime(raw);
 }
 
 export function loadApiEnv(raw: NodeJS.ProcessEnv = process.env): ApiEnv {

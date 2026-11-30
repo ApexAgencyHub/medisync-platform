@@ -5,7 +5,7 @@ import { resolvePublicApiUrl } from "@/shared/config/deployment";
 import { AppHeader } from "@/shared/ui/AppHeader";
 
 export const metadata: Metadata = {
-  title: "Ambulance & Medical Transport Dispatch — MediSync Global",
+  title: "Driver Workspace — MediSync",
   description:
     "Accept nearby emergency pickups, share live vehicle status, and coordinate direct hospital transfers.",
 };

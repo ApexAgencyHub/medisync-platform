@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CountryPackSchema } from "./country-pack.js";
+import type { LocaleCode } from "./pharmacy-commerce.js";
 
 /** Provider or care facility category supported by patient bookmarks. */
 export const BookmarkedEntityKindSchema = z.enum([
@@ -60,11 +61,18 @@ export interface VisitCountdownInfo {
 export function computeVisitCountdown(
   targetIso: string,
   referenceNowMs: number = Date.now(),
+  locale: LocaleCode = "en",
 ): VisitCountdownInfo {
   const targetMs = Date.parse(targetIso);
   if (!Number.isFinite(targetMs)) {
+    const label =
+      locale === "fr"
+        ? "Planifié"
+        : locale === "ar"
+          ? "مجدول"
+          : "Scheduled";
     return {
-      label: "Scheduled",
+      label,
       tone: "future",
       isPast: false,
       minutesRemaining: 0,
@@ -75,8 +83,14 @@ export function computeVisitCountdown(
   const minutesRemaining = Math.round(diffMs / 60_000);
 
   if (diffMs <= -60_000) {
+    const label =
+      locale === "fr"
+        ? "Passé / Terminé"
+        : locale === "ar"
+          ? "منتهي / مكتمل"
+          : "Past / Completed";
     return {
-      label: "Past / Completed",
+      label,
       tone: "past",
       isPast: true,
       minutesRemaining,
@@ -84,8 +98,14 @@ export function computeVisitCountdown(
   }
 
   if (diffMs <= 60_000) {
+    const label =
+      locale === "fr"
+        ? "Commence maintenant"
+        : locale === "ar"
+          ? "يبدأ الآن"
+          : "Starting now";
     return {
-      label: "Starting now",
+      label,
       tone: "urgent",
       isPast: false,
       minutesRemaining: Math.max(0, minutesRemaining),
@@ -93,8 +113,14 @@ export function computeVisitCountdown(
   }
 
   if (minutesRemaining < 60) {
+    const label =
+      locale === "fr"
+        ? `Dans ${minutesRemaining} min`
+        : locale === "ar"
+          ? `خلال ${minutesRemaining} د`
+          : `In ${minutesRemaining}m`;
     return {
-      label: `In ${minutesRemaining}m`,
+      label,
       tone: "urgent",
       isPast: false,
       minutesRemaining,
@@ -106,8 +132,20 @@ export function computeVisitCountdown(
   const hhmm = new Date(targetMs).toISOString().slice(11, 16);
 
   if (totalHours < 24) {
+    const label =
+      locale === "fr"
+        ? remMinutes > 0
+          ? `Dans ${totalHours}h ${remMinutes}m`
+          : `Dans ${totalHours}h`
+        : locale === "ar"
+          ? remMinutes > 0
+            ? `خلال ${totalHours} س ${remMinutes} د`
+            : `خلال ${totalHours} س`
+          : remMinutes > 0
+            ? `In ${totalHours}h ${remMinutes}m`
+            : `In ${totalHours}h`;
     return {
-      label: remMinutes > 0 ? `In ${totalHours}h ${remMinutes}m` : `In ${totalHours}h`,
+      label,
       tone: "upcoming",
       isPast: false,
       minutesRemaining,
@@ -116,8 +154,20 @@ export function computeVisitCountdown(
 
   const days = Math.floor(totalHours / 24);
   if (days < 14) {
+    const label =
+      locale === "fr"
+        ? `Dans ${days}j · ${hhmm}`
+        : locale === "ar"
+          ? days === 1
+            ? `خلال يوم · ${hhmm}`
+            : days === 2
+              ? `خلال يومين · ${hhmm}`
+              : days <= 10
+                ? `خلال ${days} أيام · ${hhmm}`
+                : `خلال ${days} يوماً · ${hhmm}`
+          : `In ${days}d · ${hhmm}`;
     return {
-      label: `In ${days}d · ${hhmm}`,
+      label,
       tone: "future",
       isPast: false,
       minutesRemaining,

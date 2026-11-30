@@ -79,4 +79,74 @@ describe("patient-care contracts and deadline helpers", () => {
       isPast: false,
     });
   });
+
+  it("localizes visit countdown labels cleanly in French (fr) and Arabic (ar)", () => {
+    const now = Date.parse("2026-11-14T10:00:00.000Z");
+
+    // French (fr)
+    expect(computeVisitCountdown("2026-11-14T09:40:00.000Z", now, "fr")).toMatchObject({
+      label: "Passé / Terminé",
+      tone: "past",
+      isPast: true,
+    });
+    expect(computeVisitCountdown("2026-11-14T10:00:30.000Z", now, "fr")).toMatchObject({
+      label: "Commence maintenant",
+      tone: "urgent",
+      isPast: false,
+    });
+    expect(computeVisitCountdown("2026-11-14T10:25:00.000Z", now, "fr")).toMatchObject({
+      label: "Dans 25 min",
+      tone: "urgent",
+      minutesRemaining: 25,
+    });
+    expect(computeVisitCountdown("2026-11-14T12:15:00.000Z", now, "fr")).toMatchObject({
+      label: "Dans 2h 15m",
+      tone: "upcoming",
+    });
+    expect(computeVisitCountdown("2026-11-14T13:00:00.000Z", now, "fr")).toMatchObject({
+      label: "Dans 3h",
+      tone: "upcoming",
+    });
+    expect(computeVisitCountdown("2026-11-17T14:30:00.000Z", now, "fr")).toMatchObject({
+      label: "Dans 3j · 14:30",
+      tone: "future",
+    });
+    expect(computeVisitCountdown("invalid-date", now, "fr")).toMatchObject({
+      label: "Planifié",
+      tone: "future",
+    });
+
+    // Arabic (ar)
+    expect(computeVisitCountdown("2026-11-14T09:40:00.000Z", now, "ar")).toMatchObject({
+      label: "منتهي / مكتمل",
+      tone: "past",
+      isPast: true,
+    });
+    expect(computeVisitCountdown("2026-11-14T10:00:30.000Z", now, "ar")).toMatchObject({
+      label: "يبدأ الآن",
+      tone: "urgent",
+      isPast: false,
+    });
+    expect(computeVisitCountdown("2026-11-14T10:25:00.000Z", now, "ar")).toMatchObject({
+      label: "خلال 25 د",
+      tone: "urgent",
+      minutesRemaining: 25,
+    });
+    expect(computeVisitCountdown("2026-11-14T12:15:00.000Z", now, "ar")).toMatchObject({
+      label: "خلال 2 س 15 د",
+      tone: "upcoming",
+    });
+    expect(computeVisitCountdown("2026-11-14T13:00:00.000Z", now, "ar")).toMatchObject({
+      label: "خلال 3 س",
+      tone: "upcoming",
+    });
+    expect(computeVisitCountdown("2026-11-17T14:30:00.000Z", now, "ar")).toMatchObject({
+      label: "خلال 3 أيام · 14:30",
+      tone: "future",
+    });
+    expect(computeVisitCountdown("invalid-date", now, "ar")).toMatchObject({
+      label: "مجدول",
+      tone: "future",
+    });
+  });
 });

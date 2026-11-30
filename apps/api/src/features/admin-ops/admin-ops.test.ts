@@ -33,6 +33,7 @@ describe("api slice 5 admin-ops: governance, RBAC, dispatch overrides, disputes 
 
   const runSuffix = crypto.randomBytes(4).toString("hex");
   const createdUserIds: string[] = [];
+  const createdFacilityIds: string[] = [];
   const createdDispatchIds: string[] = [];
   const createdDisputeIds: string[] = [];
 
@@ -75,6 +76,11 @@ describe("api slice 5 admin-ops: governance, RBAC, dispatch overrides, disputes 
         createdUserIds,
       ]);
     }
+    if (createdFacilityIds.length > 0) {
+      await pool.query("DELETE FROM facilities WHERE id = ANY($1::uuid[])", [
+        createdFacilityIds,
+      ]);
+    }
     await app.close();
     await redis.quit();
     await pool.end();
@@ -84,15 +90,16 @@ describe("api slice 5 admin-ops: governance, RBAC, dispatch overrides, disputes 
     role: "OPS_ADMIN" | "HOSPITAL_ADMIN",
     countryCode: string,
     label: string,
+    facilityId: string | null = null,
   ): Promise<AuthResponse> {
     const email = `s5-${label}-${runSuffix}@medisync.test`;
     const password = "StrongPassword!123";
     const passwordHash = await hashPassword(password);
     const inserted = await pool.query<{ id: string }>(
-      `INSERT INTO users (email, password_hash, full_name, role, country_code)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO users (email, password_hash, full_name, role, country_code, facility_id, account_status, credential_verified)
+       VALUES ($1, $2, $3, $4, $5, $6, 'ACTIVE', TRUE)
        RETURNING id`,
-      [email, passwordHash, `Slice5 ${label}`, role, countryCode],
+      [email, passwordHash, `Slice5 ${label}`, role, countryCode, facilityId],
     );
     const userId = inserted.rows[0]?.id;
     expect(userId).toBeTruthy();
@@ -105,6 +112,38 @@ describe("api slice 5 admin-ops: governance, RBAC, dispatch overrides, disputes 
     });
     expect(loginRes.statusCode).toBe(200);
     return loginRes.json() as AuthResponse;
+  }
+
+  async function seedVerifiedHospital(
+    ownerUserId: string,
+    countryCode: string,
+    label: string,
+    lat: number,
+    lng: number,
+  ): Promise<string> {
+    const res = await pool.query<{ id: string }>(
+      `INSERT INTO facilities (
+         country_code, kind, name, license_number, verification_status,
+         location, lat, lng, address, owner_user_id, open_status
+       )
+       VALUES (
+         $1, 'HOSPITAL', $2, $3, 'VERIFIED',
+         ST_SetSRID(ST_MakePoint($5, $4), 4326)::geography, $4, $5, $6, $7, 'OPEN'
+       )
+       RETURNING id`,
+      [
+        countryCode,
+        `Slice5 Hospital ${label} ${runSuffix}`,
+        `${countryCode}-S5-${label.toUpperCase()}-${runSuffix}`,
+        lat,
+        lng,
+        `100 Medical Ave ${label}`,
+        ownerUserId,
+      ],
+    );
+    const id = res.rows[0]!.id;
+    createdFacilityIds.push(id);
+    return id;
   }
 
   async function registerUser(
@@ -131,21 +170,37 @@ describe("api slice 5 admin-ops: governance, RBAC, dispatch overrides, disputes 
 
   it("enforces country isolation on admin overview, prevents OPS_ADMIN self-demotion, overrides dispatches, and resolves disputes with immutable audit trails", async () => {
     const opsAdmin = await seedPrivilegedUser("OPS_ADMIN", "MA", "ops");
+    const maHospitalId = await seedVerifiedHospital(
+      opsAdmin.user.id,
+      "MA",
+      "ma",
+      33.5731,
+      -7.5898,
+    );
+    const usHospitalId = await seedVerifiedHospital(
+      opsAdmin.user.id,
+      "US",
+      "us",
+      40.7644,
+      -73.9547,
+    );
     const maHospitalAdmin = await seedPrivilegedUser(
       "HOSPITAL_ADMIN",
       "MA",
       "hosp-ma",
+      maHospitalId,
     );
     const usHospitalAdmin = await seedPrivilegedUser(
       "HOSPITAL_ADMIN",
       "US",
       "hosp-us",
+      usHospitalId,
     );
     const patient = await registerUser("PATIENT", "MA", "patient");
     const driverMa = await registerUser("DRIVER", "MA", "driver-ma");
     const driverUs = await registerUser("DRIVER", "US", "driver-us");
 
-    // 1. Overview RBAC & Country scoping
+    // 1. Overview RBAC & Country/Facility scoping
     const patientOverviewRes = await app.inject({
       method: "GET",
       url: "/v1/admin/overview",
@@ -168,7 +223,8 @@ describe("api slice 5 admin-ops: governance, RBAC, dispatch overrides, disputes 
     expect(maOverviewRes.statusCode).toBe(200);
     const maOverview = maOverviewRes.json() as AdminOverviewResponse;
     expect(maOverview.overview.countryCode).toBe("MA");
-    expect(maOverview.overview.totalUsers).toBeGreaterThanOrEqual(4);
+    expect(maOverview.overview.totalUsers).toBeGreaterThanOrEqual(1);
+    expect(maOverview.overview.totalFacilities).toBe(1);
 
     // 2. Users listing + Self-demotion guard + Role update
     const usersRes = await app.inject({
@@ -220,6 +276,7 @@ describe("api slice 5 admin-ops: governance, RBAC, dispatch overrides, disputes 
         pickupLat: 33.5731,
         pickupLng: -7.5898,
         pickupAddress: "Boulevard Anfa, Casablanca",
+        targetFacilityId: maHospitalId,
         urgency: "EMERGENCY",
         notes: "Patient needs rapid ambulance dispatch",
       },

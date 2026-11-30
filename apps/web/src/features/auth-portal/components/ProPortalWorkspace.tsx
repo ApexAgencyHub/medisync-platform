@@ -270,9 +270,13 @@ export function ProPortalWorkspace({
     checkBackendOnline().then(async (online) => {
       if (!online || cancelled) return;
 
-      const personasPromise = fetchDemoPersonas(apiBaseUrl).then((list) => {
-        if (!cancelled) setDemoPersonas(list);
-      });
+      const showDemoPersonas =
+        process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS === "true";
+      const personasPromise = showDemoPersonas
+        ? fetchDemoPersonas(apiBaseUrl).then((list) => {
+            if (!cancelled) setDemoPersonas(list);
+          })
+        : Promise.resolve();
 
       if (stored) {
         const [meRes, mediaRes] = await Promise.all([
@@ -848,7 +852,7 @@ export function ProPortalWorkspace({
                 type="button"
                 disabled={busy}
                 onClick={() => void handleRefreshVerificationStatus()}
-                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0066CC] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0052A3] disabled:opacity-50"
+                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0066CC] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B192C] disabled:opacity-50"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{copy.onboarding.refreshBtn}</span>
@@ -913,7 +917,7 @@ export function ProPortalWorkspace({
                       <button
                         type="submit"
                         disabled={busy || !workplaceFacilityId}
-                        className="min-h-[36px] rounded-xl bg-[#0066CC] px-3.5 py-1 text-[11px] font-semibold text-white hover:bg-[#0052A3] disabled:opacity-50"
+                        className="min-h-[36px] rounded-xl bg-[#0066CC] px-3.5 py-1 text-[11px] font-semibold text-white hover:bg-[#0B192C] disabled:opacity-50"
                       >
                         {copy.onboarding.saveWorkplaceBtn}
                       </button>
@@ -923,7 +927,7 @@ export function ProPortalWorkspace({
                           setActiveTab("facility");
                           setShowAccountSwitchForms(true);
                         }}
-                        className="min-h-[36px] rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] px-3 py-1 text-[11px] font-semibold text-slate-700 hover:text-[#0066CC]"
+                        className="min-h-[36px] rounded-xl bg-[#FAFBFD] border border-slate-200/85 px-3 py-1 text-[11px] font-semibold text-slate-700 hover:text-[#0066CC]"
                       >
                         {copy.onboarding.addOwnPlaceBtn}
                       </button>
@@ -956,7 +960,7 @@ export function ProPortalWorkspace({
                 </div>
                 <Link
                   href={target.href}
-                  className="inline-flex min-h-[42px] shrink-0 items-center justify-center rounded-xl bg-[#0066CC] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0052A3]"
+                  className="inline-flex min-h-[42px] shrink-0 items-center justify-center rounded-xl bg-[#0066CC] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0B192C]"
                 >
                   {target.label}
                 </Link>
@@ -966,9 +970,20 @@ export function ProPortalWorkspace({
         )
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-12">
+      {(() => {
+        const showDemoCards =
+          process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS === "true" &&
+          staffDemoPersonas.length > 0;
+        const hasAsideContent =
+          showDemoCards || Boolean(currentUser) || facilities.length > 0;
+        return (
+      <div className={hasAsideContent ? "grid gap-4 lg:grid-cols-12" : "mx-auto max-w-2xl"}>
         {/* Left Column: Staff Enterprise Workflows ONLY */}
-        <section className="min-w-0 rounded-2xl border border-[#D7E4F2] bg-white p-5 sm:p-6 lg:col-span-7">
+        <section
+          className={`min-w-0 rounded-2xl bg-white p-5 shadow-[0_2px_16px_-8px_rgba(11,25,44,0.06)] ring-1 ring-slate-900/[0.06] sm:p-6 ${
+            hasAsideContent ? "lg:col-span-7" : ""
+          }`}
+        >
           {currentUser && sessionToken && !showAccountSwitchForms ? (
             <AccountProfileSecurityCard
               apiBaseUrl={apiBaseUrl}
@@ -993,14 +1008,14 @@ export function ProPortalWorkspace({
           ) : (
             <>
               {currentUser ? (
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-                  <span className="font-medium text-slate-700">
-                    {copy.signedInAs()} <strong>{currentUser.fullName}</strong>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 py-2 text-xs">
+                  <span className="font-medium text-slate-600">
+                    {copy.signedInAs()} <strong className="text-[#0B192C]">{currentUser.fullName}</strong>
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowAccountSwitchForms(false)}
-                    className="inline-flex items-center gap-1 font-semibold text-[#0066CC] hover:underline"
+                    className="inline-flex items-center gap-1 font-semibold text-[#0B192C] hover:underline"
                   >
                     <span aria-hidden="true" className="inline-block rtl:rotate-180">
                       ←
@@ -1014,16 +1029,16 @@ export function ProPortalWorkspace({
               <div
                 role="tablist"
                 aria-label={copy.workflowTabsAriaLabel}
-                className="grid grid-cols-2 gap-1 rounded-2xl border border-slate-200/80 bg-[#F3F6FA] p-1 sm:flex sm:flex-wrap lg:flex-nowrap"
+                className="grid grid-cols-2 gap-1 rounded-full bg-slate-100/90 p-1 ring-1 ring-slate-900/[0.05] sm:flex sm:flex-wrap lg:flex-nowrap"
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={activeTab === "signin"}
                   onClick={() => setActiveTab("signin")}
-                  className={`flex min-h-[38px] flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`flex min-h-[36px] flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === "signin"
-                      ? "bg-[#0066CC] text-white shadow-xs"
+                      ? "bg-[#0B192C] text-white shadow-xs"
                       : "text-slate-600 hover:bg-white hover:text-[#0B192C]"
                   }`}
                 >
@@ -1035,9 +1050,9 @@ export function ProPortalWorkspace({
                   role="tab"
                   aria-selected={activeTab === "register"}
                   onClick={() => setActiveTab("register")}
-                  className={`flex min-h-[38px] flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`flex min-h-[36px] flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === "register"
-                      ? "bg-[#0066CC] text-white shadow-xs"
+                      ? "bg-[#0B192C] text-white shadow-xs"
                       : "text-slate-600 hover:bg-white hover:text-[#0B192C]"
                   }`}
                 >
@@ -1049,9 +1064,9 @@ export function ProPortalWorkspace({
                   role="tab"
                   aria-selected={activeTab === "facility"}
                   onClick={() => setActiveTab("facility")}
-                  className={`flex min-h-[38px] flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`flex min-h-[36px] flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === "facility"
-                      ? "bg-[#0066CC] text-white shadow-xs"
+                      ? "bg-[#0B192C] text-white shadow-xs"
                       : "text-slate-600 hover:bg-white hover:text-[#0B192C]"
                   }`}
                 >
@@ -1063,9 +1078,9 @@ export function ProPortalWorkspace({
                   role="tab"
                   aria-selected={activeTab === "recovery"}
                   onClick={() => setActiveTab("recovery")}
-                  className={`flex min-h-[38px] flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`flex min-h-[36px] flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === "recovery"
-                      ? "bg-[#0066CC] text-white shadow-xs"
+                      ? "bg-[#0B192C] text-white shadow-xs"
                       : "text-slate-600 hover:bg-white hover:text-[#0B192C]"
                   }`}
                 >
@@ -1076,11 +1091,11 @@ export function ProPortalWorkspace({
 
               {activeTab === "signin" ? (
                 <form onSubmit={handleLoginSubmit} className="mt-6 space-y-4">
-                  <div className="rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] px-4 py-3 text-xs text-slate-700">
+                  <div className="rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-4 py-3 text-xs text-slate-600">
                     {copy.staffSignin.introPrefix}{" "}
                     <Link
                       href="/portal"
-                      className="font-semibold text-[#0066CC] underline underline-offset-2"
+                      className="font-semibold text-[#0B192C] underline underline-offset-2"
                     >
                       {copy.staffSignin.introLink}
                     </Link>{" "}
@@ -1089,7 +1104,7 @@ export function ProPortalWorkspace({
                   <div>
                     <label
                       htmlFor="login-email"
-                      className="block text-xs font-semibold uppercase tracking-wider text-slate-700"
+                      className="block text-xs font-semibold text-[#0B192C]"
                     >
                       {copy.staffSignin.workIdentifierLabel}
                     </label>
@@ -1102,14 +1117,14 @@ export function ProPortalWorkspace({
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
                       placeholder={copy.staffSignin.workIdentifierPlaceholder}
-                      className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20"
+                      className="mt-1.5 h-10 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3.5 text-sm text-[#0B192C] placeholder:text-slate-400 transition-colors hover:border-slate-300 focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="login-password"
-                      className="block text-xs font-semibold uppercase tracking-wider text-slate-700"
+                      className="block text-xs font-semibold text-[#0B192C]"
                     >
                       {copy.staffSignin.passwordLabel}
                     </label>
@@ -1121,7 +1136,7 @@ export function ProPortalWorkspace({
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="w-full rounded-xl border border-slate-300 bg-white py-2.5 ps-3.5 pe-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20"
+                        className="h-10 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] ps-3.5 pe-10 text-sm text-[#0B192C] placeholder:text-slate-400 transition-colors hover:border-slate-300 focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                       />
                       <button
                         type="button"
@@ -1132,7 +1147,7 @@ export function ProPortalWorkspace({
                         }
                         title={copy.staffSignin.togglePwTitle}
                         onClick={() => setShowStaffPassword((p) => !p)}
-                        className="absolute inset-y-0 end-2 inline-flex items-center px-1.5 text-slate-500 hover:text-slate-800"
+                        className="absolute inset-y-0 end-2 inline-flex items-center px-1.5 text-slate-400 hover:text-[#0B192C]"
                       >
                         {showStaffPassword ? (
                           <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -1146,7 +1161,7 @@ export function ProPortalWorkspace({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="min-h-[44px] w-full rounded-xl bg-[#0066CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0052A3] active:scale-[0.99] disabled:opacity-60"
+                    className="min-h-[44px] w-full rounded-full bg-[#0B192C] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#172A45] active:scale-[0.99] disabled:opacity-60"
                   >
                     {busy ? copy.staffSignin.submittingBtn : copy.staffSignin.submitBtn}
                   </button>
@@ -1203,15 +1218,15 @@ export function ProPortalWorkspace({
                                 isOddLast ? "sm:col-span-2" : ""
                               } ${
                                 selected
-                                  ? "border-[#0066CC] bg-[#EBF4FF] text-[#0B192C] ring-2 ring-[#0066CC]/25"
+                                  ? "border-[#0B192C] bg-slate-100/90 text-[#0B192C] ring-1 ring-[#0B192C]/15"
                                   : "border-slate-200/80 bg-[#FAFBFD] text-slate-800 hover:bg-white hover:border-slate-300"
                               }`}
                             >
                               <span
                                 className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
                                   selected
-                                    ? "bg-[#0066CC] text-white"
-                                    : "bg-white text-[#0066CC] ring-1 ring-slate-200/80"
+                                    ? "bg-[#0B192C] text-white"
+                                    : "bg-white text-slate-600 ring-1 ring-slate-200/80"
                                 }`}
                               >
                                 {renderStaffRoleIcon(roleOption, "h-4 w-4")}
@@ -1240,7 +1255,7 @@ export function ProPortalWorkspace({
                       value={regFullName}
                       onChange={(e) => setRegFullName(e.target.value)}
                       placeholder={copy.staffRegister.fullNamePlaceholder}
-                      className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20"
+                      className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B192C]/40 focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                     />
                   </div>
 
@@ -1260,7 +1275,7 @@ export function ProPortalWorkspace({
                         value={regEmail}
                         onChange={(e) => setRegEmail(e.target.value)}
                         placeholder={copy.staffRegister.workEmailPlaceholder}
-                        className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20"
+                        className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B192C]/40 focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                       />
                       <p className="mt-1 text-[11px] text-slate-600">
                         {copy.staffRegister.staffEmailHint}
@@ -1281,7 +1296,7 @@ export function ProPortalWorkspace({
                         value={regPhone}
                         onChange={(e) => setRegPhone(e.target.value)}
                         placeholder="+212600112233"
-                        className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20"
+                        className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B192C]/40 focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                       />
                     </div>
                   </div>
@@ -1301,7 +1316,7 @@ export function ProPortalWorkspace({
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
                       placeholder={copy.staffRegister.passwordMin8Placeholder}
-                      className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20"
+                      className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B192C]/40 focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                     />
                   </div>
 
@@ -1334,7 +1349,7 @@ export function ProPortalWorkspace({
                   <button
                     type="submit"
                     disabled={busy || !acceptedStaffTerms}
-                    className="min-h-[44px] w-full rounded-xl bg-[#0066CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0052A3] active:scale-[0.99] disabled:opacity-60"
+                    className="min-h-[44px] w-full rounded-xl bg-[#0066CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0B192C] active:scale-[0.99] disabled:opacity-60"
                   >
                     {busy ? copy.staffRegister.submittingBtn : copy.staffRegister.submitBtn}
                   </button>
@@ -1384,15 +1399,15 @@ export function ProPortalWorkspace({
                               onClick={() => setFacKind(kindOption)}
                               className={`flex flex-col items-start gap-2 rounded-2xl border p-3 text-start transition-all active:scale-[0.98] ${
                                 selected
-                                  ? "border-[#0066CC] bg-[#EBF4FF] text-[#0B192C] ring-2 ring-[#0066CC]/25"
+                                  ? "border-[#0B192C] bg-slate-100/90 text-[#0B192C] ring-1 ring-[#0B192C]/15"
                                   : "border-slate-200/80 bg-[#FAFBFD] text-slate-800 hover:bg-white hover:border-slate-300"
                               }`}
                             >
                               <span
                                 className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${
                                   selected
-                                    ? "bg-[#0066CC] text-white"
-                                    : "bg-white text-[#0066CC] ring-1 ring-slate-200/80"
+                                    ? "bg-[#0B192C] text-white"
+                                    : "bg-white text-slate-600 ring-1 ring-slate-200/80"
                                 }`}
                               >
                                 <Icon className="h-4 w-4" aria-hidden="true" />
@@ -1422,7 +1437,7 @@ export function ProPortalWorkspace({
                         value={facName}
                         onChange={(e) => setFacName(e.target.value)}
                         placeholder={copy.facilityForm.officialNamePlaceholder}
-                        className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20"
+                        className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B192C]/40 focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                       />
                     </div>
                   </div>
@@ -1457,7 +1472,7 @@ export function ProPortalWorkspace({
                       value={facLicense}
                       onChange={(e) => setFacLicense(e.target.value)}
                       placeholder={getLicenseExample(selectedCountry)}
-                      className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono-tabular text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20"
+                      className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono-tabular text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B192C]/40 focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                     />
                   </div>
 
@@ -1475,13 +1490,13 @@ export function ProPortalWorkspace({
                       value={facAddress}
                       onChange={(e) => setFacAddress(e.target.value)}
                       placeholder={copy.facilityForm.streetAddressPlaceholder}
-                      className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20"
+                      className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B192C]/40 focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                     />
                   </div>
 
-                  <div className="space-y-2 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-3.5">
+                  <div className="space-y-2 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F243E]">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B192C]">
                         <MapPin className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
                         <span>
                           {locale === "ar"
@@ -1524,7 +1539,7 @@ export function ProPortalWorkspace({
                             },
                           );
                         }}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#D7E4F2] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0066CC] hover:bg-[#EBF4FF]"
+                        className="inline-flex items-center gap-1 rounded-full border border-slate-200/85 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0066CC] hover:bg-slate-100"
                       >
                         <LocateFixed className="h-3 w-3" aria-hidden="true" />
                         <span>
@@ -1566,7 +1581,7 @@ export function ProPortalWorkspace({
                       />
                       <span
                         dir="ltr"
-                        className="rounded-lg border border-[#D7E4F2] bg-white px-2.5 py-1.5 font-mono-tabular text-[11px] font-medium text-[#4A627D]"
+                        className="rounded-lg border border-slate-200/85 bg-white px-2.5 py-1.5 font-mono-tabular text-[11px] font-medium text-slate-600"
                       >
                         {facCity} · {facLat}, {facLng}
                       </span>
@@ -1596,7 +1611,7 @@ export function ProPortalWorkspace({
                             placeholder={copy.facilityForm.latPlaceholder}
                             value={facLat}
                             onChange={(e) => setFacLat(e.target.value)}
-                            className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono-tabular text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20"
+                            className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono-tabular text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B192C]/40 focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                           />
                         </div>
                         <div>
@@ -1614,7 +1629,7 @@ export function ProPortalWorkspace({
                             placeholder={copy.facilityForm.lngPlaceholder}
                             value={facLng}
                             onChange={(e) => setFacLng(e.target.value)}
-                            className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono-tabular text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20"
+                            className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono-tabular text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B192C]/40 focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                           />
                         </div>
                       </div>
@@ -1649,7 +1664,7 @@ export function ProPortalWorkspace({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="min-h-[44px] w-full rounded-xl bg-[#0066CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0052A3] active:scale-[0.99] disabled:opacity-60"
+                    className="min-h-[44px] w-full rounded-xl bg-[#0066CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0B192C] active:scale-[0.99] disabled:opacity-60"
                   >
                     {busy ? copy.facilityForm.submittingBtn : copy.facilityForm.submitBtn}
                   </button>
@@ -1684,10 +1699,10 @@ export function ProPortalWorkspace({
         </section>
 
         {/* Right Column: Staff Quick Demo Accounts, Personal Credentials & Facilities Registry */}
+        {hasAsideContent ? (
         <aside className="min-w-0 space-y-4 lg:col-span-5">
-          {process.env.NEXT_PUBLIC_HIDE_DEMO_ACCOUNTS !== "true" &&
-          staffDemoPersonas.length > 0 ? (
-            <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5">
+          {showDemoCards ? (
+            <section className="rounded-2xl border border-slate-200/85 bg-white p-5">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
                   {copy.aside.demoTitle(selectedCountry)}
@@ -1737,14 +1752,14 @@ export function ProPortalWorkspace({
           ) : null}
 
           {currentUser ? (
-            <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5">
+            <section className="rounded-2xl border border-slate-200/85 bg-white p-5">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-slate-950">
                   {copy.aside.signedInProfileTitle}
                 </h2>
               </div>
               <div className="mt-4 space-y-4">
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-3.5 ">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-3.5 ">
                   <div className="flex min-w-0 items-center gap-3">
                     <EntityAvatar
                       name={currentUser.fullName}
@@ -1787,7 +1802,7 @@ export function ProPortalWorkspace({
                     </div>
                   </div>
 
-                  <label className="inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#0066CC]">
+                  <label className="inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#FAFBFD] border border-slate-200/85 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#0066CC]">
                     <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>
                       {avatarProgress !== null
@@ -1826,7 +1841,7 @@ export function ProPortalWorkspace({
           ) : null}
 
           {currentUser || facilities.length > 0 ? (
-            <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5">
+            <section className="rounded-2xl border border-slate-200/85 bg-white p-5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-slate-950">
                   {t("portal.facilityRegistry")}
@@ -1858,7 +1873,7 @@ export function ProPortalWorkspace({
                   {facilities.map((facility) => (
                     <li
                       key={facility.id}
-                      className="rounded-2xl border border-[#D7E4F2] bg-[#F3F8FD] p-4 "
+                      className="rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-4 "
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -1927,7 +1942,7 @@ export function ProPortalWorkspace({
                             <button
                               type="button"
                               onClick={() => void handleVerifyFacility(facility.id)}
-                              className="rounded-xl bg-[#0066CC] px-3 py-1 text-xs font-semibold text-white hover:bg-[#0052A3]"
+                              className="rounded-xl bg-[#0066CC] px-3 py-1 text-xs font-semibold text-white hover:bg-[#0B192C]"
                             >
                               {copy.aside.verifyFacilityBtn}
                             </button>
@@ -1987,7 +2002,10 @@ export function ProPortalWorkspace({
             </section>
           ) : null}
         </aside>
+        ) : null}
       </div>
+        );
+      })()}
     </div>
   );
 }

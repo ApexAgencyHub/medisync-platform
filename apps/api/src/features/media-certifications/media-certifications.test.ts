@@ -180,6 +180,11 @@ describe("api slice 6 media-certifications: real MinIO S3 PUT, magic-byte valida
       role: "DOCTOR",
       countryCode: "MA",
     });
+    await pool.query(
+      `UPDATE users SET credential_verified = TRUE, account_status = 'ACTIVE' WHERE id = $1`,
+      [doctor.user.id],
+    );
+    await redis.del(`medisync:auth:state:${doctor.user.id}`);
     const patient = await registerAccount({
       email: `pat.media.${runSuffix}@medisync.ma`,
       fullName: "Youssef El Fassi",

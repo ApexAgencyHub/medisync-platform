@@ -7,6 +7,7 @@ import {
   type DriverStatus,
   type LiveDriverMarker,
 } from "@medisync/contracts";
+import { encodeGeohash } from "./spatial-cells.js";
 
 const DRIVER_STATE_TTL_SECONDS = 120;
 const DRIVER_OFF_DUTY_TTL_SECONDS = 86_400;
@@ -19,6 +20,7 @@ const StoredDriverStateSchema = z.object({
   headingDeg: z.number().nullable(),
   status: DriverStatusSchema,
   recordedAtIso: z.string().datetime(),
+  cell: z.string().optional(),
 });
 
 function driverGeoKey(countryCode: string): string {
@@ -51,6 +53,17 @@ export function dispatchPubSubChannel(countryCode: string): string {
   return `medisync:pubsub:dispatch:${countryCode}`;
 }
 
+export function driverGeoCellChannel(countryCode: string, cell: string): string {
+  return `medisync:pubsub:geo:${countryCode}:${cell}`;
+}
+
+export function driverDirectChannel(
+  countryCode: string,
+  driverId: string,
+): string {
+  return `medisync:pubsub:driver:${countryCode}:${driverId}`;
+}
+
 export async function upsertDriverLocation(
   redis: Redis,
   input: {
@@ -63,6 +76,7 @@ export async function upsertDriverLocation(
   },
 ): Promise<LiveDriverMarker> {
   const recordedAtIso = new Date().toISOString();
+  const currentCell = encodeGeohash(input.lat, input.lng, 5);
   const state: z.infer<typeof StoredDriverStateSchema> = {
     driverId: input.driverId,
     countryCode: input.countryCode,
@@ -71,37 +85,71 @@ export async function upsertDriverLocation(
     headingDeg: input.headingDeg ?? null,
     status: input.status,
     recordedAtIso,
+    cell: currentCell,
   };
 
   const geoKey = driverGeoKey(input.countryCode);
   const stateKey = driverStateKey(input.countryCode, input.driverId);
   const offDutyKey = driverOffDutyKey(input.driverId);
 
-  if (input.status === "OFF_DUTY") {
-    await redis
-      .multi()
-      .zrem(geoKey, input.driverId)
-      .del(stateKey)
-      .set(offDutyKey, "1", "EX", DRIVER_OFF_DUTY_TTL_SECONDS)
-      .exec();
-  } else {
-    await redis
-      .multi()
-      .geoadd(geoKey, input.lng, input.lat, input.driverId)
-      .set(stateKey, JSON.stringify(state), "EX", DRIVER_STATE_TTL_SECONDS)
-      .del(offDutyKey)
-      .exec();
+  let prevCell: string | undefined;
+  const existingRaw = await redis.get(stateKey).catch(() => null);
+  if (existingRaw) {
+    try {
+      const prevParsed = StoredDriverStateSchema.safeParse(
+        JSON.parse(existingRaw),
+      );
+      if (prevParsed.success) {
+        prevCell =
+          prevParsed.data.cell ??
+          encodeGeohash(prevParsed.data.lat, prevParsed.data.lng, 5);
+      }
+    } catch {
+      // Ignore malformed previous state
+    }
   }
 
   const marker: LiveDriverMarker = {
-    ...state,
+    driverId: state.driverId,
+    countryCode: state.countryCode,
+    lat: state.lat,
+    lng: state.lng,
+    headingDeg: state.headingDeg,
+    status: state.status,
+    recordedAtIso: state.recordedAtIso,
     distanceKm: 0,
   };
+  const eventPayload = JSON.stringify({
+    type: "driver.location",
+    driver: marker,
+  });
 
-  await redis.publish(
-    dispatchPubSubChannel(input.countryCode),
-    JSON.stringify({ type: "driver.location", driver: marker }),
+  const pipeline = redis.multi();
+  if (input.status === "OFF_DUTY") {
+    pipeline
+      .zrem(geoKey, input.driverId)
+      .del(stateKey)
+      .set(offDutyKey, "1", "EX", DRIVER_OFF_DUTY_TTL_SECONDS);
+    await pipeline.exec();
+    return marker;
+  }
+
+  pipeline
+    .geoadd(geoKey, input.lng, input.lat, input.driverId)
+    .set(stateKey, JSON.stringify(state), "EX", DRIVER_STATE_TTL_SECONDS)
+    .del(offDutyKey);
+
+  pipeline.publish(driverGeoCellChannel(input.countryCode, currentCell), eventPayload);
+  if (prevCell && prevCell !== currentCell) {
+    pipeline.publish(driverGeoCellChannel(input.countryCode, prevCell), eventPayload);
+  }
+  pipeline.publish(
+    driverDirectChannel(input.countryCode, input.driverId),
+    eventPayload,
   );
+  pipeline.publish(dispatchPubSubChannel(input.countryCode), eventPayload);
+
+  await pipeline.exec();
 
   return marker;
 }

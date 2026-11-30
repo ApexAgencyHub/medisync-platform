@@ -14,6 +14,7 @@ import {
   type DeleteScheduleResponse,
   type DoctorProfileResponse,
   type DoctorProfilesListResponse,
+  type RescheduleAppointmentInput,
   type ScheduleResponse,
   type SchedulesListResponse,
   type SlotsListResponse,
@@ -211,6 +212,26 @@ export async function transitionAppointmentStatus(
 ): Promise<ApiResult<AppointmentResponse>> {
   return requestTyped(
     `${apiBaseUrl}/v1/booking/appointments/${encodeURIComponent(appointmentId)}/status`,
+    {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(input),
+    },
+    AppointmentResponseSchema,
+  );
+}
+
+export async function rescheduleAppointment(
+  apiBaseUrl: string,
+  token: string,
+  appointmentId: string,
+  input: RescheduleAppointmentInput,
+): Promise<ApiResult<AppointmentResponse>> {
+  return requestTyped(
+    `${apiBaseUrl}/v1/booking/appointments/${encodeURIComponent(appointmentId)}/reschedule`,
     {
       method: "PATCH",
       headers: {

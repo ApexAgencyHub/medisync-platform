@@ -1,4 +1,5 @@
-import type { FastifyInstance } from "fastify";
+import crypto from "node:crypto";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Redis } from "ioredis";
 import type { Pool } from "pg";
 import {
@@ -6,6 +7,11 @@ import {
   PlatformMetricsResponseSchema,
   type PlatformMetricsResponse,
 } from "@medisync/contracts";
+import {
+  SESSION_COOKIE_NAME,
+  verifyLiveSessionToken,
+} from "../foundation/index.js";
+import { isOpenMetricsAllowed } from "../../shared/env.js";
 
 interface MetricsCountsRow {
   users_count: number;
@@ -89,11 +95,77 @@ async function loadCachedMetricsCounts(
   }
 }
 
+function tokensEqualConstantTime(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+async function authorizeMetricsRequest(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  deps: {
+    pool: Pool;
+    redis: Redis;
+    authSecret?: string | undefined;
+    metricsScrapeToken?: string | undefined;
+  },
+): Promise<boolean> {
+  const requireAuth =
+    !isOpenMetricsAllowed() || Boolean(deps.metricsScrapeToken);
+  if (!requireAuth) {
+    return true;
+  }
+
+  const headerAuth = request.headers.authorization;
+  const bearerToken =
+    headerAuth && headerAuth.startsWith("Bearer ")
+      ? headerAuth.slice("Bearer ".length).trim()
+      : undefined;
+
+  if (
+    deps.metricsScrapeToken &&
+    bearerToken &&
+    tokensEqualConstantTime(bearerToken, deps.metricsScrapeToken)
+  ) {
+    return true;
+  }
+
+  const cookieToken =
+    request.cookies && typeof request.cookies[SESSION_COOKIE_NAME] === "string"
+      ? request.cookies[SESSION_COOKIE_NAME]?.trim()
+      : undefined;
+  const jwtCandidate = bearerToken ?? cookieToken;
+
+  if (jwtCandidate && deps.authSecret) {
+    const authRes = await verifyLiveSessionToken(jwtCandidate, {
+      authSecret: deps.authSecret,
+      pool: deps.pool,
+      redis: deps.redis,
+    });
+    if (authRes.ok && authRes.claims.role === "OPS_ADMIN") {
+      return true;
+    }
+  }
+
+  void reply.status(401).send({ error: "METRICS_AUTH_REQUIRED" });
+  return false;
+}
+
 export async function registerSystemOpsRoutes(
   app: FastifyInstance,
-  deps: { pool: Pool; redis: Redis },
+  deps: {
+    pool: Pool;
+    redis: Redis;
+    authSecret?: string | undefined;
+    metricsScrapeToken?: string | undefined;
+  },
 ): Promise<void> {
-  app.get("/v1/metrics", async (_request, reply) => {
+  app.get("/v1/metrics", async (request, reply) => {
+    if (!(await authorizeMetricsRequest(request, reply, deps))) {
+      return;
+    }
     const pgStart = performance.now();
     const { counts, pgOk } = await loadCachedMetricsCounts(deps.pool, deps.redis);
     const pgStatus: "OK" | "DEGRADED" = pgOk ? "OK" : "DEGRADED";
@@ -160,7 +232,10 @@ export async function registerSystemOpsRoutes(
     });
   });
 
-  app.get("/metrics", async (_request, reply) => {
+  app.get("/metrics", async (request, reply) => {
+    if (!(await authorizeMetricsRequest(request, reply, deps))) {
+      return;
+    }
     const { counts, pgOk } = await loadCachedMetricsCounts(deps.pool, deps.redis);
     const pgUp = pgOk ? 1 : 0;
     let redisUp = 1;

@@ -1,6 +1,20 @@
 import { ApiErrorSchema } from "@medisync/contracts";
+import { COOKIE_SESSION_TOKEN } from "@/shared/auth/session-storage";
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
+const COOKIE_BEARER_VALUE = `bearer ${COOKIE_SESSION_TOKEN}`;
+
+function sanitizeRequestHeaders(
+  headersInit: HeadersInit | undefined,
+): HeadersInit | undefined {
+  if (!headersInit) return undefined;
+  const headers = new Headers(headersInit);
+  const auth = headers.get("authorization");
+  if (auth && auth.trim().toLowerCase() === COOKIE_BEARER_VALUE) {
+    headers.delete("authorization");
+  }
+  return headers;
+}
 
 export type ApiResult<T> =
   | { ok: true; data: T }
@@ -52,9 +66,11 @@ export async function requestTyped<T>(
       : null;
 
   try {
+    const sanitizedHeaders = sanitizeRequestHeaders(init.headers);
     const response = await fetch(url, {
       credentials: "include",
       ...init,
+      ...(sanitizedHeaders ? { headers: sanitizedHeaders } : {}),
       signal: controller.signal,
     });
 

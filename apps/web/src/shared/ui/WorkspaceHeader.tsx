@@ -68,7 +68,7 @@ export function WorkspaceHeader({
         <span
           aria-hidden="true"
           className={`h-2 w-2 shrink-0 rounded-full ${
-            isPending ? "bg-amber-500" : "bg-[#0F9D88]"
+            isPending ? "bg-amber-500" : "bg-emerald-500"
           }`}
         />
         <h1
@@ -100,7 +100,7 @@ export function WorkspaceHeader({
               href={resolvedPortalHref}
               title={guestLabel ?? labels.signIn}
               aria-label={guestLabel ?? labels.signIn}
-              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0066CC] px-3.5 text-xs font-semibold text-white shadow-xs hover:bg-[#0052A3] active:scale-[0.98]"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#0B192C] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[#172A45] active:scale-[0.98]"
             >
               <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{guestLabel ?? labels.signIn}</span>

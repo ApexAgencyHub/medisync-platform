@@ -54,7 +54,7 @@ export function PrivacyConsentCheckbox({
   return (
     <label
       htmlFor={id}
-      className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] p-3 text-xs text-slate-700 ring-1 ring-slate-900/[0.06]"
+      className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-3 text-xs text-slate-600 transition hover:border-slate-300"
     >
       <input
         id={id}
@@ -62,14 +62,14 @@ export function PrivacyConsentCheckbox({
         required
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-[#0066CC] focus:ring-emerald-700"
+        className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0B192C]"
       />
       <span className="min-w-0 flex-1 leading-relaxed">
-        <span className="mb-1 inline-flex items-center gap-1 rounded-xl bg-white px-2 py-0.5 font-mono-tabular text-[10px] font-semibold text-[#0066CC] shadow-2xs">
-          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+        <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-[#0B192C] ring-1 ring-slate-900/[0.06]">
+          <ShieldCheck className="h-3 w-3 text-emerald-600" aria-hidden="true" />
           {copy.regulationTag}
         </span>{" "}
-        <span className="block font-medium text-slate-800">
+        <span className="block text-[11.5px] font-medium text-slate-600">
           {scope === "STAFF" ? copy.staffText : copy.patientText}
         </span>
       </span>

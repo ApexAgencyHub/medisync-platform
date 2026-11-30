@@ -1,15 +1,12 @@
 import { runMigrations } from "./migrate.js";
 import { createDbPool } from "./pool.js";
 import { createRedisClient } from "../redis/client.js";
-import { loadApiEnv } from "../env.js";
+import { isDevSeedAllowed, loadApiEnv } from "../env.js";
 import { seedRealisticWorld } from "../../features/directory/index.js";
 
-if (
-  process.env.NODE_ENV === "production" &&
-  process.env.ALLOW_DEV_SEED !== "true"
-) {
+if (!isDevSeedAllowed(process.env)) {
   throw new Error(
-    "Refusing to run demo world seeder in NODE_ENV=production unless ALLOW_DEV_SEED=true is explicitly set.",
+    "Refusing to run demo world seeder unless ALLOW_DEV_SEED=true is explicitly set in a non-production environment.",
   );
 }
 

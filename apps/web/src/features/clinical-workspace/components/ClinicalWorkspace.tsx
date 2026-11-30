@@ -1271,7 +1271,7 @@ export function ClinicalWorkspace({
               type="button"
               disabled={busy}
               onClick={() => void refreshClinicalData(sessionToken, selectedCountry)}
-              className="inline-flex h-10 items-center rounded-xl border border-[#D7E4F2] bg-white px-4 text-xs font-semibold text-[#0F243E] shadow-2xs transition hover:border-[#0066CC] hover:bg-[#F3F8FD] hover:text-[#0066CC] disabled:opacity-50"
+              className="inline-flex h-10 items-center rounded-xl border border-slate-200/85 bg-white px-4 text-xs font-semibold text-[#0B192C] shadow-2xs transition hover:border-[#0066CC] hover:bg-[#FAFBFD] hover:text-[#0066CC] disabled:opacity-50"
             >
               {c.header.syncBtn}
             </button>
@@ -1512,14 +1512,14 @@ export function ClinicalWorkspace({
         {activeTab === "papers" ? (
         <aside className="min-w-0 space-y-5 lg:col-span-4">
           {currentUser && !isPendingStaff && patientProfile ? (
-            <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]">
-              <h2 className="pb-3 font-editorial text-base font-bold text-[#0F243E]">
+            <section className="rounded-2xl border border-slate-200/85 bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]">
+              <h2 className="pb-3 font-editorial text-base font-bold text-[#0B192C]">
                 {c.aside.safetyTitle}
               </h2>
               <div className="space-y-2.5 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E8F1FA] bg-[#F8FBFE] px-3.5 py-2.5">
-                  <span className="text-[#556E89]">{c.aside.bloodTypeLabel}</span>
-                  <span className="rounded-full bg-[#E6F7F4] px-2.5 py-0.5 font-mono-tabular font-bold text-[#0B6B5C]">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-[#FAFBFD] px-3.5 py-2.5">
+                  <span className="text-slate-500">{c.aside.bloodTypeLabel}</span>
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono-tabular font-bold text-emerald-700">
                     {patientProfile.bloodType && patientProfile.bloodType !== "UNKNOWN"
                       ? patientProfile.bloodType
                       : c.aside.pendingVerification}
@@ -1540,21 +1540,21 @@ export function ClinicalWorkspace({
                     </p>
                   </div>
                 ) : (
-                  <p className="rounded-xl border border-[#B2E5DC] bg-[#E6F7F4]/70 px-3.5 py-2.5 font-medium text-[#0B6B5C]">
+                  <p className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 font-medium text-emerald-700">
                     {c.aside.noDrugAllergies}
                   </p>
                 )}
                 {patientProfile.chronicConditions.length > 0 ? (
-                  <p className="px-1 text-[#2F4661]">
-                    <span className="font-semibold text-[#0F243E]">
+                  <p className="px-1 text-slate-700">
+                    <span className="font-semibold text-[#0B192C]">
                       {c.aside.conditionsPrefix}
                     </span>{" "}
                     {patientProfile.chronicConditions.join(", ")}
                   </p>
                 ) : null}
                 {patientProfile.currentMedications.length > 0 ? (
-                  <p className="px-1 text-[#2F4661]">
-                    <span className="font-semibold text-[#0F243E]">
+                  <p className="px-1 text-slate-700">
+                    <span className="font-semibold text-[#0B192C]">
                       {c.aside.activeRxPrefix}
                     </span>{" "}
                     {patientProfile.currentMedications.join(", ")}
@@ -1564,14 +1564,14 @@ export function ClinicalWorkspace({
             </section>
           ) : null}
 
-          <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]">
-            <h2 className="pb-3 font-editorial text-sm font-bold text-[#0F243E]">
+          <section className="rounded-2xl border border-slate-200/85 bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]">
+            <h2 className="pb-3 font-editorial text-sm font-bold text-[#0B192C]">
               {c.aside.clinicalMetricsTitle}
             </h2>
             <dl className="grid grid-cols-2 gap-2.5 text-xs">
-              <div className="rounded-xl border border-[#E8F1FA] bg-[#F8FBFE] p-3.5">
-                <dt className="text-[11px] text-[#556E89]">{c.aside.scheduledVisits}</dt>
-                <dd className="mt-1 font-mono-tabular text-xl font-bold text-[#0F243E]">
+              <div className="rounded-xl border border-slate-100 bg-[#FAFBFD] p-3.5">
+                <dt className="text-[11px] text-slate-500">{c.aside.scheduledVisits}</dt>
+                <dd className="mt-1 font-mono-tabular text-xl font-bold text-[#0B192C]">
                   {
                     appointments.filter(
                       (a) => a.status === "CONFIRMED" || a.status === "CHECKED_IN",
@@ -1579,21 +1579,21 @@ export function ClinicalWorkspace({
                   }
                 </dd>
               </div>
-              <div className="rounded-xl border border-[#E8F1FA] bg-[#F8FBFE] p-3.5">
-                <dt className="text-[11px] text-[#556E89]">{c.aside.activeLabs}</dt>
+              <div className="rounded-xl border border-slate-100 bg-[#FAFBFD] p-3.5">
+                <dt className="text-[11px] text-slate-500">{c.aside.activeLabs}</dt>
                 <dd className="mt-1 font-mono-tabular text-xl font-bold text-[#0066CC]">
                   {labOrders.length}
                 </dd>
               </div>
-              <div className="rounded-xl border border-[#E8F1FA] bg-[#F8FBFE] p-3.5">
-                <dt className="text-[11px] text-[#556E89]">{c.aside.ePrescriptions}</dt>
-                <dd className="mt-1 font-mono-tabular text-xl font-bold text-[#0F243E]">
+              <div className="rounded-xl border border-slate-100 bg-[#FAFBFD] p-3.5">
+                <dt className="text-[11px] text-slate-500">{c.aside.ePrescriptions}</dt>
+                <dd className="mt-1 font-mono-tabular text-xl font-bold text-[#0B192C]">
                   {prescriptions.length}
                 </dd>
               </div>
-              <div className="rounded-xl border border-[#E8F1FA] bg-[#F8FBFE] p-3.5">
-                <dt className="text-[11px] text-[#556E89]">{c.aside.uploadedScans}</dt>
-                <dd className="mt-1 font-mono-tabular text-xl font-bold text-[#0F243E]">
+              <div className="rounded-xl border border-slate-100 bg-[#FAFBFD] p-3.5">
+                <dt className="text-[11px] text-slate-500">{c.aside.uploadedScans}</dt>
+                <dd className="mt-1 font-mono-tabular text-xl font-bold text-[#0B192C]">
                   {mediaObjects.length}
                 </dd>
               </div>
@@ -1603,7 +1603,7 @@ export function ClinicalWorkspace({
                 variant="secondary"
                 size="sm"
                 onClick={() => setActiveTab("schedule")}
-                className="mt-3.5 w-full bg-white hover:bg-[#F3F8FD]"
+                className="mt-3.5 w-full bg-white hover:bg-[#FAFBFD]"
               >
                 {c.aside.manageShiftsBtn}
               </UiButton>

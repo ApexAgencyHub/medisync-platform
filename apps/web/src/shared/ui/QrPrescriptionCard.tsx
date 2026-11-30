@@ -118,9 +118,9 @@ export function QrPrescriptionCard({
         : prescription.status;
 
   return (
-    <article className="flex flex-col gap-3 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+    <article className="flex flex-col gap-3 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-3.5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-3.5">
-        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#D7E4F2] bg-white p-1.5">
+        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/85 bg-white p-1.5">
           {qrDataUrl ? (
             <button
               type="button"
@@ -204,7 +204,7 @@ export function QrPrescriptionCard({
           <button
             type="button"
             onClick={() => onUseForDispense(prescription.qrToken)}
-            className="inline-flex min-h-[34px] items-center rounded-xl bg-[#0066CC] px-3.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#0052A3]"
+            className="inline-flex min-h-[34px] items-center rounded-xl bg-[#0066CC] px-3.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#0B192C]"
           >
             {copy.verifyPharmacy}
           </button>

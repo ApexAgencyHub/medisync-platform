@@ -21,7 +21,10 @@ import {
   seedRealisticWorld,
 } from "./features/directory/index.js";
 import { registerUserRecoveryRoutes } from "./features/user-recovery/index.js";
-import { registerPharmacyCommerceRoutes } from "./features/pharmacy-commerce/index.js";
+import {
+  expireStaleUnpaidOrders,
+  registerPharmacyCommerceRoutes,
+} from "./features/pharmacy-commerce/index.js";
 import { registerMedicalPlatformRoutes } from "./features/medical-platform/index.js";
 import {
   recordHttpMetric,
@@ -52,6 +55,12 @@ export interface BuildServerOptions {
   seedDemoWorld?: boolean;
   rateLimitMaxPerMinute?: number;
   authRateLimitMaxPerMinute?: number;
+  writeRateLimitMaxPerMinute?: number;
+  guestRateLimitMax?: number;
+  maxOpenDispatchesPerPatient?: number;
+  dispatchRateLimitMax?: number;
+  unpaidOrderTtlMinutes?: number;
+  metricsScrapeToken?: string | undefined;
   rateLimitKeyPrefix?: string;
   allowPublicRegistration?: boolean;
   requireProviderVerification?: boolean;
@@ -75,22 +84,25 @@ export interface BuildServerOptions {
 export async function buildApiServer(
   options: BuildServerOptions,
 ): Promise<FastifyInstance> {
-  const loggerConfig = options.enableRequestLogs
-    ? {
-        level: process.env.NODE_ENV === "production" ? "info" : "debug",
-        redact: {
-          paths: [
-            "req.headers.authorization",
-            "req.headers.cookie",
-            "*.password",
-            "*.newPassword",
-            "*.code",
-            "*.qrToken",
-          ],
-          remove: true,
-        },
-      }
-    : false;
+  const logRedaction = {
+    paths: [
+      "req.headers.authorization",
+      "req.headers.cookie",
+      "*.password",
+      "*.newPassword",
+      "*.code",
+      "*.qrToken",
+    ],
+    remove: true,
+  };
+  const loggerConfig = {
+    level: options.enableRequestLogs
+      ? process.env.NODE_ENV === "production"
+        ? "info"
+        : "debug"
+      : "error",
+    redact: logRedaction,
+  };
 
   const app = Fastify({
     logger: loggerConfig,
@@ -230,15 +242,16 @@ export async function buildApiServer(
         effectiveOrigin = undefined;
       }
     }
-    if (
-      effectiveOrigin &&
-      allowedOrigins.length > 0 &&
-      !allowedOrigins.includes(effectiveOrigin)
-    ) {
-      return reply.status(403).send({
-        error: "CSRF_ORIGIN_REJECTED",
-        message: "Cross-site state-changing cookie requests are forbidden.",
-      });
+    if (allowedOrigins.length > 0) {
+      const originAllowed = Boolean(
+        effectiveOrigin && allowedOrigins.includes(effectiveOrigin),
+      );
+      if (secFetchSite !== "same-origin" && !originAllowed) {
+        return reply.status(403).send({
+          error: "CSRF_ORIGIN_REJECTED",
+          message: "Cross-site state-changing cookie requests are forbidden.",
+        });
+      }
     }
   });
 
@@ -300,6 +313,20 @@ export async function buildApiServer(
           ? envAuthRateLimit
           : 40);
 
+  const envWriteRateLimit = Number.parseInt(
+    process.env.WRITE_RATE_LIMIT_MAX_PER_MIN ?? "180",
+    10,
+  );
+  const writeMaxRequestsPerMinute =
+    options.writeRateLimitMaxPerMinute ??
+    (options.rateLimitMaxPerMinute !== undefined
+      ? options.rateLimitMaxPerMinute
+      : isTestEnv
+        ? maxRequestsPerMinute
+        : Number.isFinite(envWriteRateLimit) && envWriteRateLimit > 0
+          ? envWriteRateLimit
+          : 180);
+
   const allowPublicRegistration =
     options.allowPublicRegistration ??
     (readOptionalEnvBool("ALLOW_PUBLIC_REGISTRATION") ?? true);
@@ -317,6 +344,7 @@ export async function buildApiServer(
     redis,
     maxRequestsPerMinute,
     authMaxRequestsPerMinute,
+    writeMaxRequestsPerMinute,
     ...(resolvedRateLimitKeyPrefix
       ? { keyPrefix: resolvedRateLimitKeyPrefix }
       : {}),
@@ -332,6 +360,15 @@ export async function buildApiServer(
     s3Config,
     allowPublicRegistration,
     requireProviderVerification,
+    ...(options.trustProxy !== undefined
+      ? { trustProxy: options.trustProxy }
+      : {}),
+    ...(options.guestRateLimitMax !== undefined
+      ? { guestRateLimitMax: options.guestRateLimitMax }
+      : {}),
+    ...(resolvedRateLimitKeyPrefix
+      ? { guestRateLimitKeyPrefix: `${resolvedRateLimitKeyPrefix}:guest` }
+      : {}),
     ...(resolvedGoogleClientId ? { googleClientId: resolvedGoogleClientId } : {}),
     ...(options.googleTokenVerifier
       ? { googleTokenVerifier: options.googleTokenVerifier }
@@ -344,8 +381,20 @@ export async function buildApiServer(
     authSecret: options.authSecret,
     corsOrigins: allowedOrigins,
     requireProviderVerification,
+    ...(options.trustProxy !== undefined
+      ? { trustProxy: options.trustProxy }
+      : {}),
     ...(options.driverOfferTtlMs !== undefined
       ? { driverOfferTtlMs: options.driverOfferTtlMs }
+      : {}),
+    ...(options.maxOpenDispatchesPerPatient !== undefined
+      ? { maxOpenDispatchesPerPatient: options.maxOpenDispatchesPerPatient }
+      : {}),
+    ...(options.dispatchRateLimitMax !== undefined
+      ? { dispatchRateLimitMax: options.dispatchRateLimitMax }
+      : {}),
+    ...(resolvedRateLimitKeyPrefix
+      ? { dispatchRateLimitKeyPrefix: `${resolvedRateLimitKeyPrefix}:dispatch` }
       : {}),
   });
   await registerBookingRoutes(app, {
@@ -412,20 +461,45 @@ export async function buildApiServer(
     requireProviderVerification,
     allowSimulatedPayments: options.allowSimulatedPayments,
     paymentWebhookSecret: options.paymentWebhookSecret,
+    unpaidOrderTtlMinutes: options.unpaidOrderTtlMinutes,
   });
-  await registerSystemOpsRoutes(app, { pool, redis });
+  const resolvedMetricsScrapeToken =
+    options.metricsScrapeToken ??
+    readOptionalEnvString("METRICS_SCRAPE_TOKEN") ??
+    readOptionalEnvString("METRICS_TOKEN");
+  await registerSystemOpsRoutes(app, {
+    pool,
+    redis,
+    authSecret: options.authSecret,
+    ...(resolvedMetricsScrapeToken
+      ? { metricsScrapeToken: resolvedMetricsScrapeToken }
+      : {}),
+  });
 
   if (options.seedDemoWorld) {
     await seedRealisticWorld(pool, redis, options.authSecret);
   }
 
+  // Periodically expire stale unpaid pharmacy orders so abandoned carts never permanently hold stock or Rx.
+  const UNPAID_ORDER_SWEEP_INTERVAL_MS = 5 * 60 * 1000;
+  const unpaidOrderSweepTimer = setInterval(() => {
+    void expireStaleUnpaidOrders(
+      pool,
+      options.unpaidOrderTtlMinutes,
+      redis,
+    ).catch(() => undefined);
+  }, UNPAID_ORDER_SWEEP_INTERVAL_MS);
+  unpaidOrderSweepTimer.unref();
+
   // Drain hijacked SSE streams before Fastify's server.close() waits on open sockets.
   app.addHook("preClose", async () => {
+    clearInterval(unpaidOrderSweepTimer);
     await closeRedisPubSubHub(redis).catch(() => undefined);
     app.server.closeIdleConnections?.();
   });
 
   app.addHook("onClose", async () => {
+    clearInterval(unpaidOrderSweepTimer);
     await closeRedisPubSubHub(redis).catch(() => undefined);
     if (ownsRedis) {
       await redis.quit().catch(() => undefined);

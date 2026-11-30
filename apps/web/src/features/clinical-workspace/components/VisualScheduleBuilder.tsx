@@ -41,11 +41,18 @@ import { EntityPicker, type EntityOption } from "@/shared/ui/EntityPicker";
 import { UiButton, UiInput } from "@/shared/ui/primitives";
 import { ClinicalStepper } from "@/shared/ui/TactileControls";
 import {
+  CLINIC_TIMEZONE,
   estimateSlotCount,
   formatMinutesToHhMm,
+  formatTimezoneShortLabel,
+  getTimezoneOffsetMinutes,
+  localHhMmToUtcHhMm,
+  localMinutesToUtc,
   packTimeIntervals,
   parseHhMmToMinutes,
   snapMinutes,
+  utcHhMmToLocalHhMm,
+  utcMinutesToLocal,
 } from "./calendar-layout";
 
 interface VisualScheduleBuilderProps {
@@ -286,6 +293,14 @@ export function VisualScheduleBuilder({
 }: VisualScheduleBuilderProps) {
   const { locale, isRtl } = useLocale();
   const sc = STUDIO_COPY[locale] ?? STUDIO_COPY.en;
+  const tzOffsetMin = useMemo(
+    () => getTimezoneOffsetMinutes(CLINIC_TIMEZONE),
+    [],
+  );
+  const tzShortLabel = useMemo(
+    () => formatTimezoneShortLabel(CLINIC_TIMEZONE),
+    [],
+  );
 
   const isSelfPractitioner =
     currentUser?.role === "DOCTOR" || currentUser?.role === "NURSE";
@@ -424,7 +439,9 @@ export function VisualScheduleBuilder({
         callbacksRef.current.onUpdateSchedule
       ) {
         void callbacksRef.current.onUpdateSchedule(meta.id, {
-          endTimeUtc: formatMinutesToHhMm(meta.latestEndMin),
+          endTimeUtc: formatMinutesToHhMm(
+            localMinutesToUtc(meta.latestEndMin, tzOffsetMin),
+          ),
         });
       }
     }
@@ -477,8 +494,12 @@ export function VisualScheduleBuilder({
       }
       callbacksRef.current.onPublishWeekdaysChange(false);
       callbacksRef.current.onDayChange(meta.dayOfWeek);
-      callbacksRef.current.onStartChange(formatMinutesToHhMm(minStart));
-      callbacksRef.current.onEndChange(formatMinutesToHhMm(maxEnd));
+      callbacksRef.current.onStartChange(
+        formatMinutesToHhMm(localMinutesToUtc(minStart, tzOffsetMin)),
+      );
+      callbacksRef.current.onEndChange(
+        formatMinutesToHhMm(localMinutesToUtc(maxEnd, tzOffsetMin)),
+      );
       setComposerOpen(true);
     }
 
@@ -548,14 +569,20 @@ export function VisualScheduleBuilder({
         .filter((s) => s.dayOfWeek === dow)
         .map((s) => ({
           id: s.id,
-          startMin: parseHhMmToMinutes(s.startTimeUtc),
-          endMin: parseHhMmToMinutes(s.endTimeUtc),
+          startMin: utcMinutesToLocal(
+            parseHhMmToMinutes(s.startTimeUtc),
+            tzOffsetMin,
+          ),
+          endMin: utcMinutesToLocal(
+            parseHhMmToMinutes(s.endTimeUtc),
+            tzOffsetMin,
+          ),
           item: s,
         }));
       map.set(dow, packTimeIntervals(dayItems));
     }
     return map;
-  }, [sc.daysOrder, scopedSchedules]);
+  }, [sc.daysOrder, scopedSchedules, tzOffsetMin]);
 
   function canMutateShift(sched: DoctorScheduleSummary): boolean {
     if (!currentUser || isPendingStaff) return false;
@@ -621,8 +648,12 @@ export function VisualScheduleBuilder({
     if (!active || !preview || !onUpdateSchedule) return;
 
     const existing = schedules.find((s) => s.id === active.id);
-    const nextStart = formatMinutesToHhMm(preview.startMin);
-    const nextEnd = formatMinutesToHhMm(preview.endMin);
+    const nextStart = formatMinutesToHhMm(
+      localMinutesToUtc(preview.startMin, tzOffsetMin),
+    );
+    const nextEnd = formatMinutesToHhMm(
+      localMinutesToUtc(preview.endMin, tzOffsetMin),
+    );
     if (
       existing &&
       existing.dayOfWeek === dayOfWeek &&
@@ -702,18 +733,18 @@ export function VisualScheduleBuilder({
   return (
     <div dir={isRtl ? "rtl" : "ltr"} className="space-y-4">
       {/* 1. Google Calendar–Style Studio Toolbar (Responsive touch targets >=36px) */}
-      <section className="rounded-2xl border border-[#D7E4F2] bg-white p-3.5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-4">
+      <section className="rounded-2xl border border-slate-200/85 bg-white p-3.5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-2.5 sm:items-center">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EBF4FF] text-[#0066CC]">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#0066CC]">
               <CalendarClock className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-editorial text-base font-bold text-[#0F243E]">
+                <h2 className="font-editorial text-base font-bold text-[#0B192C]">
                   {sc.studioTitle}
                 </h2>
-                <span className="whitespace-nowrap rounded-full border border-[#B2E5DC] bg-[#E6F7F4] px-2.5 py-0.5 font-mono-tabular text-[11px] font-bold text-[#0B6B5C]">
+                <span className="whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono-tabular text-[11px] font-bold text-emerald-700">
                   {sc.weeklySummary(weeklyTotals.hours, weeklyTotals.slots)}
                 </span>
               </div>
@@ -723,14 +754,14 @@ export function VisualScheduleBuilder({
           <div className="flex flex-wrap items-center gap-2">
             {/* Scope Toggle: My Shifts vs All Facility */}
             {isSelfPractitioner && schedules.length > mySchedulesCount && mySchedulesCount > 0 ? (
-              <div className="inline-flex rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-1">
+              <div className="inline-flex rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-1">
                 <button
                   type="button"
                   onClick={() => setOwnerScope("MINE")}
                   className={`min-h-[34px] rounded-lg px-2.5 text-[11.5px] font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97] ${
                     ownerScope === "MINE"
                       ? "bg-[#0066CC] text-white shadow-2xs"
-                      : "text-[#4A627D] hover:text-[#0F243E]"
+                      : "text-slate-600 hover:text-[#0B192C]"
                   }`}
                 >
                   {sc.myShifts} ({mySchedulesCount})
@@ -741,7 +772,7 @@ export function VisualScheduleBuilder({
                   className={`min-h-[34px] rounded-lg px-2.5 text-[11.5px] font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97] ${
                     ownerScope === "ALL"
                       ? "bg-[#0066CC] text-white shadow-2xs"
-                      : "text-[#4A627D] hover:text-[#0F243E]"
+                      : "text-slate-600 hover:text-[#0B192C]"
                   }`}
                 >
                   {sc.allShifts} ({schedules.length})
@@ -750,14 +781,14 @@ export function VisualScheduleBuilder({
             ) : null}
 
             {/* View Switcher: Calendar Grid vs Compact List */}
-            <div className="inline-flex rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-1">
+            <div className="inline-flex rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-1">
               <button
                 type="button"
                 onClick={() => setViewMode("GRID")}
                 className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2.5 text-[11.5px] font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97] ${
                   viewMode === "GRID"
                     ? "bg-[#0066CC] text-white shadow-2xs"
-                    : "text-[#4A627D] hover:text-[#0F243E]"
+                    : "text-slate-600 hover:text-[#0B192C]"
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
@@ -769,7 +800,7 @@ export function VisualScheduleBuilder({
                 className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2.5 text-[11.5px] font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97] ${
                   viewMode === "LIST"
                     ? "bg-[#0066CC] text-white shadow-2xs"
-                    : "text-[#4A627D] hover:text-[#0F243E]"
+                    : "text-slate-600 hover:text-[#0B192C]"
                 }`}
               >
                 <List className="h-3.5 w-3.5" aria-hidden="true" />
@@ -801,7 +832,7 @@ export function VisualScheduleBuilder({
         </div>
 
         {/* Mode Filter Strip */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8F1FA] pt-3">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {(["ALL", ...allowedModes, "PAUSED"] as const).map((filterVal) => {
               const active = modeFilter === filterVal;
@@ -818,8 +849,8 @@ export function VisualScheduleBuilder({
                   onClick={() => setModeFilter(filterVal)}
                   className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 text-[11.5px] font-semibold transition-[background-color,color,border-color,transform] duration-150 active:scale-95 ${
                     active
-                      ? "bg-[#0F243E] text-white"
-                      : "border border-[#D7E4F2] bg-[#F8FBFE] text-[#4A627D] hover:border-[#0066CC] hover:text-[#0066CC]"
+                      ? "bg-[#0B192C] text-white"
+                      : "border border-slate-200/85 bg-[#FAFBFD] text-slate-600 hover:border-[#0066CC] hover:text-[#0066CC]"
                   }`}
                 >
                   {filterVal === "IN_PERSON" ? (
@@ -827,7 +858,7 @@ export function VisualScheduleBuilder({
                   ) : filterVal === "TELEHEALTH" ? (
                     <span className="h-2 w-2 rounded-full bg-indigo-600" />
                   ) : filterVal === "HOME_VISIT" ? (
-                    <span className="h-2 w-2 rounded-full bg-[#0F9D88]" />
+                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
                   ) : filterVal === "PAUSED" ? (
                     <span className="h-2 w-2 rounded-full bg-amber-500" />
                   ) : null}
@@ -838,21 +869,21 @@ export function VisualScheduleBuilder({
           </div>
 
           {!canManageSchedule ? (
-            <span className="text-xs font-medium text-[#556E89]">{signInHint}</span>
+            <span className="text-xs font-medium text-slate-500">{signInHint}</span>
           ) : null}
         </div>
 
         {/* Collapsible Practice Specialty / Fee Drawer */}
         {showPracticeProfileFields && practiceOpen ? (
-          <div className="mt-3 grid grid-cols-1 gap-3 rounded-2xl border border-[#BFDBFE] bg-[#F3F8FD] p-4 sm:grid-cols-3">
-            <label className="space-y-1 text-xs font-semibold text-[#2F4661]">
+          <div className="mt-3 grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-[#FAFBFD] p-4 sm:grid-cols-3">
+            <label className="space-y-1 text-xs font-semibold text-slate-700">
               <span>{specialtyLabel ?? "Specialty"}</span>
               <UiInput
                 value={specialtyInput}
                 onChange={(e) => onSpecialtyChange?.(e.target.value)}
               />
             </label>
-            <label className="space-y-1 text-xs font-semibold text-[#2F4661]">
+            <label className="space-y-1 text-xs font-semibold text-slate-700">
               <span>{licenseLabel ?? "Medical License #"}</span>
               <UiInput
                 value={licenseInput}
@@ -893,13 +924,16 @@ export function VisualScheduleBuilder({
 
       {/* 2. Main Interactive Google Calendar Time-Grid OR Responsive List View */}
       {viewMode === "GRID" ? (
-        <section className="overflow-hidden rounded-2xl border border-[#D7E4F2] bg-white shadow-[0_8px_28px_-14px_rgba(15,36,62,0.1)]">
+        <section className="overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-[0_8px_28px_-14px_rgba(15,36,62,0.1)]">
           <div className="overflow-x-auto overscroll-x-contain">
             <div className="min-w-[690px]">
               {/* Sticky 7-Day Column Headers (fits all 7 days inside 768px tablet cleanly!) */}
-              <div className="grid grid-cols-[52px_repeat(7,minmax(0,1fr))] border-b border-[#D7E4F2] bg-[#F8FBFE]">
-                <div className="sticky start-0 z-20 flex items-center justify-center border-e border-[#E8F1FA] bg-[#F8FBFE] py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#6B829D]">
-                  UTC
+              <div className="grid grid-cols-[52px_repeat(7,minmax(0,1fr))] border-b border-slate-200/85 bg-[#FAFBFD]">
+                <div
+                  title={CLINIC_TIMEZONE}
+                  className="sticky start-0 z-20 flex items-center justify-center border-e border-slate-100 bg-[#FAFBFD] py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400"
+                >
+                  {tzShortLabel}
                 </div>
                 {sc.daysOrder.map((dow) => {
                   const dayPacked = packedByDay.get(dow) ?? [];
@@ -914,13 +948,13 @@ export function VisualScheduleBuilder({
                   return (
                     <div
                       key={dow}
-                      className="flex items-center justify-between gap-1 border-e border-[#E8F1FA] px-2 py-2 last:border-e-0"
+                      className="flex items-center justify-between gap-1 border-e border-slate-100 px-2 py-2 last:border-e-0"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-[#0F243E]">
+                        <p className="text-xs font-bold text-[#0B192C]">
                           {sc.daysShort[dow]}
                         </p>
-                        <p className="font-mono-tabular text-[10px] font-semibold text-[#6B829D]">
+                        <p className="font-mono-tabular text-[10px] font-semibold text-slate-400">
                           {dayHours > 0 ? `${dayHours}h` : "—"}
                         </p>
                       </div>
@@ -933,7 +967,7 @@ export function VisualScheduleBuilder({
                             setComposerOpen(true);
                           }}
                           title={`Add shift on ${sc.daysShort[dow]}`}
-                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#D7E4F2] bg-white text-[#0066CC] transition-colors hover:bg-[#EBF4FF] active:scale-95"
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200/85 bg-white text-[#0066CC] transition-colors hover:bg-slate-100 active:scale-95"
                         >
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -953,7 +987,7 @@ export function VisualScheduleBuilder({
                   style={{ height: `${TOTAL_GRID_HEIGHT}px` }}
                 >
                   {/* Sticky Left Time Gutter (never scrolls out of sight horizontally!) */}
-                  <div className="sticky start-0 z-20 relative border-e border-[#E8F1FA] bg-[#FBFDFF]">
+                  <div className="sticky start-0 z-20 relative border-e border-slate-100 bg-[#FBFDFF]">
                     {HOURS_LIST.map((hour) => (
                       <div
                         key={hour}
@@ -961,7 +995,7 @@ export function VisualScheduleBuilder({
                           top: `${(hour - START_HOUR) * HOUR_PX}px`,
                           height: `${HOUR_PX}px`,
                         }}
-                        className="absolute inset-x-0 border-t border-[#E8F1FA] pe-1.5 pt-1 text-end font-mono-tabular text-[10px] font-semibold text-[#6B829D] first:border-t-0"
+                        className="absolute inset-x-0 border-t border-slate-100 pe-1.5 pt-1 text-end font-mono-tabular text-[10px] font-semibold text-slate-400 first:border-t-0"
                       >
                         {String(hour).padStart(2, "0")}:00
                       </div>
@@ -980,9 +1014,9 @@ export function VisualScheduleBuilder({
                         onDragOver={(e) => handleDayDragOver(e, dow)}
                         onDrop={(e) => handleDayDrop(e, dow)}
                         onPointerDown={(e) => handleEmptySlotPointerDown(e, dow)}
-                        className={`relative border-e border-[#E8F1FA] transition-colors last:border-e-0 ${
+                        className={`relative border-e border-slate-100 transition-colors last:border-e-0 ${
                           isDropTarget
-                            ? "bg-[#EBF4FF]/40"
+                            ? "bg-slate-100/40"
                             : canManageSchedule && !isPendingStaff
                               ? "md:cursor-crosshair bg-white"
                               : "bg-white"
@@ -1009,11 +1043,11 @@ export function VisualScheduleBuilder({
                               top: `${Math.max(0, dropPreview.startMin - START_HOUR * 60)}px`,
                               height: `${Math.max(30, dropPreview.endMin - dropPreview.startMin)}px`,
                             }}
-                            className="pointer-events-none absolute inset-x-1 z-20 flex flex-col justify-center rounded-xl border-2 border-dashed border-[#0066CC] bg-[#EBF4FF]/90 px-1.5 py-1 text-center shadow-sm"
+                            className="pointer-events-none absolute inset-x-1 z-20 flex flex-col justify-center rounded-xl border-2 border-dashed border-[#0066CC] bg-slate-100/90 px-1.5 py-1 text-center shadow-sm"
                           >
                             <span
                               dir="ltr"
-                              className="font-mono-tabular text-[10.5px] font-bold text-[#0052A3]"
+                              className="font-mono-tabular text-[10.5px] font-bold text-[#0B192C]"
                             >
                               {sc.daysShort[dow]} ·{" "}
                               {formatMinutesToHhMm(dropPreview.startMin)}–
@@ -1046,7 +1080,7 @@ export function VisualScheduleBuilder({
                           >
                             <span
                               dir="ltr"
-                              className="font-mono-tabular text-[10px] font-bold text-[#0052A3]"
+                              className="font-mono-tabular text-[10px] font-bold text-[#0B192C]"
                             >
                               + {sc.daysShort[dow]}{" "}
                               {formatMinutesToHhMm(
@@ -1078,11 +1112,15 @@ export function VisualScheduleBuilder({
                           const colWidthPct = 100 / block.colCount;
                           const leftPct = block.colIndex * colWidthPct;
 
+                          const displayStart = utcHhMmToLocalHhMm(
+                            sched.startTimeUtc,
+                            tzOffsetMin,
+                          );
                           const displayEnd = isBeingResized
                             ? formatMinutesToHhMm(effectiveEndMin)
-                            : sched.endTimeUtc;
+                            : utcHhMmToLocalHhMm(sched.endTimeUtc, tzOffsetMin);
                           const slotCount = estimateSlotCount(
-                            sched.startTimeUtc,
+                            displayStart,
                             displayEnd,
                             sched.slotDurationMinutes,
                           );
@@ -1092,8 +1130,8 @@ export function VisualScheduleBuilder({
                             : sched.visitMode === "TELEHEALTH"
                               ? "border-indigo-200 bg-indigo-50/95 border-s-4 border-s-indigo-600"
                               : sched.visitMode === "HOME_VISIT"
-                                ? "border-[#B2E5DC] bg-[#E6F7F4]/95 border-s-4 border-s-[#0F9D88]"
-                                : "border-[#BFDBFE] bg-[#EBF4FF]/95 border-s-4 border-s-[#0066CC]";
+                                ? "border-emerald-200 bg-emerald-50/95 border-s-4 border-s-[#059669]"
+                                : "border-slate-200 bg-slate-100/95 border-s-4 border-s-[#0066CC]";
 
                           return (
                             <div
@@ -1126,22 +1164,22 @@ export function VisualScheduleBuilder({
                               {/* Header: Crisp Un-Colliding Time Range + Status Dot/Pill */}
                               <div className="min-w-0 space-y-0.5">
                                 <div className="flex items-center justify-between gap-1">
-                                  <span className="flex min-w-0 items-center gap-0.5 font-mono-tabular font-bold tracking-tight text-[#0F243E]">
+                                  <span className="flex min-w-0 items-center gap-0.5 font-mono-tabular font-bold tracking-tight text-[#0B192C]">
                                     {canMutate ? (
                                       <GripVertical
-                                        className="hidden h-3 w-3 shrink-0 text-[#6B829D] xl:inline"
+                                        className="hidden h-3 w-3 shrink-0 text-slate-400 xl:inline"
                                         aria-hidden="true"
                                       />
                                     ) : null}
                                     <span dir="ltr" className="truncate">
-                                      {sched.startTimeUtc}–{displayEnd}
+                                      {displayStart}–{displayEnd}
                                     </span>
                                   </span>
                                   {sched.isActive ? (
                                     <span
                                       title={activeStatusLabel}
                                       aria-label={activeStatusLabel}
-                                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#0F9D88]"
+                                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600"
                                     />
                                   ) : (
                                     <span className="shrink-0 rounded-full bg-amber-200/90 px-1 py-0.5 text-[8px] font-bold text-amber-950">
@@ -1150,11 +1188,17 @@ export function VisualScheduleBuilder({
                                   )}
                                 </div>
 
-                                <p className="truncate font-semibold text-[#0F243E]">
+                                <p className="truncate font-semibold text-[#0B192C]">
                                   {sched.facilityName}
                                 </p>
-                                <p className="truncate text-[9.5px] text-[#4A627D]">
-                                  {formatVisitMode(sched.visitMode, locale)} · {slotCount}s
+                                <p className="truncate text-[9.5px] text-slate-600">
+                                  {formatVisitMode(sched.visitMode, locale)} ·{" "}
+                                  {slotCount}{" "}
+                                  {locale === "fr"
+                                    ? "créneaux"
+                                    : locale === "ar"
+                                      ? "مواعيد"
+                                      : "slots"}
                                 </p>
                               </div>
 
@@ -1168,7 +1212,7 @@ export function VisualScheduleBuilder({
                                     type="button"
                                     disabled={busy}
                                     onClick={() => onToggleSchedule(sched)}
-                                    className="inline-flex h-6 items-center justify-center gap-0.5 rounded-md border border-[#CBDDF0] bg-white/95 px-1.5 text-[10px] font-semibold text-[#2F4661] transition-colors hover:border-[#0066CC] hover:text-[#0066CC] active:scale-95 disabled:opacity-50"
+                                    className="inline-flex h-6 items-center justify-center gap-0.5 rounded-md border border-slate-200/85 bg-white/95 px-1.5 text-[10px] font-semibold text-slate-700 transition-colors hover:border-[#0066CC] hover:text-[#0066CC] active:scale-95 disabled:opacity-50"
                                   >
                                     {sched.isActive ? (
                                       <>
@@ -1199,7 +1243,7 @@ export function VisualScheduleBuilder({
                                       onClick={() => openEditModal(sched)}
                                       title={sc.editShiftTitleBtn}
                                       aria-label={sc.editShiftTitleBtn}
-                                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[#CBDDF0] bg-white/95 text-[#4A627D] transition-colors hover:border-[#0066CC] hover:text-[#0066CC] active:scale-95"
+                                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-slate-200/85 bg-white/95 text-slate-600 transition-colors hover:border-[#0066CC] hover:text-[#0066CC] active:scale-95"
                                     >
                                       <Pencil className="h-2.5 w-2.5" aria-hidden="true" />
                                     </button>
@@ -1216,7 +1260,7 @@ export function VisualScheduleBuilder({
                                       }
                                       title={sc.copyNextDayTitle}
                                       aria-label={sc.copyNextDayTitle}
-                                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[#CBDDF0] bg-white/95 text-[#4A627D] transition-colors hover:border-[#0066CC] hover:text-[#0066CC] active:scale-95"
+                                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-slate-200/85 bg-white/95 text-slate-600 transition-colors hover:border-[#0066CC] hover:text-[#0066CC] active:scale-95"
                                     >
                                       <Copy className="h-2.5 w-2.5" aria-hidden="true" />
                                     </button>
@@ -1233,8 +1277,14 @@ export function VisualScheduleBuilder({
                                   onPointerDown={(e) => {
                                     e.stopPropagation();
                                     e.preventDefault();
-                                    const startM = parseHhMmToMinutes(sched.startTimeUtc);
-                                    const endM = parseHhMmToMinutes(sched.endTimeUtc);
+                                    const startM = utcMinutesToLocal(
+                                      parseHhMmToMinutes(sched.startTimeUtc),
+                                      tzOffsetMin,
+                                    );
+                                    const endM = utcMinutesToLocal(
+                                      parseHhMmToMinutes(sched.endTimeUtc),
+                                      tzOffsetMin,
+                                    );
                                     const minEndM = Math.min(
                                       END_HOUR * 60,
                                       startM + Math.max(30, sched.slotDurationMinutes),
@@ -1269,13 +1319,13 @@ export function VisualScheduleBuilder({
         </section>
       ) : (
         /* Responsive Touch-First List View (Default on Mobile <768px & Toggleable for Bulk Shifts) */
-        <section className="rounded-2xl border border-[#D7E4F2] bg-white p-3.5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-5">
+        <section className="rounded-2xl border border-slate-200/85 bg-white p-3.5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-5">
           {scopedSchedules.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-[#CBDDF0] bg-[#F3F8FD] p-6 text-center text-xs text-[#4A627D]">
+            <p className="rounded-xl border border-dashed border-slate-200/85 bg-[#FAFBFD] p-6 text-center text-xs text-slate-600">
               {sc.emptyList}
             </p>
           ) : (
-            <div className="max-h-[clamp(400px,calc(100dvh-300px),680px)] divide-y divide-[#E8F1FA] overflow-y-auto overscroll-y-contain">
+            <div className="max-h-[clamp(400px,calc(100dvh-300px),680px)] divide-y divide-slate-100 overflow-y-auto overscroll-y-contain">
               {scopedSchedules.map((sched) => {
                 const canMutate = canMutateShift(sched);
                 const slotCount = estimateSlotCount(
@@ -1289,21 +1339,22 @@ export function VisualScheduleBuilder({
                     className="flex flex-col gap-3 py-3.5 text-xs sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="inline-flex h-9 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EBF4FF] font-bold text-[#0052A3]">
+                      <span className="inline-flex h-9 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 font-bold text-[#0B192C]">
                         {sc.daysShort[sched.dayOfWeek]}
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span
                             dir="ltr"
-                            className="font-mono-tabular text-sm font-bold text-[#0F243E]"
+                            className="font-mono-tabular text-sm font-bold text-[#0B192C]"
                           >
-                            {sched.startTimeUtc}–{sched.endTimeUtc}
+                            {utcHhMmToLocalHhMm(sched.startTimeUtc, tzOffsetMin)}–
+                            {utcHhMmToLocalHhMm(sched.endTimeUtc, tzOffsetMin)}
                           </span>
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
                               sched.isActive
-                                ? "bg-[#E6F7F4] text-[#0B6B5C]"
+                                ? "bg-emerald-50 text-emerald-700"
                                 : "bg-amber-100 text-amber-900"
                             }`}
                           >
@@ -1318,11 +1369,11 @@ export function VisualScheduleBuilder({
                             avatarUrl={sched.doctorAvatarUrl ?? null}
                             size="xs"
                           />
-                          <p className="truncate font-semibold text-[#0F243E]">
+                          <p className="truncate font-semibold text-[#0B192C]">
                             {sched.facilityName}
                           </p>
                         </div>
-                        <p className="mt-0.5 truncate text-[11px] text-[#556E89]">
+                        <p className="mt-0.5 truncate text-[11px] text-slate-500">
                           {formatVisitMode(sched.visitMode, locale)} · {slotCount} slots ·{" "}
                           {sched.slotDurationMinutes}m
                         </p>
@@ -1391,19 +1442,19 @@ export function VisualScheduleBuilder({
           role="dialog"
           aria-modal="true"
           aria-label={heading}
-          className="ms-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#0F243E]/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+          className="ms-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#0B192C]/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
           onClick={() => setComposerOpen(false)}
         >
           <div
-            className="ms-modal-in max-h-[88dvh] w-full max-w-2xl overflow-y-auto overscroll-y-contain rounded-t-2xl border border-[#D7E4F2] bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-6"
+            className="ms-modal-in max-h-[88dvh] w-full max-w-2xl overflow-y-auto overscroll-y-contain rounded-t-2xl border border-slate-200/85 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-2 border-b border-[#E8F1FA] pb-4">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-4">
               <div>
-                <h3 className="font-editorial text-lg font-bold text-[#0F243E]">
+                <h3 className="font-editorial text-lg font-bold text-[#0B192C]">
                   {heading}
                 </h3>
-                <p className="text-xs font-semibold text-[#0B6B5C]">
+                <p className="text-xs font-semibold text-emerald-700">
                   {sc.slotsPerDay(estimatedComposerSlots)}
                 </p>
               </div>
@@ -1411,7 +1462,7 @@ export function VisualScheduleBuilder({
                 type="button"
                 onClick={() => setComposerOpen(false)}
                 aria-label={sc.cancelBtn}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D7E4F2] text-[#4A627D] transition-colors hover:bg-[#F3F8FD] active:scale-95"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/85 text-slate-600 transition-colors hover:bg-[#FAFBFD] active:scale-95"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1464,10 +1515,10 @@ export function VisualScheduleBuilder({
               {/* Day Pills + Mon-Fri Batch */}
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#0F243E]">
+                  <span className="text-xs font-bold text-[#0B192C]">
                     {sc.stepDays}
                   </span>
-                  <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-2 rounded-full border border-[#BFDBFE] bg-[#EBF4FF] px-3 py-1 text-xs font-semibold text-[#0052A3]">
+                  <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-[#0B192C]">
                     <input
                       type="checkbox"
                       checked={publishWeekdays}
@@ -1492,8 +1543,8 @@ export function VisualScheduleBuilder({
                         }}
                         className={`min-h-[42px] rounded-xl border text-xs font-bold transition-colors active:scale-95 ${
                           active
-                            ? "border-[#0052A3] bg-[#0066CC] text-white"
-                            : "border-[#D7E4F2] bg-white text-[#2F4661] hover:border-[#0066CC] hover:bg-[#EBF4FF]"
+                            ? "border-[#0B192C] bg-[#0066CC] text-white"
+                            : "border-slate-200/85 bg-white text-slate-700 hover:border-[#0066CC] hover:bg-slate-100"
                         }`}
                       >
                         {sc.daysShort[dow]}
@@ -1505,7 +1556,7 @@ export function VisualScheduleBuilder({
 
               {/* Visit Format */}
               <div className="space-y-2">
-                <span className="block text-xs font-bold text-[#0F243E]">
+                <span className="block text-xs font-bold text-[#0B192C]">
                   {sc.stepMode}
                 </span>
                 <div
@@ -1530,8 +1581,8 @@ export function VisualScheduleBuilder({
                         onClick={() => onModeChange(mode)}
                         className={`flex min-h-[44px] items-center gap-2.5 rounded-xl border px-3 py-2.5 text-start text-xs font-bold transition-colors active:scale-[0.98] ${
                           selected
-                            ? "border-[#0066CC] bg-[#EBF4FF] text-[#0052A3] ring-2 ring-[#0066CC]/15"
-                            : "border-[#D7E4F2] bg-white text-[#2F4661] hover:border-[#BFDBFE]"
+                            ? "border-[#0066CC] bg-slate-100 text-[#0B192C] ring-2 ring-[#0066CC]/15"
+                            : "border-slate-200/85 bg-white text-slate-700 hover:border-slate-200"
                         }`}
                       >
                         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -1545,25 +1596,33 @@ export function VisualScheduleBuilder({
               {/* Hours + Slot Duration */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <span className="block text-xs font-bold text-[#0F243E]">
+                  <span className="block text-xs font-bold text-[#0B192C]">
                     {sc.stepHours}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {TIME_PRESETS.map((preset) => {
                       const active =
-                        schedStart === preset.start && schedEnd === preset.end;
+                        utcHhMmToLocalHhMm(schedStart, tzOffsetMin) ===
+                          preset.start &&
+                        utcHhMmToLocalHhMm(schedEnd, tzOffsetMin) ===
+                          preset.end;
                       return (
                         <button
                           key={preset.id}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => {
-                            onStartChange(preset.start);
-                            onEndChange(preset.end);
+                            onStartChange(
+                              localHhMmToUtcHhMm(preset.start, tzOffsetMin),
+                            );
+                            onEndChange(
+                              localHhMmToUtcHhMm(preset.end, tzOffsetMin),
+                            );
                           }}
                           className={`inline-flex min-h-[34px] items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors active:scale-95 ${
                             active
                               ? "border-[#0066CC] bg-[#0066CC] text-white"
-                              : "border-[#D7E4F2] bg-[#F8FBFE] text-[#2F4661] hover:border-[#0066CC]"
+                              : "border-slate-200/85 bg-[#FAFBFD] text-slate-700 hover:border-[#0066CC]"
                           }`}
                         >
                           <Clock className="h-3 w-3" aria-hidden="true" />
@@ -1576,24 +1635,32 @@ export function VisualScheduleBuilder({
                     <input
                       type="time"
                       dir="ltr"
-                      aria-label="Start UTC"
-                      value={schedStart}
-                      onChange={(e) => onStartChange(e.target.value)}
-                      className="h-10 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 font-mono-tabular text-xs font-semibold text-[#0F243E]"
+                      aria-label={`Start (${CLINIC_TIMEZONE})`}
+                      value={utcHhMmToLocalHhMm(schedStart, tzOffsetMin)}
+                      onChange={(e) =>
+                        onStartChange(
+                          localHhMmToUtcHhMm(e.target.value, tzOffsetMin),
+                        )
+                      }
+                      className="h-10 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 font-mono-tabular text-xs font-semibold text-[#0B192C]"
                     />
                     <input
                       type="time"
                       dir="ltr"
-                      aria-label="End UTC"
-                      value={schedEnd}
-                      onChange={(e) => onEndChange(e.target.value)}
-                      className="h-10 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 font-mono-tabular text-xs font-semibold text-[#0F243E]"
+                      aria-label={`End (${CLINIC_TIMEZONE})`}
+                      value={utcHhMmToLocalHhMm(schedEnd, tzOffsetMin)}
+                      onChange={(e) =>
+                        onEndChange(
+                          localHhMmToUtcHhMm(e.target.value, tzOffsetMin),
+                        )
+                      }
+                      className="h-10 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 font-mono-tabular text-xs font-semibold text-[#0B192C]"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <span className="block text-xs font-bold text-[#0F243E]">
+                  <span className="block text-xs font-bold text-[#0B192C]">
                     {sc.stepDuration}
                   </span>
                   <div className="grid grid-cols-5 gap-1.5">
@@ -1606,8 +1673,8 @@ export function VisualScheduleBuilder({
                           onClick={() => onDurationChange(mins)}
                           className={`min-h-[42px] rounded-xl border font-mono-tabular text-xs font-bold transition-colors active:scale-95 ${
                             selected
-                              ? "border-[#0052A3] bg-[#0066CC] text-white"
-                              : "border-[#D7E4F2] bg-white text-[#2F4661] hover:border-[#0066CC]"
+                              ? "border-[#0B192C] bg-[#0066CC] text-white"
+                              : "border-slate-200/85 bg-white text-slate-700 hover:border-[#0066CC]"
                           }`}
                         >
                           {mins}m
@@ -1618,7 +1685,7 @@ export function VisualScheduleBuilder({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#E8F1FA] pt-4">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
                 <UiButton
                   type="button"
                   variant="outline"
@@ -1646,22 +1713,22 @@ export function VisualScheduleBuilder({
           role="dialog"
           aria-modal="true"
           aria-label={sc.editShiftTitle}
-          className="ms-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#0F243E]/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+          className="ms-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#0B192C]/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
           onClick={() => setEditingShift(null)}
         >
           <div
-            className="ms-modal-in max-h-[88dvh] w-full max-w-xl overflow-y-auto overscroll-y-contain rounded-t-2xl border border-[#D7E4F2] bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-6"
+            className="ms-modal-in max-h-[88dvh] w-full max-w-xl overflow-y-auto overscroll-y-contain rounded-t-2xl border border-slate-200/85 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-2 border-b border-[#E8F1FA] pb-4">
-              <h3 className="font-editorial text-lg font-bold text-[#0F243E]">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-4">
+              <h3 className="font-editorial text-lg font-bold text-[#0B192C]">
                 {sc.editShiftTitle}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingShift(null)}
                 aria-label={sc.cancelBtn}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D7E4F2] text-[#4A627D] transition-colors hover:bg-[#F3F8FD] active:scale-95"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/85 text-slate-600 transition-colors hover:bg-[#FAFBFD] active:scale-95"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1698,8 +1765,8 @@ export function VisualScheduleBuilder({
                     }
                     className={`min-h-[42px] rounded-xl border text-xs font-bold transition-colors active:scale-95 ${
                       editingShift.dayOfWeek === dow
-                        ? "border-[#0052A3] bg-[#0066CC] text-white"
-                        : "border-[#D7E4F2] bg-white text-[#2F4661]"
+                        ? "border-[#0B192C] bg-[#0066CC] text-white"
+                        : "border-slate-200/85 bg-white text-slate-700"
                     }`}
                   >
                     {sc.daysShort[dow]}
@@ -1725,8 +1792,8 @@ export function VisualScheduleBuilder({
                     }
                     className={`min-h-[42px] rounded-xl border text-xs font-bold transition-colors active:scale-[0.98] ${
                       editingShift.visitMode === mode
-                        ? "border-[#0066CC] bg-[#EBF4FF] text-[#0052A3]"
-                        : "border-[#D7E4F2] bg-white text-[#4A627D]"
+                        ? "border-[#0066CC] bg-slate-100 text-[#0B192C]"
+                        : "border-slate-200/85 bg-white text-slate-600"
                     }`}
                   >
                     {sc.modeTitles[mode]}
@@ -1738,26 +1805,44 @@ export function VisualScheduleBuilder({
                 <input
                   type="time"
                   dir="ltr"
-                  value={editingShift.startTimeUtc}
+                  aria-label={`Start (${CLINIC_TIMEZONE})`}
+                  value={utcHhMmToLocalHhMm(editingShift.startTimeUtc, tzOffsetMin)}
                   onChange={(e) =>
                     setEditingShift((prev) =>
-                      prev ? { ...prev, startTimeUtc: e.target.value } : null,
+                      prev
+                        ? {
+                            ...prev,
+                            startTimeUtc: localHhMmToUtcHhMm(
+                              e.target.value,
+                              tzOffsetMin,
+                            ),
+                          }
+                        : null,
                     )
                   }
-                  className="h-10 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 font-mono-tabular text-xs font-semibold text-[#0F243E]"
+                  className="h-10 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 font-mono-tabular text-xs font-semibold text-[#0B192C]"
                 />
                 <input
                   type="time"
                   dir="ltr"
-                  value={editingShift.endTimeUtc}
+                  aria-label={`End (${CLINIC_TIMEZONE})`}
+                  value={utcHhMmToLocalHhMm(editingShift.endTimeUtc, tzOffsetMin)}
                   onChange={(e) =>
                     setEditingShift((prev) =>
-                      prev ? { ...prev, endTimeUtc: e.target.value } : null,
+                      prev
+                        ? {
+                            ...prev,
+                            endTimeUtc: localHhMmToUtcHhMm(
+                              e.target.value,
+                              tzOffsetMin,
+                            ),
+                          }
+                        : null,
                     )
                   }
-                  className="h-10 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 font-mono-tabular text-xs font-semibold text-[#0F243E]"
+                  className="h-10 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 font-mono-tabular text-xs font-semibold text-[#0B192C]"
                 />
-                <div className="flex items-center gap-1 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] p-1">
+                <div className="flex items-center gap-1 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-1">
                   {DURATION_OPTIONS.map((m) => (
                     <button
                       key={m}
@@ -1770,7 +1855,7 @@ export function VisualScheduleBuilder({
                       className={`h-8 flex-1 rounded-lg font-mono-tabular text-xs font-bold transition ${
                         editingShift.slotDurationMinutes === m
                           ? "bg-[#0066CC] text-white shadow-2xs"
-                          : "text-[#4A627D] hover:bg-white hover:text-[#0F243E]"
+                          : "text-slate-600 hover:bg-white hover:text-[#0B192C]"
                       }`}
                     >
                       {m}m
@@ -1779,7 +1864,7 @@ export function VisualScheduleBuilder({
                 </div>
               </div>
 
-              <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-semibold text-[#0F243E]">
+              <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-semibold text-[#0B192C]">
                 <input
                   type="checkbox"
                   checked={editingShift.isActive}
@@ -1795,7 +1880,7 @@ export function VisualScheduleBuilder({
                 </span>
               </label>
 
-              <div className="flex justify-end gap-2 border-t border-[#E8F1FA] pt-4">
+              <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
                 <UiButton
                   type="button"
                   variant="outline"

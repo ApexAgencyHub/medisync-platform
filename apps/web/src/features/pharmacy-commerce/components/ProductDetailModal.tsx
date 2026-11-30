@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Building2,
   FileCheck2,
@@ -16,6 +16,7 @@ import type {
 import { formatOpenStatus } from "@/shared/i18n/human-labels";
 import { useLocale } from "@/shared/i18n/locale-store";
 import { ProductThumbnail } from "@/shared/ui/EntityAvatar";
+import { useFocusTrap } from "@/shared/ui/useFocusTrap";
 import { UiBadge, UiButton } from "@/shared/ui/primitives";
 import { PHARMA_COPY } from "../pharmacy-i18n";
 import { formatMinorMoney } from "./pharmacy-utils";
@@ -39,6 +40,8 @@ export function ProductDetailModal({
   const { locale, isRtl } = useLocale();
   const copy = PHARMA_COPY[locale];
   const [selectedQty, setSelectedQty] = useState(1);
+  const dialogPanelRef = useRef<HTMLDivElement | null>(null);
+  useFocusTrap(dialogPanelRef, Boolean(product));
 
   useEffect(() => {
     setSelectedQty(1);
@@ -68,15 +71,16 @@ export function ProductDetailModal({
       onClick={onClose}
     >
       <div
-        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-slate-200 bg-white shadow-2xl sm:rounded-2xl border border-[#D7E4F2]"
+        ref={dialogPanelRef}
+        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white shadow-2xl ring-1 ring-slate-900/[0.08] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-100 bg-white/95 px-5 py-3.5 backdrop-blur-xs">
           <div className="min-w-0">
-            <p className="font-mono-tabular text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+            <p className="font-mono-tabular text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
               {copy.categories[product.category]} · {product.sku}
             </p>
-            <h3 className="truncate text-base font-bold text-slate-900">
+            <h3 className="truncate text-base font-bold text-[#0B192C]">
               <bdi dir="auto">{product.name}</bdi>
             </h3>
           </div>
@@ -84,7 +88,7 @@ export function ProductDetailModal({
             type="button"
             onClick={onClose}
             aria-label={copy.modalCloseAria}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 active:scale-95"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/85 bg-[#FAFBFD] text-slate-500 transition hover:border-slate-300 hover:text-[#0B192C] active:scale-95"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -114,7 +118,7 @@ export function ProductDetailModal({
             </div>
           </div>
 
-          <div className="grid gap-3 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] p-3.5 sm:grid-cols-3">
+          <div className="grid gap-3 rounded-xl bg-[#FAFBFD] border border-slate-200/85 p-3.5 sm:grid-cols-3">
             <div>
               <p className="text-[11px] font-semibold text-slate-500 uppercase">
                 {copy.modalActiveIngredient}
@@ -143,7 +147,7 @@ export function ProductDetailModal({
             </div>
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-xl bg-[#E8F1FA] p-3.5 text-xs text-slate-900">
+          <div className="flex items-start gap-2.5 rounded-xl bg-slate-100 p-3.5 text-xs text-slate-900">
             <FileCheck2
               className="mt-0.5 h-4 w-4 shrink-0 text-[#0066CC]"
               aria-hidden="true"
@@ -156,7 +160,7 @@ export function ProductDetailModal({
             </div>
           </div>
 
-          <div className="rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] p-3.5 text-xs">
+          <div className="rounded-xl bg-[#FAFBFD] border border-slate-200/85 p-3.5 text-xs">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-start gap-2">
                 <Building2

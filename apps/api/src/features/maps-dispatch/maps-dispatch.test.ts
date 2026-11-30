@@ -149,6 +149,11 @@ describe("api slice 2 maps-dispatch: PostGIS viewport, Redis Geo drivers & SSE s
     expect(hospAdminRes.statusCode).toBe(201);
     const hospAuth = hospAdminRes.json<AuthResponse>();
     createdUserIds.push(hospAuth.user.id);
+    await pool.query(
+      `UPDATE users SET credential_verified = TRUE, account_status = 'ACTIVE' WHERE id = $1`,
+      [hospAuth.user.id],
+    );
+    await redis.del(`medisync:auth:state:${hospAuth.user.id}`);
 
     // Seed OPS_ADMIN directly
     const opsHash = await hashPassword(password);
@@ -997,6 +1002,292 @@ describe("api slice 2 maps-dispatch: PostGIS viewport, Redis Geo drivers & SSE s
         }
       }
       await timedApp.close();
+    }
+  });
+
+  it("streams geo-scoped drivers over WebSocket without leaking distant cities or private dispatch payloads, supports dynamic re-subscribe, and validates single-use ws-ticket + driver.ping", async () => {
+    const databaseUrl = process.env.DATABASE_URL ?? DEFAULT_TEST_DB_URL;
+    const redisUrl = process.env.REDIS_URL ?? DEFAULT_TEST_REDIS_URL;
+    const wsApp = await buildApiServer({
+      databaseUrl,
+      redisUrl,
+      authSecret: TEST_AUTH_SECRET,
+      corsOrigins: ["http://localhost:3000"],
+      pool,
+      redis,
+      runDbMigrations: false,
+    });
+    const wsBaseHttpUrl = await wsApp.listen({ port: 0, host: "127.0.0.1" });
+    const wsBaseUrl = wsBaseHttpUrl.replace(/^http/, "ws");
+    const password = "StrongPassword!123";
+    const localDriverIds: string[] = [];
+
+    type WsMessage = Record<string, unknown>;
+    const openWsClient = async (url: string) => {
+      const queue: WsMessage[] = [];
+      const waiters: Array<() => void> = [];
+      const ws = new WebSocket(url);
+
+      ws.addEventListener("message", (event) => {
+        try {
+          queue.push(JSON.parse(String(event.data)) as WsMessage);
+          while (waiters.length > 0) {
+            waiters.shift()?.();
+          }
+        } catch {
+          // Ignore malformed frame
+        }
+      });
+
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("WS open timeout")), 3000);
+        ws.addEventListener(
+          "open",
+          () => {
+            clearTimeout(timer);
+            resolve();
+          },
+          { once: true },
+        );
+        ws.addEventListener(
+          "error",
+          () => {
+            clearTimeout(timer);
+            reject(new Error("WS handshake failed"));
+          },
+          { once: true },
+        );
+      });
+
+      const waitForMessage = async (
+        predicate: (msg: WsMessage) => boolean,
+        timeoutMs = 2500,
+      ): Promise<WsMessage> => {
+        const deadline = Date.now() + timeoutMs;
+        while (Date.now() < deadline) {
+          const idx = queue.findIndex(predicate);
+          if (idx >= 0) {
+            return queue.splice(idx, 1)[0]!;
+          }
+          const remaining = Math.max(25, deadline - Date.now());
+          await new Promise<void>((resolve) => {
+            const t = setTimeout(resolve, remaining);
+            waiters.push(() => {
+              clearTimeout(t);
+              resolve();
+            });
+          });
+        }
+        throw new Error("Timed out waiting for matching WS message");
+      };
+
+      const drainMessages = () => {
+        const snapshot = [...queue];
+        queue.length = 0;
+        return snapshot;
+      };
+
+      return { ws, waitForMessage, drainMessages };
+    };
+
+    try {
+      const register = async (prefix: string, role: "PATIENT" | "DRIVER") => {
+        const res = await wsApp.inject({
+          method: "POST",
+          url: "/v1/auth/register",
+          payload: {
+            email: `${prefix}-ws-${runSuffix}@medisync.test`,
+            password,
+            fullName: `WS Actor ${prefix}`,
+            role,
+            countryCode: "MA",
+          },
+        });
+        expect(res.statusCode).toBe(201);
+        const auth = res.json<AuthResponse>();
+        createdUserIds.push(auth.user.id);
+        if (role === "DRIVER") {
+          localDriverIds.push(auth.user.id);
+        }
+        return auth;
+      };
+
+      const patient = await register("pat", "PATIENT");
+      const casaDriver = await register("drv-casa", "DRIVER");
+      const tangierDriver = await register("drv-tng", "DRIVER");
+
+      // Seed Tangier driver position first (~280km away from Casablanca)
+      await wsApp.inject({
+        method: "POST",
+        url: "/v1/dispatch/drivers/ping",
+        headers: { authorization: `Bearer ${tangierDriver.token}` },
+        payload: { lat: 35.7595, lng: -5.834, status: "AVAILABLE" },
+      });
+
+      // 1. Guest WS connects and subscribes to Casablanca (15km)
+      const guest = await openWsClient(`${wsBaseUrl}/v1/dispatch/ws`);
+      try {
+        const readyMsg = await guest.waitForMessage((m) => m.type === "ws.ready");
+        expect(readyMsg.mode).toBe("GUEST");
+
+        guest.ws.send(
+          JSON.stringify({
+            type: "subscribe",
+            countryCode: "MA",
+            lat: 33.583,
+            lng: -7.627,
+            radiusKm: 15,
+          }),
+        );
+        const casaSnapshot = await guest.waitForMessage(
+          (m) => m.type === "drivers.snapshot",
+        );
+        const casaSnapIds = (
+          casaSnapshot.drivers as Array<{ driverId: string }>
+        ).map((d) => d.driverId);
+        expect(casaSnapIds).not.toContain(tangierDriver.user.id);
+
+        // 2. Single-use ws-ticket + replay rejection + authenticated WS driver.ping
+        const ticketRes = await wsApp.inject({
+          method: "POST",
+          url: "/v1/dispatch/ws-ticket",
+          headers: { authorization: `Bearer ${casaDriver.token}` },
+        });
+        expect(ticketRes.statusCode).toBe(200);
+        const ticket = ticketRes.json<{ ticket: string }>().ticket;
+        expect(ticket.length).toBeGreaterThan(10);
+
+        const authDriverWs = await openWsClient(
+          `${wsBaseUrl}/v1/dispatch/ws?ticket=${encodeURIComponent(ticket)}`,
+        );
+        try {
+          const authReady = await authDriverWs.waitForMessage(
+            (m) => m.type === "ws.ready",
+          );
+          expect(authReady.mode).toBe("AUTH");
+          expect(authReady.role).toBe("DRIVER");
+
+          // Replaying the same one-time ticket must fail upgrade
+          await expect(
+            openWsClient(
+              `${wsBaseUrl}/v1/dispatch/ws?ticket=${encodeURIComponent(ticket)}`,
+            ),
+          ).rejects.toThrow();
+
+          // Authenticated driver sends WS driver.ping in Casablanca
+          authDriverWs.ws.send(
+            JSON.stringify({
+              type: "driver.ping",
+              lat: 33.585,
+              lng: -7.629,
+              headingDeg: 90,
+              status: "AVAILABLE",
+            }),
+          );
+          const ack = await authDriverWs.waitForMessage(
+            (m) => m.type === "driver.ping.ack",
+          );
+          expect((ack.driver as { driverId: string; headingDeg: number })).toMatchObject({
+            driverId: casaDriver.user.id,
+            headingDeg: 90,
+          });
+        } finally {
+          authDriverWs.ws.close();
+        }
+
+        // Guest subscribed to Casablanca receives Casablanca driver live ping
+        const casaLiveEvent = await guest.waitForMessage(
+          (m) =>
+            m.type === "driver.location" &&
+            (m.driver as { driverId: string }).driverId === casaDriver.user.id,
+        );
+        expect(
+          (casaLiveEvent.driver as { headingDeg: number }).headingDeg,
+        ).toBe(90);
+
+        // Tangier ping + patient dispatch creation must NOT leak to Guest in Casablanca
+        guest.drainMessages();
+        await wsApp.inject({
+          method: "POST",
+          url: "/v1/dispatch/drivers/ping",
+          headers: { authorization: `Bearer ${tangierDriver.token}` },
+          payload: { lat: 35.7605, lng: -5.833, status: "AVAILABLE" },
+        });
+        const dispRes = await wsApp.inject({
+          method: "POST",
+          url: "/v1/dispatch/requests",
+          headers: { authorization: `Bearer ${patient.token}` },
+          payload: {
+            pickupLat: 33.584,
+            pickupLng: -7.624,
+            pickupAddress: "Anfa WS RBAC Isolation Corner",
+            urgency: "URGENT",
+          },
+        });
+        expect(dispRes.statusCode).toBe(201);
+        createdDispatchIds.push(
+          dispRes.json<{ dispatch: DispatchRequestSummary }>().dispatch.id,
+        );
+
+        await new Promise((r) => setTimeout(r, 250));
+        const leaked = guest
+          .drainMessages()
+          .filter(
+            (m) =>
+              m.type === "dispatch.updated" ||
+              m.type === "dispatch.offer_expired" ||
+              (m.type === "driver.location" &&
+                (m.driver as { driverId: string }).driverId ===
+                  tangierDriver.user.id),
+          );
+        expect(leaked).toHaveLength(0);
+
+        // 3. Same Guest dynamically re-subscribes to Tangier -> receives Tangier driver & updates, not Casablanca
+        guest.ws.send(
+          JSON.stringify({
+            type: "subscribe",
+            countryCode: "MA",
+            lat: 35.7595,
+            lng: -5.834,
+            radiusKm: 15,
+          }),
+        );
+        const tngSnapshot = await guest.waitForMessage(
+          (m) => m.type === "drivers.snapshot",
+        );
+        const tngSnapIds = (
+          tngSnapshot.drivers as Array<{ driverId: string }>
+        ).map((d) => d.driverId);
+        expect(tngSnapIds).toContain(tangierDriver.user.id);
+        expect(tngSnapIds).not.toContain(casaDriver.user.id);
+
+        await wsApp.inject({
+          method: "POST",
+          url: "/v1/dispatch/drivers/ping",
+          headers: { authorization: `Bearer ${tangierDriver.token}` },
+          payload: { lat: 35.7615, lng: -5.832, headingDeg: 180, status: "AVAILABLE" },
+        });
+        const tngLive = await guest.waitForMessage(
+          (m) =>
+            m.type === "driver.location" &&
+            (m.driver as { driverId: string }).driverId === tangierDriver.user.id,
+        );
+        expect((tngLive.driver as { headingDeg: number }).headingDeg).toBe(180);
+      } finally {
+        guest.ws.close();
+      }
+    } finally {
+      for (const drvId of localDriverIds) {
+        await redis.del(`medisync:dispatch:declined:${drvId}`);
+        await redis.del(`medisync:driver:off_duty:${drvId}`);
+        await redis.zrem("medisync:geo:drivers:MA", drvId);
+        await redis.del(`medisync:driver:state:MA:${drvId}`);
+        for (const dispId of createdDispatchIds) {
+          await redis.del(`medisync:dispatch:offer:${drvId}:${dispId}`);
+          await redis.del(`medisync:dispatch:offer_res:${drvId}:${dispId}`);
+        }
+      }
+      await wsApp.close();
     }
   });
 

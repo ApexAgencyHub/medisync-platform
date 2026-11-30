@@ -2,6 +2,15 @@ import { AuthResponseSchema, type AuthResponse } from "@medisync/contracts";
 
 const SESSION_STORAGE_KEY = "medisync.session.v1";
 export const SESSION_CHANGE_EVENT = "medisync:session-changed";
+/**
+ * Non-secret placeholder stored in localStorage instead of the raw JWT.
+ * Actual API authentication is carried strictly by the HttpOnly session cookie.
+ */
+export const COOKIE_SESSION_TOKEN = "__cookie_session__";
+
+export function isCookieSessionToken(token: string | null | undefined): boolean {
+  return !token || token === COOKIE_SESSION_TOKEN;
+}
 
 let cachedRawSession: string | null | undefined = undefined;
 let cachedParsedSession: AuthResponse | null = null;
@@ -21,7 +30,22 @@ export function readStoredSession(): AuthResponse | null {
       return null;
     }
     const parsed = AuthResponseSchema.safeParse(JSON.parse(raw));
-    cachedParsedSession = parsed.success ? parsed.data : null;
+    if (!parsed.success) {
+      cachedParsedSession = null;
+      return null;
+    }
+    if (parsed.data.token !== COOKIE_SESSION_TOKEN) {
+      const scrubbed: AuthResponse = {
+        token: COOKIE_SESSION_TOKEN,
+        user: parsed.data.user,
+      };
+      const serialized = JSON.stringify(scrubbed);
+      window.localStorage.setItem(SESSION_STORAGE_KEY, serialized);
+      cachedRawSession = serialized;
+      cachedParsedSession = scrubbed;
+      return scrubbed;
+    }
+    cachedParsedSession = parsed.data;
     return cachedParsedSession;
   } catch {
     cachedRawSession = undefined;
@@ -35,10 +59,14 @@ export function writeStoredSession(session: AuthResponse): void {
     return;
   }
   try {
-    const serialized = JSON.stringify(session);
+    const sanitized: AuthResponse = {
+      token: COOKIE_SESSION_TOKEN,
+      user: session.user,
+    };
+    const serialized = JSON.stringify(sanitized);
     window.localStorage.setItem(SESSION_STORAGE_KEY, serialized);
     cachedRawSession = serialized;
-    cachedParsedSession = session;
+    cachedParsedSession = sanitized;
     window.dispatchEvent(new Event(SESSION_CHANGE_EVENT));
   } catch {
     // Ignore storage quota / private mode restrictions
@@ -75,7 +103,7 @@ export function revokeClientSession(apiBaseUrl?: string): void {
     "http://127.0.0.1:4000"
   ).replace(/\/+$/, "");
   const headers: Record<string, string> = {};
-  if (existing?.token) {
+  if (existing?.token && !isCookieSessionToken(existing.token)) {
     headers.authorization = `Bearer ${existing.token}`;
   }
   void fetch(`${base}/v1/auth/logout`, {

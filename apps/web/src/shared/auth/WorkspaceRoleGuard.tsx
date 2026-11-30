@@ -102,7 +102,7 @@ export function WorkspaceRoleGuard({
     return (
       <section
         aria-label="Verifying workspace access"
-        className="mx-auto max-w-2xl rounded-2xl border border-[#D7E4F2] bg-white p-6"
+        className="mx-auto max-w-2xl rounded-2xl border border-slate-200/85 bg-white p-6"
       >
         <div className="space-y-3">
           <div className="h-5 w-48 animate-pulse rounded-lg bg-slate-200" />
@@ -117,11 +117,11 @@ export function WorkspaceRoleGuard({
       <section
         dir={isRtl ? "rtl" : "ltr"}
         aria-label={`${workspaceTitle} access gate`}
-        className="mx-auto max-w-3xl overflow-hidden rounded-2xl border border-[#D7E4F2] bg-white"
+        className="mx-auto max-w-3xl overflow-hidden rounded-2xl border border-slate-200/85 bg-white"
       >
         <div className="grid sm:grid-cols-12">
-          <div className="atlas-ice-grid flex flex-col justify-between border-b border-[#D7E4F2] p-6 text-[#0F243E] sm:col-span-4 sm:border-e sm:border-b-0">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] text-[#0066CC]">
+          <div className="atlas-ice-grid flex flex-col justify-between border-b border-slate-200/85 p-6 text-[#0B192C] sm:col-span-4 sm:border-e sm:border-b-0">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-[#0066CC]">
               <Lock className="h-5 w-5" aria-hidden="true" />
             </span>
             <p className="mt-6 font-mono-tabular text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0066CC]">
@@ -131,12 +131,12 @@ export function WorkspaceRoleGuard({
 
           <div className="min-w-0 space-y-3 p-6 sm:col-span-8 sm:p-7">
             <div>
-              <h2 className="font-editorial text-2xl leading-tight text-[#0F243E] sm:text-[28px]">
+              <h2 className="font-editorial text-2xl leading-tight text-[#0B192C] sm:text-[28px]">
                 <bdi dir="auto">{workspaceTitle}</bdi> — {copy.signInRequiredSuffix}
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#475A70]">
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">
                 {copy.reservedPrefix}{" "}
-                <strong className="font-semibold text-[#0F243E]">
+                <strong className="font-semibold text-[#0B192C]">
                   <bdi dir="auto">{requiredRoleDescription}</bdi>
                 </strong>
                 .
@@ -148,7 +148,7 @@ export function WorkspaceRoleGuard({
                 <button
                   type="button"
                   onClick={onPrimaryAction}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0066CC] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#0052A3]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0066CC] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#0B192C]"
                 >
                   <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{primaryActionLabel}</span>
@@ -156,7 +156,7 @@ export function WorkspaceRoleGuard({
               ) : (
                 <Link
                   href="/pro"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0066CC] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#0052A3]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0066CC] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#0B192C]"
                 >
                   <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{copy.signInStaffCta}</span>
@@ -166,7 +166,7 @@ export function WorkspaceRoleGuard({
               {!hideRecruitment ? (
                 <Link
                   href="/pro?tab=register"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#CBDDF0] bg-white px-3.5 text-xs font-semibold text-[#0F243E] transition-colors hover:border-[#0066CC]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200/85 bg-white px-3.5 text-xs font-semibold text-[#0B192C] transition-colors hover:border-[#0066CC]"
                 >
                   <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{copy.applyPartnerCta}</span>
@@ -175,7 +175,7 @@ export function WorkspaceRoleGuard({
 
               <Link
                 href="/"
-                className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-3.5 text-xs font-semibold text-[#475A70] transition-colors hover:bg-white hover:text-[#0F243E]"
+                className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-white hover:text-[#0B192C]"
               >
                 <span>{copy.returnPatientCta}</span>
               </Link>
@@ -239,7 +239,7 @@ export function WorkspaceRoleGuard({
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <Link
                 href={home.href}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0066CC] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#0052A3]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0066CC] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#0B192C]"
               >
                 <span>{home.label}</span>
                 <ArrowRight
@@ -249,7 +249,7 @@ export function WorkspaceRoleGuard({
               </Link>
               <Link
                 href="/pro"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#CBDDF0] bg-white px-3.5 text-xs font-semibold text-[#0F243E] transition-colors hover:bg-[#F3F8FD]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200/85 bg-white px-3.5 text-xs font-semibold text-[#0B192C] transition-colors hover:bg-[#FAFBFD]"
               >
                 <span>{copy.switchAccountCta}</span>
               </Link>

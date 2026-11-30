@@ -1,13 +1,19 @@
 "use client";
 
-import type { RefObject } from "react";
-import { VisitModeSchema, type CountryPack, type VisitMode } from "@medisync/contracts";
+import { useState, type KeyboardEvent, type RefObject } from "react";
+import { VisitModeSchema, type VisitMode } from "@medisync/contracts";
 import {
+  ArrowUpDown,
+  Building2,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Home,
+  MapPin,
   Search,
   SlidersHorizontal,
   Stethoscope,
+  UserRound,
   Video,
   X,
 } from "lucide-react";
@@ -17,13 +23,22 @@ import { MoroccanPlacePicker } from "@/shared/ui/MoroccanPlacePicker";
 import { UiSelect, UiSwitch } from "@/shared/ui/primitives";
 import { TactilePillGroup } from "@/shared/ui/TactileControls";
 import { BOOKING_COPY } from "../booking-i18n";
-import type { BookingTab, ProviderCategoryFilter } from "./booking-utils";
+import {
+  type ActiveFilterChip,
+  type BookingSearchSuggestion,
+  type BookingSortBy,
+} from "./booking-filters";
+import {
+  getTodayIsoDate,
+  type BookingTab,
+  type ProviderCategoryFilter,
+} from "./booking-utils";
 
 interface BookingToolbarProps {
-  packs: readonly CountryPack[];
-  selectedCountry: string;
   selectedDate: string;
   searchQuery: string;
+  searchOpen: boolean;
+  searchSuggestions: readonly BookingSearchSuggestion[];
   providerFilter: ProviderCategoryFilter;
   specialtyFilter: string;
   specialtyOptions: readonly SpecialtyOption[];
@@ -31,36 +46,67 @@ interface BookingToolbarProps {
   cityFilter: string;
   insuranceFilter: string;
   availableInsurances: readonly string[];
+  availableOnly: boolean;
   includeBooked: boolean;
-  activeTab: BookingTab;
-  providerCount: number;
-  totalSavedVisits: number;
-  rollingDates: ReadonlyArray<{ label: string; sublabel: string; value: string }>;
+  sortBy: BookingSortBy;
+  rollingDates: ReadonlyArray<{
+    label: string;
+    sublabel: string;
+    value: string;
+    isWeekend: boolean;
+  }>;
+  canShiftPrevWeek: boolean;
   filtersOpen: boolean;
-  hasPopoverFilter: boolean;
+  popoverFilterCount: number;
   hasActiveFilter: boolean;
+  activeFilterChips: readonly ActiveFilterChip[];
   searchContainerRef: RefObject<HTMLDivElement | null>;
   onSearchChange: (q: string) => void;
+  onSearchOpenChange: (open: boolean) => void;
+  onSelectSuggestion: (suggestion: BookingSearchSuggestion) => void;
   onToggleFilters: () => void;
   onCloseFilters: () => void;
-  onCountryChange: (countryCode: string) => void;
   onVisitModeChange: (mode: VisitMode | "ALL") => void;
   onProviderFilterChange: (track: ProviderCategoryFilter) => void;
   onSpecialtyFilterChange: (specialty: string) => void;
   onCityFilterChange: (city: string) => void;
   onInsuranceFilterChange: (insurance: string) => void;
+  onAvailableOnlyChange: (checked: boolean) => void;
   onIncludeBookedChange: (checked: boolean) => void;
+  onSortByChange: (sort: BookingSortBy) => void;
   onSelectDate: (isoDate: string) => void;
+  onShiftWeek: (deltaDays: number) => void;
   onSelectTab: (tab: BookingTab) => void;
   onResetAllFilters: () => void;
 }
 
-/** Clinic search, doctor specialty selector, format chips, 5-day rolling calendar strip & view switcher. */
+function SuggestionIcon({
+  kind,
+}: {
+  kind: BookingSearchSuggestion["kind"];
+}) {
+  if (kind === "CITY") {
+    return <MapPin className="h-3.5 w-3.5" aria-hidden="true" />;
+  }
+  if (kind === "FACILITY") {
+    return <Building2 className="h-3.5 w-3.5" aria-hidden="true" />;
+  }
+  if (kind === "DOCTOR") {
+    return <UserRound className="h-3.5 w-3.5" aria-hidden="true" />;
+  }
+  return <Stethoscope className="h-3.5 w-3.5" aria-hidden="true" />;
+}
+
+/**
+ * Swiss-Medical Ceramic booking search bar with live autocomplete,
+ * collapsible insurance/availability popover, sort control, 7-day rolling calendar rail,
+ * and removable active filter chips.
+ */
 export function BookingToolbar({
-  packs,
-  selectedCountry,
   selectedDate,
   searchQuery,
+  searchOpen,
+  searchSuggestions,
   providerFilter,
   specialtyFilter,
   specialtyOptions,
@@ -68,110 +114,248 @@ export function BookingToolbar({
   cityFilter,
   insuranceFilter,
   availableInsurances,
+  availableOnly,
   includeBooked,
-  activeTab,
-  providerCount,
-  totalSavedVisits,
+  sortBy,
   rollingDates,
+  canShiftPrevWeek,
   filtersOpen,
-  hasPopoverFilter,
+  popoverFilterCount,
   hasActiveFilter,
+  activeFilterChips,
   searchContainerRef,
   onSearchChange,
+  onSearchOpenChange,
+  onSelectSuggestion,
   onToggleFilters,
   onCloseFilters,
-  onCountryChange,
   onVisitModeChange,
   onProviderFilterChange,
   onSpecialtyFilterChange,
   onCityFilterChange,
   onInsuranceFilterChange,
+  onAvailableOnlyChange,
   onIncludeBookedChange,
+  onSortByChange,
   onSelectDate,
+  onShiftWeek,
   onSelectTab,
   onResetAllFilters,
 }: BookingToolbarProps) {
   const { locale, isRtl } = useLocale();
   const copy = BOOKING_COPY[locale];
-  void packs;
-  void selectedCountry;
-  void onCountryChange;
+  const [highlightedIdx, setHighlightedIdx] = useState(-1);
+
+  const showSuggestions =
+    searchOpen && !filtersOpen && searchQuery.trim().length > 0;
+
+  function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (!showSuggestions) {
+      if (event.key === "ArrowDown" && searchQuery.trim().length > 0) {
+        onSearchOpenChange(true);
+        setHighlightedIdx(0);
+      }
+      return;
+    }
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      if (searchSuggestions.length === 0) return;
+      setHighlightedIdx((prev) => (prev + 1) % searchSuggestions.length);
+      return;
+    }
+
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      if (searchSuggestions.length === 0) return;
+      setHighlightedIdx((prev) =>
+        prev <= 0 ? searchSuggestions.length - 1 : prev - 1,
+      );
+      return;
+    }
+
+    if (event.key === "Enter") {
+      const chosen =
+        highlightedIdx >= 0 ? searchSuggestions[highlightedIdx] : undefined;
+      if (chosen) {
+        event.preventDefault();
+        onSelectSuggestion(chosen);
+        setHighlightedIdx(-1);
+      } else {
+        onSearchOpenChange(false);
+      }
+      return;
+    }
+
+    if (event.key === "Escape") {
+      onSearchOpenChange(false);
+      setHighlightedIdx(-1);
+    }
+  }
 
   return (
     <section
       dir={isRtl ? "rtl" : "ltr"}
-      className="space-y-3 rounded-2xl border border-[#D7E4F2] bg-white p-4 sm:p-5"
+      className="space-y-3 rounded-2xl bg-white/96 p-3.5 shadow-[0_8px_28px_-14px_rgba(11,25,44,0.09)] ring-1 ring-slate-900/[0.06] sm:p-4"
     >
-      {/* Row 1: Search, Moroccan City/Place Picker, Specialty & View Switcher */}
+      {/* Row 1: Live Search Capsule + Moroccan City Picker + Specialty + Sort */}
       <div className="flex flex-wrap items-center gap-2">
         <div
           ref={searchContainerRef}
-          className="relative flex min-w-0 flex-1 basis-full items-center md:basis-0 md:min-w-[220px]"
+          className="relative flex min-w-0 flex-1 basis-full items-center md:basis-0 md:min-w-[250px]"
         >
-          <div className="flex h-10 w-full min-w-0 items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white ps-3.5 pe-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all focus-within:border-emerald-700 focus-within:ring-2 focus-within:ring-emerald-700/15">
+          <div className="flex h-10 w-full min-w-0 items-center gap-1.5 rounded-full border border-slate-200/85 bg-[#FAFBFD] ps-3.5 pe-1.5 transition-all hover:border-slate-300 focus-within:border-[#0B192C]/35 focus-within:bg-white focus-within:ring-2 focus-within:ring-slate-900/[0.06]">
             <Search
-              className="h-4 w-4 shrink-0 text-[#0066CC]"
+              className="h-4 w-4 shrink-0 text-slate-400"
               aria-hidden="true"
             />
             <input
               id="specialty-filter"
               type="search"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={showSuggestions}
+              aria-controls={
+                showSuggestions ? "booking-search-suggestions" : undefined
+              }
               aria-label={copy.searchAria}
               value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
+              onFocus={() => {
+                if (searchQuery.trim().length > 0) {
+                  onSearchOpenChange(true);
+                }
+              }}
+              onChange={(e) => {
+                const next = e.target.value;
+                onSearchChange(next);
+                setHighlightedIdx(-1);
+                onSearchOpenChange(next.trim().length > 0);
+                if (filtersOpen) onCloseFilters();
+              }}
+              onKeyDown={handleSearchKeyDown}
               placeholder={copy.searchPlaceholder}
-              className="min-w-0 flex-1 bg-transparent text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent text-xs font-medium text-[#0B192C] placeholder:text-slate-400 focus:outline-none"
             />
             {searchQuery ? (
               <button
                 type="button"
                 aria-label={copy.clearSearchAria}
-                onClick={() => onSearchChange("")}
-                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                onClick={() => {
+                  onSearchChange("");
+                  onSearchOpenChange(false);
+                  setHighlightedIdx(-1);
+                }}
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-[#0B192C]"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             ) : null}
-            <span className="h-5 w-px shrink-0 bg-slate-100" aria-hidden="true" />
+            <span
+              className="h-5 w-px shrink-0 bg-slate-200/75"
+              aria-hidden="true"
+            />
             <button
               type="button"
               aria-expanded={filtersOpen}
               aria-label={copy.toggleOptionsAria}
-              onClick={onToggleFilters}
-              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[11px] font-semibold transition-colors ${
-                filtersOpen || hasPopoverFilter
-                  ? "bg-[#0066CC] text-white"
-                  : "text-slate-700 hover:bg-[#E1EBF2]"
+              onClick={() => {
+                onSearchOpenChange(false);
+                onToggleFilters();
+              }}
+              className={`relative inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
+                filtersOpen || popoverFilterCount > 0
+                  ? "bg-[#0B192C] text-white"
+                  : "text-slate-600 hover:bg-slate-200/60 hover:text-[#0B192C]"
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{copy.optionsLabel}</span>
-              {hasPopoverFilter && !filtersOpen ? (
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full bg-emerald-400"
-                />
+              <span className="hidden sm:inline">{copy.optionsLabel}</span>
+              {popoverFilterCount > 0 ? (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-white/20 px-1 font-mono-tabular text-[10px] font-bold text-white">
+                  {popoverFilterCount}
+                </span>
               ) : null}
             </button>
           </div>
 
+          {/* Live Autocomplete Suggestions Dropdown */}
+          {showSuggestions ? (
+            <div
+              id="booking-search-suggestions"
+              role="listbox"
+              aria-label={copy.searchSuggestionsAria}
+              className={`absolute top-full z-40 mt-2 max-h-[320px] w-full min-w-[min(340px,calc(100vw-2rem))] overflow-y-auto rounded-2xl bg-white/96 p-1.5 shadow-[0_20px_50px_rgba(11,25,44,0.14)] ring-1 ring-slate-900/[0.07] backdrop-blur-2xl [scrollbar-width:thin] ${
+                isRtl ? "right-0" : "left-0"
+              }`}
+            >
+              {searchSuggestions.length === 0 ? (
+                <p className="px-3 py-2.5 text-xs text-slate-500">
+                  {copy.noSearchSuggestions}
+                </p>
+              ) : (
+                <ul className="space-y-0.5">
+                  {searchSuggestions.map((item, idx) => {
+                    const active = idx === highlightedIdx;
+                    return (
+                      <li key={item.key}>
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          onMouseEnter={() => setHighlightedIdx(idx)}
+                          onClick={() => {
+                            onSelectSuggestion(item);
+                            setHighlightedIdx(-1);
+                          }}
+                          className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start transition-colors ${
+                            active
+                              ? "bg-slate-100/90 text-[#0B192C]"
+                              : "hover:bg-slate-50"
+                          }`}
+                        >
+                          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[#0B192C]">
+                            <SuggestionIcon kind={item.kind} />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="truncate text-xs font-semibold text-[#0B192C]">
+                                <bdi dir="auto">{item.title}</bdi>
+                              </p>
+                              <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                                {item.badge}
+                              </span>
+                            </div>
+                            <p className="truncate text-[11px] text-slate-500">
+                              <bdi dir="auto">{item.subtitle}</bdi>
+                            </p>
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          ) : null}
+
+          {/* Glass Filters Popover: Insurance / Mutuelle & Slot Availability */}
           {filtersOpen ? (
             <div
               role="dialog"
               aria-label={copy.optionsDialogAria}
-              className={`absolute top-full z-40 mt-2 w-[min(320px,calc(100vw-2rem))] space-y-3 rounded-2xl border border-slate-200 bg-white/98 p-3.5 shadow-2xl backdrop-blur-xl ${
+              className={`absolute top-full z-40 mt-2 w-[min(340px,calc(100vw-2rem))] space-y-3.5 rounded-2xl bg-white/96 p-4 shadow-[0_20px_50px_rgba(11,25,44,0.14)] ring-1 ring-slate-900/[0.07] backdrop-blur-2xl ${
                 isRtl ? "right-0" : "left-0"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-900">
+                <span className="text-xs font-semibold text-[#0B192C]">
                   {copy.optionsTitle}
                 </span>
                 <button
                   type="button"
                   aria-label={copy.closeOptionsAria}
                   onClick={onCloseFilters}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-[#0B192C]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -179,7 +363,7 @@ export function BookingToolbar({
 
               {availableInsurances.length > 0 ? (
                 <div className="space-y-1.5">
-                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <span className="block text-[11px] font-medium text-slate-400">
                     {copy.insuranceLabel}
                   </span>
                   <div
@@ -193,10 +377,10 @@ export function BookingToolbar({
                       role="radio"
                       aria-checked={insuranceFilter === ""}
                       onClick={() => onInsuranceFilterChange("")}
-                      className={`h-7 rounded-full border px-2.5 text-[11px] font-semibold transition ${
+                      className={`h-7 rounded-full border px-2.5 text-[11px] font-medium transition ${
                         insuranceFilter === ""
-                          ? "border-[#0066CC] bg-[#0066CC] text-white"
-                          : "border-[#D7E4F2] bg-[#F3F8FD] text-[#2F4661] hover:border-[#0066CC]"
+                          ? "border-[#0B192C] bg-[#0B192C] text-white"
+                          : "border-slate-200/85 bg-[#FAFBFD] text-slate-600 hover:border-slate-300 hover:text-[#0B192C]"
                       }`}
                     >
                       {copy.allInsurancesOption}
@@ -208,10 +392,10 @@ export function BookingToolbar({
                         role="radio"
                         aria-checked={insuranceFilter === ins}
                         onClick={() => onInsuranceFilterChange(ins)}
-                        className={`h-7 rounded-full border px-2.5 text-[11px] font-semibold transition ${
+                        className={`h-7 rounded-full border px-2.5 text-[11px] font-medium transition ${
                           insuranceFilter === ins
-                            ? "border-[#0066CC] bg-[#0066CC] text-white"
-                            : "border-[#D7E4F2] bg-[#F3F8FD] text-[#2F4661] hover:border-[#0066CC]"
+                            ? "border-[#0B192C] bg-[#0B192C] text-white"
+                            : "border-slate-200/85 bg-[#FAFBFD] text-slate-600 hover:border-slate-300 hover:text-[#0B192C]"
                         }`}
                       >
                         {ins}
@@ -221,47 +405,61 @@ export function BookingToolbar({
                 </div>
               ) : null}
 
-              <div className="flex items-center justify-between gap-2 pt-0.5">
-                <UiSwitch
-                  id="booking-include-booked"
-                  checked={includeBooked}
-                  onChange={onIncludeBookedChange}
-                  label={copy.showTakenSlotsLabel}
-                />
+              <div className="space-y-2 border-t border-slate-100 pt-3">
+                <div className="flex flex-col gap-2">
+                  <UiSwitch
+                    id="booking-available-only"
+                    checked={availableOnly}
+                    onChange={onAvailableOnlyChange}
+                    label={copy.availableOnlyLabel}
+                  />
+                  <UiSwitch
+                    id="booking-include-booked"
+                    checked={includeBooked}
+                    onChange={onIncludeBookedChange}
+                    label={copy.showTakenSlotsLabel}
+                  />
+                </div>
+
                 {hasActiveFilter ? (
-                  <button
-                    type="button"
-                    onClick={onResetAllFilters}
-                    className="text-xs font-semibold text-teal-800 hover:underline"
-                  >
-                    {copy.resetLabel}
-                  </button>
+                  <div className="flex justify-end pt-1">
+                    <button
+                      type="button"
+                      onClick={onResetAllFilters}
+                      className="rounded-full px-3 py-1 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-[#0B192C]"
+                    >
+                      {copy.resetLabel}
+                    </button>
+                  </div>
                 ) : null}
               </div>
             </div>
           ) : null}
         </div>
 
-        {/* All-Morocco City & Neighborhood Filter */}
+        {/* All-Morocco City & Neighborhood Picker */}
         <MoroccanPlacePicker
           value={cityFilter}
           allowAll
           includePlaces
           align="start"
           variant="toolbar"
-          onSelect={(match) => onCityFilterChange(match?.cityName ?? "")}
-          className="shrink-0 [&>button]:h-10"
+          onSelect={(match) => {
+            onCityFilterChange(match?.cityName ?? "");
+            onSelectTab("PRACTITIONERS");
+          }}
+          className="min-w-[140px] flex-1 sm:flex-initial shrink-0 [&>button]:h-10 [&>button]:w-full [&>button]:max-w-none [&>button]:rounded-full sm:[&>button]:w-auto sm:[&>button]:max-w-[190px]"
         />
 
         {/* Doctor Specialty Dropdown */}
         <UiSelect
           aria-label={copy.specialtyAria}
           selectSize="sm"
-          wrapperClassName="min-w-[155px] flex-1 sm:w-[196px] sm:flex-initial shrink-0"
+          wrapperClassName="min-w-[140px] flex-1 sm:w-[196px] sm:flex-initial shrink-0"
           startIcon={
-            <Stethoscope className="h-4 w-4 text-teal-800" aria-hidden="true" />
+            <Stethoscope className="h-4 w-4 text-slate-400" aria-hidden="true" />
           }
-          className="h-10 rounded-xl border-slate-200 bg-white px-3 text-xs font-semibold text-slate-900 shadow-2xs hover:border-teal-300"
+          className="h-10 rounded-full border-slate-200/85 bg-[#FAFBFD] px-3.5 text-xs font-semibold text-[#0B192C] hover:border-slate-300 hover:bg-white"
           value={specialtyFilter}
           onChange={(e) => {
             const next = e.target.value;
@@ -269,6 +467,7 @@ export function BookingToolbar({
             if (next !== "ALL") {
               onProviderFilterChange("DOCTORS");
             }
+            onSelectTab("PRACTITIONERS");
           }}
         >
           <option value="ALL">{copy.allSpecialtiesOption}</option>
@@ -279,45 +478,26 @@ export function BookingToolbar({
           ))}
         </UiSelect>
 
-        {/* View Switcher: Open Slots vs My Visits (no orphan ms-auto void) */}
-        <div
-          role="tablist"
-          aria-label={copy.viewsAria}
-          className="grid h-10 w-full shrink-0 grid-cols-2 items-center rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-1 sm:inline-flex sm:w-auto"
+        {/* Sort Selector */}
+        <UiSelect
+          aria-label={copy.sortAria}
+          selectSize="sm"
+          wrapperClassName="min-w-[140px] flex-1 sm:w-[160px] sm:flex-initial shrink-0"
+          startIcon={
+            <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+          }
+          className="h-10 rounded-full border-slate-200/85 bg-[#FAFBFD] px-3 text-xs font-semibold text-[#0B192C] hover:border-slate-300 hover:bg-white"
+          value={sortBy}
+          onChange={(e) => onSortByChange(e.target.value as BookingSortBy)}
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "PRACTITIONERS"}
-            onClick={() => onSelectTab("PRACTITIONERS")}
-            className={`inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition ${
-              activeTab === "PRACTITIONERS"
-                ? "bg-[#0066CC] text-white shadow-2xs"
-                : "text-slate-600 hover:text-slate-950"
-            }`}
-          >
-            {copy.openSlotsTab} ({providerCount})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "APPOINTMENTS"}
-            onClick={() => onSelectTab("APPOINTMENTS")}
-            className={`inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition ${
-              activeTab === "APPOINTMENTS"
-                ? "bg-[#0066CC] text-white shadow-2xs"
-                : "text-slate-600 hover:text-slate-950"
-            }`}
-          >
-            {copy.myVisitsTab}
-            {totalSavedVisits > 0 ? ` (${totalSavedVisits})` : ""}
-          </button>
-        </div>
+          <option value="SOONEST">{copy.sortSoonest}</option>
+          <option value="FEE_ASC">{copy.sortFeeAsc}</option>
+          <option value="NAME_ASC">{copy.sortNameAsc}</option>
+        </UiSelect>
       </div>
 
-      {/* Row 2: Practitioner Track + Visit Format Chips + Rolling 5-Day Clinic Strip (tightly packed, zero justify-between chasm) */}
-      <div className="flex flex-wrap items-center gap-2 border-t border-[#E8F1FA] pt-2.5">
-        {/* Tactile Practitioner Track Segmented Pill Toggle */}
+      {/* Row 2: Practitioner Track + Visit Format Pills */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100/90 pt-2.5">
         <TactilePillGroup
           ariaLabel={copy.practitionerTypeAria}
           size="xs"
@@ -328,6 +508,7 @@ export function BookingToolbar({
             if (next === "NURSES") {
               onSpecialtyFilterChange("ALL");
             }
+            onSelectTab("PRACTITIONERS");
           }}
           options={[
             { value: "ALL", label: copy.allPractitionersOption },
@@ -336,9 +517,7 @@ export function BookingToolbar({
           ]}
         />
 
-        <span className="hidden h-5 w-px bg-[#D7E4F2] sm:inline-block" aria-hidden="true" />
-
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="atlas-no-scrollbar flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
           {(
             [
               { value: "ALL", label: copy.allVisitFormats, icon: null },
@@ -358,22 +537,23 @@ export function BookingToolbar({
                 key={mode.value}
                 type="button"
                 aria-pressed={active}
-                onClick={() =>
+                onClick={() => {
                   onVisitModeChange(
                     mode.value === "ALL"
                       ? "ALL"
                       : VisitModeSchema.parse(mode.value),
-                  )
-                }
-                className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition active:scale-[0.98] ${
+                  );
+                  onSelectTab("PRACTITIONERS");
+                }}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition active:scale-[0.98] ${
                   active
-                    ? "border-[#0066CC] bg-[#0066CC] text-white shadow-2xs"
-                    : "border-[#D7E4F2] bg-[#F8FBFE] text-slate-700 hover:border-[#0066CC] hover:bg-[#EBF4FF] hover:text-[#0066CC]"
+                    ? "border-[#0B192C] bg-[#0B192C] text-white shadow-2xs"
+                    : "border-slate-200/85 bg-[#FAFBFD] text-slate-600 hover:border-slate-300 hover:bg-white hover:text-[#0B192C]"
                 }`}
               >
                 {Icon ? (
                   <Icon
-                    className={`h-3.5 w-3.5 ${active ? "text-white" : "text-[#0066CC]"}`}
+                    className={`h-3.5 w-3.5 ${active ? "text-white" : "text-slate-400"}`}
                     aria-hidden="true"
                   />
                 ) : null}
@@ -382,58 +562,119 @@ export function BookingToolbar({
             );
           })}
         </div>
+      </div>
 
-        {/* Rolling 5-Day Weekday Strip + Compact Date Input */}
-        <div className="flex w-full flex-wrap items-center gap-1.5 border-t border-[#E8F1FA] pt-2">
-          {rollingDates.map((preset) => {
-            const active = selectedDate === preset.value;
-            return (
-              <button
-                key={preset.value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  onSelectDate(preset.value);
-                  onSelectTab("PRACTITIONERS");
-                }}
-                className={`flex shrink-0 flex-col items-center rounded-xl border px-3 py-1.5 text-center transition active:scale-[0.98] ${
-                  active
-                    ? "border-[#0066CC] bg-[#0066CC] text-white shadow-sm"
-                    : "border-[#D7E4F2] bg-[#F8FBFE] text-slate-700 hover:border-[#0066CC] hover:bg-[#EBF4FF]"
-                }`}
-              >
-                <span className="text-[11px] font-bold leading-tight">
-                  {preset.label}
-                </span>
-                <span
-                  className={`font-mono-tabular text-[10px] leading-tight ${
-                    active ? "text-sky-100" : "text-slate-500"
+      {/* Row 3: 7-Day Rolling Calendar Rail (includes Weekends) + Week Nav + Date Picker */}
+      <div className="flex flex-col gap-2 border-t border-slate-100/90 pt-2.5 sm:flex-row sm:items-center sm:gap-1.5">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <button
+            type="button"
+            disabled={!canShiftPrevWeek}
+            aria-label={copy.prevWeekAria}
+            onClick={() => onShiftWeek(-7)}
+            className="inline-flex h-9 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/85 bg-[#FAFBFD] text-slate-600 transition hover:border-slate-300 hover:bg-white hover:text-[#0B192C] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ChevronLeft
+              className="h-4 w-4 rtl:rotate-180"
+              aria-hidden="true"
+            />
+          </button>
+
+          <div className="atlas-no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
+            {rollingDates.map((preset) => {
+              const active = selectedDate === preset.value;
+              return (
+                <button
+                  key={preset.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    onSelectDate(preset.value);
+                    onSelectTab("PRACTITIONERS");
+                  }}
+                  className={`flex min-w-[72px] shrink-0 flex-col items-center rounded-xl border px-3 py-1.5 text-center transition active:scale-[0.98] ${
+                    active
+                      ? "border-[#0B192C] bg-[#0B192C] text-white shadow-xs"
+                      : preset.isWeekend
+                        ? "border-slate-200/70 bg-slate-50/80 text-slate-600 hover:border-slate-300 hover:bg-white hover:text-[#0B192C]"
+                        : "border-slate-200/85 bg-[#FAFBFD] text-[#0B192C] hover:border-slate-300 hover:bg-white"
                   }`}
                 >
-                  {preset.sublabel}
-                </span>
-              </button>
-            );
-          })}
+                  <span className="text-[11px] font-semibold leading-tight">
+                    {preset.label}
+                  </span>
+                  <span
+                    className={`font-mono-tabular text-[10px] leading-tight ${
+                      active ? "text-white/75" : "text-slate-400"
+                    }`}
+                  >
+                    {preset.sublabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-          <label className="relative inline-flex h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-[#D7E4F2] bg-white px-3 text-xs font-semibold text-slate-700 hover:border-[#0066CC] hover:bg-[#F8FBFE]">
-            <Calendar className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
-            <input
-              id="booking-date"
-              aria-label={copy.preferredDateAria}
-              type="date"
-              value={selectedDate}
-              onChange={(e) => {
-                if (e.target.value) {
-                  onSelectDate(e.target.value);
-                  onSelectTab("PRACTITIONERS");
-                }
-              }}
-              className="w-[104px] bg-transparent font-mono-tabular text-[11px] font-semibold text-slate-800 focus:outline-none"
+          <button
+            type="button"
+            aria-label={copy.nextWeekAria}
+            onClick={() => onShiftWeek(7)}
+            className="inline-flex h-9 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/85 bg-[#FAFBFD] text-slate-600 transition hover:border-slate-300 hover:bg-white hover:text-[#0B192C]"
+          >
+            <ChevronRight
+              className="h-4 w-4 rtl:rotate-180"
+              aria-hidden="true"
             />
-          </label>
+          </button>
         </div>
+
+        <label className="relative inline-flex h-9 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-slate-200/85 bg-[#FAFBFD] px-3 text-xs font-semibold text-[#0B192C] transition hover:border-slate-300 hover:bg-white focus-within:border-[#0B192C]/40 focus-within:bg-white focus-within:ring-2 focus-within:ring-slate-900/[0.06] sm:w-auto sm:justify-start">
+          <Calendar className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+          <input
+            id="booking-date"
+            aria-label={copy.preferredDateAria}
+            type="date"
+            min={getTodayIsoDate()}
+            value={selectedDate}
+            onChange={(e) => {
+              if (e.target.value) {
+                onSelectDate(e.target.value);
+                onSelectTab("PRACTITIONERS");
+              }
+            }}
+            className="w-[110px] bg-transparent font-mono-tabular text-[11px] font-semibold text-[#0B192C] focus:outline-none sm:w-[104px]"
+          />
+        </label>
       </div>
+
+      {/* Row 4 (Conditional): Removable Active Filter Chips */}
+      {activeFilterChips.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100/90 pt-2.5">
+          {activeFilterChips.map((chip) => (
+            <span
+              key={chip.id}
+              className="inline-flex h-7 items-center gap-1 rounded-full bg-slate-100/95 ps-2.5 pe-1 text-[11px] font-semibold text-[#0B192C] ring-1 ring-slate-900/[0.05]"
+            >
+              <span className="max-w-[180px] truncate">{chip.label}</span>
+              <button
+                type="button"
+                aria-label={`${copy.removeFilterAria}: ${chip.label}`}
+                onClick={chip.onRemove}
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-200/80 hover:text-[#0B192C]"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+          <button
+            type="button"
+            onClick={onResetAllFilters}
+            className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-[#0B192C]"
+          >
+            {copy.clearAllFilters}
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 }

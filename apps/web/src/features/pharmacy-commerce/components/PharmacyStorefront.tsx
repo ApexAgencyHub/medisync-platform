@@ -9,7 +9,15 @@ import {
   type FormEvent,
 } from "react";
 import dynamic from "next/dynamic";
-import { Package, Pill, Plus, QrCode, RefreshCw, ShieldCheck } from "lucide-react";
+import {
+  Package,
+  Pill,
+  Plus,
+  QrCode,
+  RefreshCw,
+  ShieldCheck,
+  ShoppingBag,
+} from "lucide-react";
 import {
   listFacilityMedia,
   listMyUserMedia,
@@ -19,6 +27,7 @@ import {
   fetchDirectoryFacilities,
 } from "@/shared/api/directory-client";
 import {
+  SESSION_CHANGE_EVENT,
   clearStoredSession,
   readStoredSession,
   revokeClientSession,
@@ -30,7 +39,6 @@ import {
   syncPendingSessionStatus,
 } from "@/shared/auth/role-capabilities";
 import { ConsumerWorkspaceGuard } from "@/shared/auth/ConsumerWorkspaceGuard";
-import { formatCountryDisplayName } from "@/shared/i18n/human-labels";
 import { useLocale } from "@/shared/i18n/locale-store";
 import { PHARMA_COPY } from "../pharmacy-i18n";
 import {
@@ -61,7 +69,7 @@ import {
   resolveActivePack,
   resolveEffectiveCountryCode,
 } from "@/shared/config/deployment";
-import { UiTabBar, WorkspaceHeader, useToastSetter } from "@/shared/ui/primitives";
+import { useToastSetter } from "@/shared/ui/primitives";
 import type {
   AllergyWarning,
   AuthResponse,
@@ -115,6 +123,123 @@ const PHARMA_PAPERS_TAB_COPY: Record<
   ar: { tabPapers: "التراخيص والوثائق" },
 };
 
+const PHARMA_TOAST_COPY: Record<
+  LocaleCode,
+  {
+    sessionExpired: string;
+    gpsUnavailable: string;
+    gpsLocked: string;
+    gpsDeclined: string;
+    rxPickupSwitched: (law: string) => string;
+    rxPickupRequired: (law: string) => string;
+    signInBeforeOrder: string;
+    verificationPending: string;
+    selectIssuedRx: string;
+    checkoutFailed: (err: string) => string;
+    paymentError: (err: string) => string;
+    orderPaid: (ref: string, hasDispatch: boolean) => string;
+    signInStaffFirst: string;
+    selectPharmacyFirst: string;
+    catalogError: (err: string) => string;
+    productAdded: (name: string, sku: string) => string;
+    restockBlocked: (err: string) => string;
+    stockUpdated: (name: string, qty: number) => string;
+    qrVerifyFailed: (err: string) => string;
+    allergyAlert: (med: string, msg: string) => string;
+    verifiedRx: (patient: string, med: string) => string;
+    alreadyDispensed: string;
+    dispenseFailed: (err: string) => string;
+    dispensedOk: (med: string, patient: string) => string;
+    orderUpdateBlocked: (err: string) => string;
+    orderMoved: (ref: string, status: string) => string;
+  }
+> = {
+  en: {
+    sessionExpired: "Your sign-in session expired. Please sign in again via Portal.",
+    gpsUnavailable: "GPS detection is unavailable in this browser; please enter your delivery address manually.",
+    gpsLocked: "Courier GPS dropoff coordinates locked.",
+    gpsDeclined: "Location permission declined — type your street address directly below.",
+    rxPickupSwitched: (law) => `${law}: switched to Pharmacy Pickup because prescription medicines require in-person dispensing.`,
+    rxPickupRequired: (law) => `${law} requires in-person Pharmacy Pickup for prescription medicines.`,
+    signInBeforeOrder: "Sign in via Portal before placing a pharmacy order.",
+    verificationPending: "Account verification pending approval.",
+    selectIssuedRx: "Select an issued doctor E-Prescription to fulfill Rx items in your cart.",
+    checkoutFailed: (err) => `Order checkout failed: ${err}`,
+    paymentError: (err) => `Payment confirmation error: ${err}`,
+    orderPaid: (ref, hasDispatch) => `Order paid cleanly! Receipt ${ref}${hasDispatch ? " · Live courier dispatch created." : ""}`,
+    signInStaffFirst: "Sign in as Pharmacist or Admin first.",
+    selectPharmacyFirst: "Select a verified pharmacy facility first.",
+    catalogError: (err) => `Catalog error: ${err}`,
+    productAdded: (name, sku) => `Added ${name} (${sku}) to catalog.`,
+    restockBlocked: (err) => `Restock blocked: ${err}`,
+    stockUpdated: (name, qty) => `${name} updated (${qty} units).`,
+    qrVerifyFailed: (err) => `QR Verification Failed: ${err}`,
+    allergyAlert: (med, msg) => `Allergy Alert on ${med}: ${msg}`,
+    verifiedRx: (patient, med) => `Verified E-Rx for ${patient}: ${med}.`,
+    alreadyDispensed: "Prescription already dispensed in another session.",
+    dispenseFailed: (err) => `Dispense failed: ${err}`,
+    dispensedOk: (med, patient) => `Dispensed ${med} to ${patient}.`,
+    orderUpdateBlocked: (err) => `Order update blocked: ${err}`,
+    orderMoved: (ref, status) => `Order ${ref} moved to ${status}.`,
+  },
+  fr: {
+    sessionExpired: "Votre session a expiré. Veuillez vous reconnecter via le Portail.",
+    gpsUnavailable: "La géolocalisation GPS n'est pas disponible sur ce navigateur ; saisissez votre adresse manuellement.",
+    gpsLocked: "Coordonnées GPS de livraison verrouillées.",
+    gpsDeclined: "Autorisation de localisation refusée — saisissez votre adresse ci-dessous.",
+    rxPickupSwitched: (law) => `${law} : basculé en Retrait en Officine car les médicaments sur ordonnance exigent une délivrance en personne.`,
+    rxPickupRequired: (law) => `${law} impose le Retrait en Officine pour les médicaments sur ordonnance.`,
+    signInBeforeOrder: "Connectez-vous via le Portail avant de passer une commande pharmacie.",
+    verificationPending: "Vérification du compte en attente d'approbation.",
+    selectIssuedRx: "Sélectionnez une ordonnance électronique valide pour les articles Rx de votre panier.",
+    checkoutFailed: (err) => `Échec de la commande : ${err}`,
+    paymentError: (err) => `Erreur de confirmation du paiement : ${err}`,
+    orderPaid: (ref, hasDispatch) => `Commande confirmée ! Reçu ${ref}${hasDispatch ? " · Livraison coursier créée." : ""}`,
+    signInStaffFirst: "Connectez-vous d'abord en tant que Pharmacien ou Administrateur.",
+    selectPharmacyFirst: "Sélectionnez d'abord une officine vérifiée.",
+    catalogError: (err) => `Erreur catalogue : ${err}`,
+    productAdded: (name, sku) => `${name} (${sku}) ajouté au catalogue.`,
+    restockBlocked: (err) => `Mise à jour du stock bloquée : ${err}`,
+    stockUpdated: (name, qty) => `${name} mis à jour (${qty} unités).`,
+    qrVerifyFailed: (err) => `Échec de vérification QR : ${err}`,
+    allergyAlert: (med, msg) => `Alerte allergie sur ${med} : ${msg}`,
+    verifiedRx: (patient, med) => `Ordonnance vérifiée pour ${patient} : ${med}.`,
+    alreadyDispensed: "Cette ordonnance a déjà été délivrée dans une autre session.",
+    dispenseFailed: (err) => `Échec de la délivrance : ${err}`,
+    dispensedOk: (med, patient) => `${med} délivré à ${patient}.`,
+    orderUpdateBlocked: (err) => `Mise à jour de commande bloquée : ${err}`,
+    orderMoved: (ref, status) => `Commande ${ref} passée au statut ${status}.`,
+  },
+  ar: {
+    sessionExpired: "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجدداً عبر البوابة.",
+    gpsUnavailable: "تحديد الموقع GPS غير متاح في هذا المتصفح؛ يرجى إدخال عنوان التوصيل يدوياً.",
+    gpsLocked: "تم تثبيت إحداثيات GPS لتوصيل الطلب.",
+    gpsDeclined: "تم رفض إذن الموقع — أدخل عنوان الشارع مباشرة أدناه.",
+    rxPickupSwitched: (law) => `${law}: تم التحويل إلى الاستلام من الصيدلية لأن أدوية الوصفة تتطلب الصرف المباشر.`,
+    rxPickupRequired: (law) => `${law} يتطلب الاستلام المباشر من الصيدلية للأدوية بوصفة طبية.`,
+    signInBeforeOrder: "سجّل الدخول عبر البوابة قبل إرسال طلب الصيدلية.",
+    verificationPending: "توثيق الحساب قيد المراجعة.",
+    selectIssuedRx: "اختر وصفة طبية إلكترونية صالحة لصرف الأدوية بوصفة في سلتك.",
+    checkoutFailed: (err) => `تعذّر إرسال الطلب: ${err}`,
+    paymentError: (err) => `خطأ في تأكيد الدفع: ${err}`,
+    orderPaid: (ref, hasDispatch) => `تم تأكيد الطلب بنجاح! الإيصال ${ref}${hasDispatch ? " · تم إرسال طلب توصيل فوري." : ""}`,
+    signInStaffFirst: "يرجى تسجيل الدخول كصيدلي أو مسؤول أولاً.",
+    selectPharmacyFirst: "اختر صيدلية موثّقة أولاً.",
+    catalogError: (err) => `خطأ في الكتالوج: ${err}`,
+    productAdded: (name, sku) => `تمت إضافة ${name} (${sku}) إلى الكتالوج.`,
+    restockBlocked: (err) => `تعذّر تحديث المخزون: ${err}`,
+    stockUpdated: (name, qty) => `تم تحديث ${name} (${qty} وحدة).`,
+    qrVerifyFailed: (err) => `فشل التحقق من رمز QR: ${err}`,
+    allergyAlert: (med, msg) => `تنبيه حساسية لدواء ${med}: ${msg}`,
+    verifiedRx: (patient, med) => `تم التحقق من وصفة ${patient}: ${med}.`,
+    alreadyDispensed: "تم صرف هذه الوصفة مسبقاً في جلسة أخرى.",
+    dispenseFailed: (err) => `فشل صرف الوصفة: ${err}`,
+    dispensedOk: (med, patient) => `تم صرف ${med} للمريض ${patient}.`,
+    orderUpdateBlocked: (err) => `تعذّر تحديث الطلب: ${err}`,
+    orderMoved: (ref, status) => `تم تحديث حالة الطلب ${ref} إلى ${status}.`,
+  },
+};
+
 /** Industry-grade MediSync pharmacy commerce storefront & role-isolated pharmacist desk. */
 export function PharmacyStorefront({
   packs,
@@ -123,6 +248,9 @@ export function PharmacyStorefront({
   const { locale, t, isRtl } = useLocale();
   const copy = PHARMA_COPY[locale];
   const papersCopy = PHARMA_PAPERS_TAB_COPY[locale];
+  const toastCopy = PHARMA_TOAST_COPY[locale];
+  const toastCopyRef = useRef(toastCopy);
+  toastCopyRef.current = toastCopy;
   const defaultCountry = resolveActivePack(packs)?.code ?? ACTIVE_COUNTRY_CODE;
 
   const [selectedCountry, setSelectedCountry] =
@@ -176,8 +304,12 @@ export function PharmacyStorefront({
   const [dispenseNote, setDispenseNote] = useState("");
 
   const [cart, setCart] = useState<CartLine[]>([]);
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+  const searchDebounceRef = useRef<number | null>(null);
+  const catalogRequestSeqRef = useRef(0);
   const [pendingSwitchProduct, setPendingSwitchProduct] =
     useState<PharmacyProductSummary | null>(null);
+  const [pendingSwitchQty, setPendingSwitchQty] = useState(1);
   const [inspectedProduct, setInspectedProduct] =
     useState<PharmacyProductSummary | null>(null);
   const [fulfillmentMode, setFulfillmentMode] =
@@ -189,7 +321,7 @@ export function PharmacyStorefront({
   } | null>(null);
   const [locatingGps, setLocatingGps] = useState(false);
   const [paymentMethod, setPaymentMethod] =
-    useState<PaymentMethod>("CARD_SIMULATED");
+    useState<PaymentMethod>("CASH_ON_DELIVERY");
   const [selectedRxId, setSelectedRxId] = useState("");
   const [checkoutNotes, setCheckoutNotes] = useState("");
   const [printableOrder, setPrintableOrder] =
@@ -257,9 +389,11 @@ export function PharmacyStorefront({
       queryText: string,
       cityFilter = "",
     ) => {
+      const requestSeq = ++catalogRequestSeqRef.current;
       setLoadingCatalog(true);
       try {
         const online = await checkBackendOnline();
+        if (requestSeq !== catalogRequestSeqRef.current) return;
         if (!online) {
           setBackendOffline(true);
           return;
@@ -292,6 +426,7 @@ export function PharmacyStorefront({
             activeSession?.token,
           ),
         ]);
+        if (requestSeq !== catalogRequestSeqRef.current) return;
 
         if (facRes.ok) {
           setFacilities(facRes.facilities);
@@ -328,6 +463,7 @@ export function PharmacyStorefront({
             ? listMyPatientInsurances(apiBaseUrl, activeSession.token)
             : Promise.resolve(null),
         ]);
+        if (requestSeq !== catalogRequestSeqRef.current) return;
 
         if (
           (!ordRes.ok && ordRes.status === 401) ||
@@ -340,7 +476,7 @@ export function PharmacyStorefront({
           setPatientInsurances([]);
           setBanner({
             tone: "error",
-            text: "Your sign-in session expired. Please sign in again via Portal.",
+            text: toastCopyRef.current.sessionExpired,
           });
           return;
         }
@@ -351,7 +487,9 @@ export function PharmacyStorefront({
           insRes && insRes.ok ? insRes.data.policies : [],
         );
       } finally {
-        setLoadingCatalog(false);
+        if (requestSeq === catalogRequestSeqRef.current) {
+          setLoadingCatalog(false);
+        }
       }
     },
     [apiBaseUrl, setBanner],
@@ -451,12 +589,72 @@ export function PharmacyStorefront({
     };
   }, [apiBaseUrl, canManageStock, effectiveCountry, sessionToken]);
 
+  useEffect(() => {
+    return () => {
+      if (searchDebounceRef.current !== null) {
+        window.clearTimeout(searchDebounceRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const syncStoredSession = () => {
+      const latest = readStoredSession();
+      setSession((prev) => {
+        if (!latest) {
+          if (searchDebounceRef.current !== null) {
+            window.clearTimeout(searchDebounceRef.current);
+            searchDebounceRef.current = null;
+          }
+          setOrders([]);
+          setPrescriptions([]);
+          setPatientInsurances([]);
+          setStaffRxQueue([]);
+          setUserDocs([]);
+          setFacilityDocs([]);
+          setVerifiedRx(null);
+          setRxAllergyWarnings([]);
+          setQrInput("");
+          setCart([]);
+          setCartDrawerOpen(false);
+          setPendingSwitchProduct(null);
+          setSelectedRxId("");
+          setDeliveryAddress("");
+          setGpsPinnedCoords(null);
+          setCheckoutNotes("");
+          setPrintableOrder(null);
+          setSelectedCity("");
+          setSelectedFacilityId("");
+          setActiveMode("store");
+          setSelectedCountry(defaultCountry);
+          void loadCatalogAndOrders(defaultCountry, null, "", "ALL", "", "");
+          return null;
+        }
+        if (prev?.token === latest.token && prev?.user.id === latest.user.id) {
+          return prev;
+        }
+        const nextCountry = resolveEffectiveCountryCode(latest.user.countryCode);
+        setSelectedCountry(nextCountry);
+        void loadCatalogAndOrders(nextCountry, latest, "", "ALL", "", "");
+        return latest;
+      });
+    };
+    window.addEventListener(SESSION_CHANGE_EVENT, syncStoredSession);
+    window.addEventListener("storage", syncStoredSession);
+    return () => {
+      window.removeEventListener(SESSION_CHANGE_EVENT, syncStoredSession);
+      window.removeEventListener("storage", syncStoredSession);
+    };
+  }, [defaultCountry, loadCatalogAndOrders]);
+
   function addProductQuantity(product: PharmacyProductSummary, qty = 1) {
     if (product.stockQty <= 0) return;
     const boundedQty = Math.max(1, Math.min(product.stockQty, qty));
 
     if (cart.length > 0 && cart[0]!.product.facilityId !== product.facilityId) {
       setPendingSwitchProduct(product);
+      setPendingSwitchQty(boundedQty);
+      setCartDrawerOpen(true);
       return;
     }
 
@@ -494,7 +692,7 @@ export function PharmacyStorefront({
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setBanner({
         tone: "error",
-        text: "GPS detection is unavailable in this browser; please enter your delivery address manually.",
+        text: toastCopy.gpsUnavailable,
       });
       return;
     }
@@ -510,14 +708,14 @@ export function PharmacyStorefront({
         setLocatingGps(false);
         setBanner({
           tone: "success",
-          text: "Courier GPS dropoff coordinates locked.",
+          text: toastCopy.gpsLocked,
         });
       },
       () => {
         setLocatingGps(false);
         setBanner({
           tone: "info",
-          text: "Location permission declined — type your street address directly below.",
+          text: toastCopy.gpsDeclined,
         });
       },
       { enableHighAccuracy: true, timeout: 6000 },
@@ -549,7 +747,9 @@ export function PharmacyStorefront({
       setFulfillmentMode("PHARMACY_PICKUP");
       setBanner({
         tone: "info",
-        text: `${effectivePack?.pharmacyLawReference ?? "Local pharmacy law"}: switched to Pharmacy Pickup because prescription medicines require in-person dispensing.`,
+        text: toastCopyRef.current.rxPickupSwitched(
+          effectivePack?.pharmacyLawReference ?? "Local pharmacy law",
+        ),
       });
     }
   }, [rxPickupOnly, fulfillmentMode, effectivePack?.pharmacyLawReference, setBanner]);
@@ -573,14 +773,14 @@ export function PharmacyStorefront({
     if (!sessionToken) {
       setBanner({
         tone: "error",
-        text: "Sign in via Portal before placing a pharmacy order.",
+        text: toastCopy.signInBeforeOrder,
       });
       return;
     }
     if (isPendingStaff) {
       setBanner({
         tone: "error",
-        text: "Account verification pending approval.",
+        text: toastCopy.verificationPending,
       });
       return;
     }
@@ -589,14 +789,16 @@ export function PharmacyStorefront({
       setFulfillmentMode("PHARMACY_PICKUP");
       setBanner({
         tone: "error",
-        text: `${effectivePack?.pharmacyLawReference ?? "Local pharmacy law"} requires in-person Pharmacy Pickup for prescription medicines.`,
+        text: toastCopy.rxPickupRequired(
+          effectivePack?.pharmacyLawReference ?? "Local pharmacy law",
+        ),
       });
       return;
     }
     if (cartRequiresRx && !selectedRxId) {
       setBanner({
         tone: "error",
-        text: "Select an issued doctor E-Prescription to fulfill Rx items in your cart.",
+        text: toastCopy.selectIssuedRx,
       });
       return;
     }
@@ -634,7 +836,7 @@ export function PharmacyStorefront({
       if (!createRes.ok) {
         setBanner({
           tone: "error",
-          text: `Order checkout failed: ${createRes.error}`,
+          text: toastCopy.checkoutFailed(createRes.error),
         });
         return;
       }
@@ -647,13 +849,13 @@ export function PharmacyStorefront({
       );
 
       if (!payRes.ok) {
+        await updatePharmacyOrderStatus(
+          apiBaseUrl,
+          sessionToken,
+          createRes.data.order.id,
+          { status: "CANCELLED" },
+        ).catch(() => undefined);
         if (payRes.error === "PAYMENT_PROVIDER_REQUIRED") {
-          await updatePharmacyOrderStatus(
-            apiBaseUrl,
-            sessionToken,
-            createRes.data.order.id,
-            { status: "CANCELLED" },
-          ).catch(() => undefined);
           setPaymentMethod("CASH_ON_DELIVERY");
           setBanner({
             tone: "info",
@@ -668,19 +870,23 @@ export function PharmacyStorefront({
         }
         setBanner({
           tone: "error",
-          text: `Payment confirmation error: ${payRes.error}`,
+          text: toastCopy.paymentError(payRes.error),
         });
         return;
       }
 
       const paid = payRes.data.order;
       setCart([]);
+      setCartDrawerOpen(false);
       setGpsPinnedCoords(null);
       setPrintableOrder(paid);
       setActiveMode("orders");
       setBanner({
         tone: "success",
-        text: `Order paid cleanly! Receipt ${paid.receiptNumber ?? paid.id.slice(0, 8)}${paid.dispatchRequestId ? " · Live courier dispatch created." : ""}`,
+        text: toastCopy.orderPaid(
+          paid.receiptNumber ?? paid.id.slice(0, 8),
+          Boolean(paid.dispatchRequestId),
+        ),
       });
       await loadCatalogAndOrders(
         effectiveCountry,
@@ -702,7 +908,7 @@ export function PharmacyStorefront({
       if (!sessionToken) {
         setBanner({
           tone: "error",
-          text: "Sign in as Pharmacist or Admin first.",
+          text: toastCopy.signInStaffFirst,
         });
       }
       return false;
@@ -711,7 +917,7 @@ export function PharmacyStorefront({
     if (!targetFac) {
       setBanner({
         tone: "error",
-        text: "Select a verified pharmacy facility first.",
+        text: toastCopy.selectPharmacyFirst,
       });
       return false;
     }
@@ -762,7 +968,7 @@ export function PharmacyStorefront({
       });
 
       if (!res.ok) {
-        setBanner({ tone: "error", text: `Catalog error: ${res.error}` });
+        setBanner({ tone: "error", text: toastCopy.catalogError(res.error) });
         return false;
       }
       setNewSku("");
@@ -774,7 +980,7 @@ export function PharmacyStorefront({
       setNewStockQty("");
       setBanner({
         tone: "success",
-        text: `Added ${res.data.product.name} (${res.data.product.sku}) to catalog.`,
+        text: toastCopy.productAdded(res.data.product.name, res.data.product.sku),
       });
       await loadCatalogAndOrders(
         effectiveCountry,
@@ -806,12 +1012,12 @@ export function PharmacyStorefront({
         patch,
       );
       if (!res.ok) {
-        setBanner({ tone: "error", text: `Restock blocked: ${res.error}` });
+        setBanner({ tone: "error", text: toastCopy.restockBlocked(res.error) });
         return;
       }
       setBanner({
         tone: "success",
-        text: `${product.name} updated (${res.data.product.stockQty} units).`,
+        text: toastCopy.stockUpdated(product.name, res.data.product.stockQty),
       });
       await loadCatalogAndOrders(
         effectiveCountry,
@@ -844,7 +1050,7 @@ export function PharmacyStorefront({
         setRxAllergyWarnings([]);
         setBanner({
           tone: "error",
-          text: `QR Verification Failed: ${res.error}`,
+          text: toastCopy.qrVerifyFailed(res.error),
         });
         return;
       }
@@ -857,8 +1063,8 @@ export function PharmacyStorefront({
         tone: warnings.length > 0 ? "info" : "success",
         text:
           warnings.length > 0
-            ? `Allergy Alert on ${firstMed}: ${warnings[0]!.message}`
-            : `Verified E-Rx for ${res.data.prescription.patientName}: ${firstMed}.`,
+            ? toastCopy.allergyAlert(firstMed, warnings[0]!.message)
+            : toastCopy.verifiedRx(res.data.prescription.patientName, firstMed),
       });
     } finally {
       actionLockRef.current = false;
@@ -889,8 +1095,8 @@ export function PharmacyStorefront({
           tone: "error",
           text:
             res.status === 409
-              ? "Prescription already dispensed in another session."
-              : `Dispense failed: ${res.error}`,
+              ? toastCopy.alreadyDispensed
+              : toastCopy.dispenseFailed(res.error),
         });
         return;
       }
@@ -905,7 +1111,7 @@ export function PharmacyStorefront({
       );
       setBanner({
         tone: "success",
-        text: `Dispensed ${firstMed} to ${res.data.prescription.patientName}.`,
+        text: toastCopy.dispensedOk(firstMed, res.data.prescription.patientName),
       });
     } finally {
       actionLockRef.current = false;
@@ -928,12 +1134,18 @@ export function PharmacyStorefront({
         { status: nextStatus },
       );
       if (!res.ok) {
-        setBanner({ tone: "error", text: `Order update blocked: ${res.error}` });
+        setBanner({
+          tone: "error",
+          text: toastCopy.orderUpdateBlocked(res.error),
+        });
         return;
       }
       setBanner({
         tone: "success",
-        text: `Order ${order.receiptNumber ?? order.id.slice(0, 8)} moved to ${nextStatus}.`,
+        text: toastCopy.orderMoved(
+          order.receiptNumber ?? order.id.slice(0, 8),
+          nextStatus,
+        ),
       });
       await loadCatalogAndOrders(
         effectiveCountry,
@@ -962,45 +1174,158 @@ export function PharmacyStorefront({
     !canManageStock;
 
   const handleSignOut = () => {
+    if (searchDebounceRef.current !== null) {
+      window.clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = null;
+    }
     revokeClientSession(apiBaseUrl);
     setSession(null);
     setOrders([]);
     setPrescriptions([]);
     setPatientInsurances([]);
     setStaffRxQueue([]);
+    setUserDocs([]);
+    setFacilityDocs([]);
     setVerifiedRx(null);
+    setRxAllergyWarnings([]);
     setQrInput("");
+    setCart([]);
+    setCartDrawerOpen(false);
+    setPendingSwitchProduct(null);
+    setSelectedRxId("");
+    setDeliveryAddress("");
+    setGpsPinnedCoords(null);
+    setCheckoutNotes("");
+    setPrintableOrder(null);
+    setSelectedCity("");
+    setSelectedFacilityId("");
+    setSelectedCategory("ALL");
+    setSearchText("");
     setActiveMode("store");
-    void loadCatalogAndOrders(
-      defaultCountry,
-      null,
-      selectedFacilityId,
-      selectedCategory,
-      searchText,
-    );
+    setSelectedCountry(defaultCountry);
+    void loadCatalogAndOrders(defaultCountry, null, "", "ALL", "", "");
   };
+
+  const totalCartItems = useMemo(
+    () => cart.reduce((sum, line) => sum + line.quantity, 0),
+    [cart],
+  );
 
   const inspectedFacility = inspectedProduct
     ? (facilities.find((f) => f.id === inspectedProduct.facilityId) ?? null)
     : null;
 
+  const modeTabs = [
+    ...(!canManageStock
+      ? [
+          {
+            id: "store" as const,
+            label: copy.tabStore,
+            icon: <Pill className="h-3.5 w-3.5" aria-hidden="true" />,
+          },
+        ]
+      : []),
+    {
+      id: "orders" as const,
+      label: `${copy.tabOrders}${orders.length > 0 ? ` (${orders.length})` : ""}`,
+      icon: <Package className="h-3.5 w-3.5" aria-hidden="true" />,
+    },
+    ...(canManageStock
+      ? [
+          {
+            id: "dispense" as const,
+            label: copy.tabDispense,
+            icon: <QrCode className="h-3.5 w-3.5" aria-hidden="true" />,
+          },
+          {
+            id: "manage" as const,
+            label: copy.tabManage,
+            icon: <Plus className="h-3.5 w-3.5" aria-hidden="true" />,
+          },
+          {
+            id: "papers" as const,
+            label: papersCopy.tabPapers,
+            icon: <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />,
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div dir={isRtl ? "rtl" : "ltr"} className="space-y-4">
-      <WorkspaceHeader
-        title={canManageStock ? copy.pharmacistHeading : t("pharma.heading")}
-        countryCode={effectiveCountry}
-        countryName={formatCountryDisplayName(
-          effectiveCountry,
-          activePack?.name ?? effectiveCountry,
-          locale,
-        )}
-        currencyCode={currencyCode}
-        emergencyHotline={activePack?.emergencyHotlines.ambulance ?? ""}
-        user={session?.user ?? null}
-        guestLabel={canManageStock ? copy.pharmacistGuest : copy.customerGuest}
-        onSignOut={handleSignOut}
-        actions={
-          isBlockedStaffVisitor ? null : (
+      {/* Quiet Editorial Header with Integrated Mode Switcher & Bag Drawer Trigger */}
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/75 pb-3.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 shrink-0 rounded-full ${
+              isPendingStaff ? "bg-amber-500" : "bg-emerald-500"
+            }`}
+          />
+          <h1 className="font-editorial truncate text-lg font-bold tracking-[-0.02em] text-[#0B192C] sm:text-xl">
+            {canManageStock ? copy.pharmacistHeading : t("pharma.heading")}
+          </h1>
+        </div>
+
+        {!isBlockedStaffVisitor && !showPendingStaffGate ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="tablist"
+              aria-label={copy.modesAria}
+              className="atlas-no-scrollbar inline-flex h-9 max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-slate-100/90 p-1 ring-1 ring-slate-900/[0.05]"
+            >
+              {modeTabs.map((tab) => {
+                const active = activeMode === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => {
+                      setActiveMode(tab.id);
+                      if (tab.id === "papers" && session) {
+                        void loadPharmacistPapers(session);
+                      }
+                    }}
+                    className={`inline-flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold transition ${
+                      active
+                        ? "bg-[#0B192C] text-white shadow-2xs"
+                        : "text-slate-600 hover:text-[#0B192C]"
+                    }`}
+                  >
+                    {tab.icon}
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {!canManageStock ? (
+              <button
+                type="button"
+                aria-label={copy.openBagAria}
+                onClick={() => setCartDrawerOpen(true)}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition active:scale-[0.98] ${
+                  totalCartItems > 0
+                    ? "bg-[#0B192C] text-white shadow-xs hover:bg-[#172A45]"
+                    : "border border-slate-200/85 bg-white text-[#0B192C] shadow-2xs hover:border-slate-300"
+                }`}
+              >
+                <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{copy.bagBtnLabel}</span>
+                <span
+                  className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono-tabular text-[10px] font-bold ${
+                    totalCartItems > 0
+                      ? "bg-white/20 text-white"
+                      : "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {totalCartItems}
+                </span>
+              </button>
+            ) : null}
+
             <button
               type="button"
               onClick={() =>
@@ -1014,14 +1339,17 @@ export function PharmacyStorefront({
                 )
               }
               aria-label={copy.refreshAria}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-teal-700 hover:text-teal-900"
+              title={copy.refreshBtn}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/85 bg-white text-slate-600 shadow-2xs transition hover:border-slate-300 hover:text-[#0B192C]"
             >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">{copy.refreshBtn}</span>
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${loadingCatalog ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
             </button>
-          )
-        }
-      />
+          </div>
+        ) : null}
+      </header>
 
       <ConsumerWorkspaceGuard
         user={session?.user ?? null}
@@ -1066,7 +1394,7 @@ export function PharmacyStorefront({
             <VerificationGateNotice user={session?.user} compact />
 
             {backendOffline ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
                 <p className="font-semibold">{copy.offlineBanner}</p>
                 <button
                   type="button"
@@ -1087,57 +1415,8 @@ export function PharmacyStorefront({
               </div>
             ) : null}
 
-            {/* Streamlined Mode Tabs */}
-        <section className="flex flex-wrap items-center justify-between gap-2">
-          <UiTabBar
-            ariaLabel={copy.modesAria}
-            activeTab={activeMode}
-            onSelect={(nextMode) => {
-              setActiveMode(nextMode);
-              if (nextMode === "papers" && session) {
-                void loadPharmacistPapers(session);
-              }
-            }}
-            tabs={[
-              ...(!canManageStock
-                ? [
-                    {
-                      id: "store" as const,
-                      label: copy.tabStore,
-                      icon: <Pill className="h-3.5 w-3.5" aria-hidden="true" />,
-                    },
-                  ]
-                : []),
-              {
-                id: "orders" as const,
-                label: `${copy.tabOrders} (${orders.length})`,
-                icon: <Package className="h-3.5 w-3.5" aria-hidden="true" />,
-              },
-              ...(canManageStock
-                ? [
-                    {
-                      id: "dispense" as const,
-                      label: copy.tabDispense,
-                      icon: <QrCode className="h-3.5 w-3.5" aria-hidden="true" />,
-                    },
-                    {
-                      id: "manage" as const,
-                      label: copy.tabManage,
-                      icon: <Plus className="h-3.5 w-3.5" aria-hidden="true" />,
-                    },
-                    {
-                      id: "papers" as const,
-                      label: papersCopy.tabPapers,
-                      icon: <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />,
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        </section>
-
         {activeMode === "store" && !canManageStock ? (
-          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-12">
+          <>
             <PharmacyCatalogGrid
               products={products}
               facilities={facilities}
@@ -1153,14 +1432,19 @@ export function PharmacyStorefront({
               cartQuantities={cartQuantities}
               onSearchChange={(next) => {
                 setSearchText(next);
-                void loadCatalogAndOrders(
-                  effectiveCountry,
-                  session,
-                  selectedFacilityId,
-                  selectedCategory,
-                  next,
-                  selectedCity,
-                );
+                if (searchDebounceRef.current !== null) {
+                  window.clearTimeout(searchDebounceRef.current);
+                }
+                searchDebounceRef.current = window.setTimeout(() => {
+                  void loadCatalogAndOrders(
+                    effectiveCountry,
+                    session,
+                    selectedFacilityId,
+                    selectedCategory,
+                    next,
+                    selectedCity,
+                  );
+                }, 220);
               }}
               onCityChange={(nextCity) => {
                 setSelectedCity(nextCity);
@@ -1199,12 +1483,36 @@ export function PharmacyStorefront({
               onSafetyFilterChange={setSafetyFilter}
               onInStockOnlyChange={setInStockOnly}
               onSortChange={setSortBy}
+              onResetAllFilters={() => {
+                if (searchDebounceRef.current !== null) {
+                  window.clearTimeout(searchDebounceRef.current);
+                  searchDebounceRef.current = null;
+                }
+                setSearchText("");
+                setSelectedCity("");
+                setSelectedFacilityId("");
+                setSelectedCategory("ALL");
+                setSafetyFilter("ALL");
+                setInStockOnly(false);
+                setSortBy("recommended");
+                void loadCatalogAndOrders(
+                  effectiveCountry,
+                  session,
+                  "",
+                  "ALL",
+                  "",
+                  "",
+                );
+              }}
               onAddToCart={(product) => addProductQuantity(product, 1)}
               onUpdateCartQty={updateCartQty}
               onInspectProduct={setInspectedProduct}
             />
 
             <PharmacyCartSidebar
+              open={cartDrawerOpen}
+              onOpen={() => setCartDrawerOpen(true)}
+              onClose={() => setCartDrawerOpen(false)}
               cart={cart}
               pendingSwitchProduct={pendingSwitchProduct}
               currencyCode={currencyCode}
@@ -1231,12 +1539,17 @@ export function PharmacyStorefront({
               }}
               onConfirmFacilitySwitch={() => {
                 if (!pendingSwitchProduct) return;
-                setCart([{ product: pendingSwitchProduct, quantity: 1 }]);
+                const qty = Math.max(
+                  1,
+                  Math.min(pendingSwitchProduct.stockQty, pendingSwitchQty),
+                );
+                setCart([{ product: pendingSwitchProduct, quantity: qty }]);
                 setBanner({
                   tone: "info",
                   text: `${copy.cartSwitchedPrefix} ${pendingSwitchProduct.facilityName}.`,
                 });
                 setPendingSwitchProduct(null);
+                setPendingSwitchQty(1);
               }}
               onDismissFacilitySwitch={() => setPendingSwitchProduct(null)}
               onSelectRxId={setSelectedRxId}
@@ -1250,7 +1563,7 @@ export function PharmacyStorefront({
               onCheckoutNotesChange={setCheckoutNotes}
               onSubmitCheckout={(e) => void handleCheckoutAndPay(e)}
             />
-          </div>
+          </>
         ) : null}
 
         {activeMode === "orders" ? (

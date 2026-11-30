@@ -159,3 +159,22 @@ export const DispatchStreamEventSchema = z.discriminatedUnion("type", [
 ]);
 
 export type DispatchStreamEvent = z.infer<typeof DispatchStreamEventSchema>;
+
+export const WsTicketResponseSchema = z.object({
+  ticket: z.string().min(1),
+  expiresInSeconds: z.number().int().positive(),
+});
+
+export type WsTicketResponse = z.infer<typeof WsTicketResponseSchema>;
+
+export const WsDriversSnapshotSchema = z.object({
+  type: z.literal("drivers.snapshot"),
+  drivers: z.array(LiveDriverMarkerSchema),
+  lat: z.number(),
+  lng: z.number(),
+  radiusKm: z.number(),
+  cellCount: z.number().int().nonnegative().optional(),
+  timestampIso: z.string().optional(),
+});
+
+export type WsDriversSnapshot = z.infer<typeof WsDriversSnapshotSchema>;

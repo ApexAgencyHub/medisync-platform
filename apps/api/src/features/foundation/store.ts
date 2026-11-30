@@ -248,6 +248,15 @@ export class StaffPortalRequiredError extends Error {
   }
 }
 
+export class UnverifiedAccountLinkError extends Error {
+  readonly code: string;
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = "UnverifiedAccountLinkError";
+    this.code = code;
+  }
+}
+
 export async function upsertPatientFromPhoneOtp(
   pool: Pool,
   input: {
@@ -265,10 +274,15 @@ export async function upsertPatientFromPhoneOtp(
     if (existing.role !== "PATIENT" && existing.role !== "CAREGIVER") {
       throw new StaffPortalRequiredError();
     }
+    if (!existing.phoneVerified) {
+      throw new UnverifiedAccountLinkError(
+        "PHONE_NOT_VERIFIED",
+        "An account with this phone number exists with an unverified phone. Sign in with your password and verify your phone number first.",
+      );
+    }
     const upd = await pool.query(
       `UPDATE users
-       SET phone_verified = TRUE,
-           last_login_at = NOW()
+       SET last_login_at = NOW()
        WHERE id = $1
        RETURNING
          id,
@@ -371,6 +385,7 @@ export async function upsertPatientFromGoogle(
           hydrateUserAvatar(bySubRes.rows[0] as Record<string, unknown>, s3Config),
         )
       : null;
+  const matchedByGoogleSub = existing !== null;
 
   if (!existing && normalizedEmail && input.emailVerified) {
     existing = await findUserByEmail(pool, normalizedEmail, s3Config);
@@ -379,6 +394,20 @@ export async function upsertPatientFromGoogle(
   if (existing) {
     if (existing.role !== "PATIENT" && existing.role !== "CAREGIVER") {
       throw new StaffPortalRequiredError();
+    }
+    if (!matchedByGoogleSub) {
+      if (existing.googleSub && existing.googleSub !== input.googleSub) {
+        throw new UnverifiedAccountLinkError(
+          "GOOGLE_ACCOUNT_MISMATCH",
+          "This email address is already linked to a different Google account.",
+        );
+      }
+      if (!existing.emailVerified) {
+        throw new UnverifiedAccountLinkError(
+          "EMAIL_NOT_VERIFIED",
+          "An unverified account with this email already exists. Verify your email or reset your password before linking Google Sign-In.",
+        );
+      }
     }
     const upd = await pool.query(
       `UPDATE users

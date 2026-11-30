@@ -15,6 +15,8 @@ import {
   type MedicalServiceSummary,
 } from "@medisync/contracts";
 
+import { isCookieSessionToken } from "@/shared/auth/session-storage";
+
 let backendStatusCache: { online: boolean; expiresAtMs: number } | null = null;
 let backendStatusInFlight: Promise<boolean> | null = null;
 
@@ -64,8 +66,13 @@ export async function fetchDirectoryPatients(
   if (params.limit) qs.set("limit", String(params.limit));
 
   try {
+    const headers: Record<string, string> = {};
+    if (!isCookieSessionToken(token)) {
+      headers.authorization = `Bearer ${token}`;
+    }
     const res = await fetch(`${apiBaseUrl}/v1/directory/patients?${qs.toString()}`, {
-      headers: { authorization: `Bearer ${token}` },
+      credentials: "include",
+      headers,
       cache: "no-store",
     });
     if (!res.ok) return { ok: false, error: `HTTP_${res.status}` };

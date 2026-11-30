@@ -237,7 +237,7 @@ describe("phase 8 enterprise medical backend: EHR, insurance, billing, MinIO for
     const patientAuth = testPatientRes.json<AuthResponse>();
     createdUserIds.push(patientAuth.user.id);
 
-    // 2. Patient upserts their own EHR medical profile
+    // 2. Patient upserts their own EHR medical profile (linking primary doctor & preferred facility for care-relationship scoping)
     const putProfileRes = await openApp.inject({
       method: "PUT",
       url: "/v1/clinical/patients/me/profile",
@@ -251,6 +251,8 @@ describe("phase 8 enterprise medical backend: EHR, insurance, billing, MinIO for
         emergencyContactPhone: "+212600001122",
         heightCm: 168.5,
         weightKg: 62.0,
+        primaryDoctorUserId: maDoctorAuth.user.id,
+        preferredFacilityId: maDoctorAuth.user.facilityId,
         allergies: [
           {
             allergen: "Penicillin",
@@ -341,7 +343,10 @@ describe("phase 8 enterprise medical backend: EHR, insurance, billing, MinIO for
       url: "/v1/directory/facilities?countryCode=MA&kind=CLINIC",
     });
     expect(facRes.statusCode).toBe(200);
-    const clinicId = facRes.json<{ facilities: Array<{ id: string }> }>().facilities[0]?.id ?? maClinicId;
+    const clinicId =
+      maDoctorAuth.user.facilityId ??
+      facRes.json<{ facilities: Array<{ id: string }> }>().facilities[0]?.id ??
+      maClinicId;
 
     const createSvcRes = await openApp.inject({
       method: "POST",
@@ -410,7 +415,7 @@ describe("phase 8 enterprise medical backend: EHR, insurance, billing, MinIO for
     expect(invRes2.statusCode).toBe(200);
     expect(invRes2.json<{ invoice: MedicalInvoiceSummary }>().invoice.id).toBe(invoice1.id);
 
-    // Unrelated patient cannot pay another patient's invoice
+    // Unrelated patient and owning patient CANNOT self-mark medical invoices PAID (C2)
     const wrongPayerRes = await openApp.inject({
       method: "POST",
       url: `/v1/billing/invoices/${invoice1.id}/pay`,
@@ -419,12 +424,20 @@ describe("phase 8 enterprise medical backend: EHR, insurance, billing, MinIO for
     });
     expect(wrongPayerRes.statusCode).toBe(403);
 
-    // Owning patient pays atomically
-    const payRes = await openApp.inject({
+    const selfPayBlockedRes = await openApp.inject({
       method: "POST",
       url: `/v1/billing/invoices/${invoice1.id}/pay`,
       headers: { authorization: `Bearer ${patientAuth.token}` },
       payload: { paymentMethod: "CARD", paymentReference: `CMI-${runSuffix}` },
+    });
+    expect(selfPayBlockedRes.statusCode).toBe(403);
+
+    // Verified billing admin records CASH_ON_VISIT settlement atomically
+    const payRes = await openApp.inject({
+      method: "POST",
+      url: `/v1/billing/invoices/${invoice1.id}/pay`,
+      headers: { authorization: `Bearer ${opsAuth.token}` },
+      payload: { paymentMethod: "CASH_ON_VISIT", paymentReference: `CASH-${runSuffix}` },
     });
     expect(payRes.statusCode).toBe(200);
     expect(payRes.json<{ invoice: MedicalInvoiceSummary }>().invoice.status).toBe("PAID");
@@ -1113,6 +1126,43 @@ describe("phase 8 enterprise medical backend: EHR, insurance, billing, MinIO for
         "PROVIDER_VERIFICATION_REQUIRED",
       );
 
+      // Unverified staff CANNOT self-attach to a facilityId via profile update (H6)
+      const blockedLinkWorkplaceRes = await publicStaffGateApp.inject({
+        method: "PATCH",
+        url: "/v1/auth/profile",
+        headers: { authorization: `Bearer ${pendingDoctor.token}` },
+        payload: { facilityId: maFacilityId },
+      });
+      expect(blockedLinkWorkplaceRes.statusCode).toBe(403);
+
+      // 5. OPS_ADMIN verifies, activates & assigns the doctor to their workplace facility -> functionality unlocks immediately
+      const approveRes = await publicStaffGateApp.inject({
+        method: "PATCH",
+        url: `/v1/admin/users/${pendingDoctor.user.id}/status`,
+        headers: { authorization: `Bearer ${opsAuth.token}` },
+        payload: {
+          accountStatus: "ACTIVE",
+          credentialVerified: true,
+          facilityId: maFacilityId,
+          reason: "Verified national medical credentials by OPS_ADMIN",
+        },
+      });
+      expect(approveRes.statusCode).toBe(200);
+      expect(
+        approveRes.json<{
+          user: {
+            accountStatus: string;
+            credentialVerified: boolean;
+            facilityId: string | null;
+          };
+        }>().user,
+      ).toMatchObject({
+        accountStatus: "ACTIVE",
+        credentialVerified: true,
+        facilityId: maFacilityId,
+      });
+
+      // Re-saving their own already-assigned facilityId succeeds (200)
       const linkWorkplaceRes = await publicStaffGateApp.inject({
         method: "PATCH",
         url: "/v1/auth/profile",
@@ -1124,27 +1174,6 @@ describe("phase 8 enterprise medical backend: EHR, insurance, billing, MinIO for
         linkWorkplaceRes.json<{ user: { facilityId: string | null } }>().user
           .facilityId,
       ).toBe(maFacilityId);
-
-      // 5. OPS_ADMIN verifies & activates the doctor -> doctor functionality unlocks immediately
-      const approveRes = await publicStaffGateApp.inject({
-        method: "PATCH",
-        url: `/v1/admin/users/${pendingDoctor.user.id}/status`,
-        headers: { authorization: `Bearer ${opsAuth.token}` },
-        payload: {
-          accountStatus: "ACTIVE",
-          credentialVerified: true,
-          reason: "Verified national medical credentials by OPS_ADMIN",
-        },
-      });
-      expect(approveRes.statusCode).toBe(200);
-      expect(
-        approveRes.json<{
-          user: { accountStatus: string; credentialVerified: boolean };
-        }>().user,
-      ).toMatchObject({
-        accountStatus: "ACTIVE",
-        credentialVerified: true,
-      });
 
       const unlockedProfile = await publicStaffGateApp.inject({
         method: "PUT",
@@ -1483,10 +1512,7 @@ describe("phase 8 enterprise medical backend: EHR, insurance, billing, MinIO for
           workplaceName: facility!.name,
         },
       });
-      expect(profilePatchRes.statusCode).toBe(200);
-      expect(
-        profilePatchRes.json<{ user: AuthResponse["user"] }>().user.facilityId,
-      ).toBe(facility!.id);
+      expect(profilePatchRes.statusCode).toBe(403);
 
       const schedRes = await verifyServer.inject({
         method: "GET",
@@ -1498,6 +1524,9 @@ describe("phase 8 enterprise medical backend: EHR, insurance, billing, MinIO for
       }>().schedules[0];
       expect(schedule).toBeTruthy();
 
+      const futureDate = new Date(Date.now() + 7 * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
       const blockedBookingRes = await verifyServer.inject({
         method: "POST",
         url: "/v1/booking/appointments",
@@ -1506,7 +1535,7 @@ describe("phase 8 enterprise medical backend: EHR, insurance, billing, MinIO for
         },
         payload: {
           scheduleId: schedule!.id,
-          slotStartIso: "2026-11-20T09:00:00.000Z",
+          slotStartIso: `${futureDate}T09:00:00.000Z`,
         },
       });
       expect(blockedBookingRes.statusCode).toBe(403);
@@ -1717,6 +1746,23 @@ describe("phase 8 enterprise medical backend: EHR, insurance, billing, MinIO for
         "CSRF_ORIGIN_REJECTED",
       );
 
+      // Missing Origin, Referer & Sec-Fetch-Site on cookie mutation fails closed with 403
+      const csrfMissingOriginReject = await prodLikeApp.inject({
+        method: "PUT",
+        url: "/v1/users/me/consents",
+        headers: {
+          cookie: cookiePair,
+        },
+        payload: {
+          consentType: "DATA_SHARING",
+          granted: false,
+        },
+      });
+      expect(csrfMissingOriginReject.statusCode).toBe(403);
+      expect(csrfMissingOriginReject.json<{ error: string }>().error).toBe(
+        "CSRF_ORIGIN_REJECTED",
+      );
+
       // Valid origin updates legal consent ledger and syncs EHR telehealth_consent
       const okConsent = await prodLikeApp.inject({
         method: "PUT",
@@ -1805,6 +1851,32 @@ describe("phase 8 enterprise medical backend: EHR, insurance, billing, MinIO for
         headers: { authorization: `Bearer ${hospitalAuth.token}` },
       });
       expect(hospitalEhrDenied.statusCode).toBe(403);
+
+      // Unrelated hospital admin cannot read patient insurances until care relationship exists with their facility (H2)
+      const hospitalInsuranceBlocked = await prodLikeApp.inject({
+        method: "GET",
+        url: `/v1/clinical/patients/${patBody.user.id}/insurances`,
+        headers: { authorization: `Bearer ${hospitalAuth.token}` },
+      });
+      expect(hospitalInsuranceBlocked.statusCode).toBe(403);
+
+      // Once patient sets preferredFacilityId to hospital's facility, hospital admin can read insurance coverage for billing
+      const linkPrefFacilityRes = await prodLikeApp.inject({
+        method: "PUT",
+        url: "/v1/clinical/patients/me/profile",
+        headers: { authorization: `Bearer ${patBody.token}` },
+        payload: {
+          preferredFacilityId: hospitalAuth.user.facilityId,
+          allergies: [
+            {
+              allergen: "Penicillin",
+              severity: "LIFE_THREATENING",
+              reaction: "Anaphylaxis",
+            },
+          ],
+        },
+      });
+      expect(linkPrefFacilityRes.statusCode).toBe(200);
 
       const hospitalInsuranceAllowed = await prodLikeApp.inject({
         method: "GET",

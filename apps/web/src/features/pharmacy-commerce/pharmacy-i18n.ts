@@ -195,6 +195,16 @@ export interface PharmacyUiCopy {
   editStockPriceAria: string;
   exactStockLabel: string;
   saveBtn: string;
+  optionsLabel: string;
+  optionsTitle: string;
+  toggleOptionsAria: string;
+  closeOptionsAria: string;
+  dispensingTypeLabel: string;
+  bagBtnLabel: string;
+  openBagAria: string;
+  closeDrawerAria: string;
+  clearAllFilters: string;
+  removeFilterAria: string;
 }
 
 export const PHARMA_COPY: Record<LocaleCode, PharmacyUiCopy> = {
@@ -241,6 +251,7 @@ export const PHARMA_COPY: Record<LocaleCode, PharmacyUiCopy> = {
       COURIER_DELIVERY: "Express Medical Courier",
     },
     paymentMethods: {
+      PSP_CARD: "Verified Card Checkout",
       CARD_SIMULATED: "Online Card / Instant Receipt",
       INSURANCE_COPAY: "Insurance / Mutuelle Co-Pay",
       CASH_ON_DELIVERY: "Cash / Counter Payment",
@@ -425,6 +436,16 @@ export const PHARMA_COPY: Record<LocaleCode, PharmacyUiCopy> = {
     editStockPriceAria: "Edit stock and price for",
     exactStockLabel: "Exact Stock",
     saveBtn: "Save",
+    optionsLabel: "Options",
+    optionsTitle: "Catalog Filters",
+    toggleOptionsAria: "Toggle catalog filters",
+    closeOptionsAria: "Close catalog filters",
+    dispensingTypeLabel: "Dispensing Type",
+    bagBtnLabel: "Bag",
+    openBagAria: "Open pharmacy cart and checkout",
+    closeDrawerAria: "Close pharmacy cart",
+    clearAllFilters: "Clear all",
+    removeFilterAria: "Remove filter",
   },
   fr: {
     pharmacistHeading: "Comptoir Pharmacien QR & Livraison",
@@ -469,6 +490,7 @@ export const PHARMA_COPY: Record<LocaleCode, PharmacyUiCopy> = {
       COURIER_DELIVERY: "Coursier Médical Express",
     },
     paymentMethods: {
+      PSP_CARD: "Carte Bancaire Vérifiée",
       CARD_SIMULATED: "Carte Bancaire / Reçu Immédiat",
       INSURANCE_COPAY: "Tiers Payant / Mutuelle",
       CASH_ON_DELIVERY: "Espèces à la Livraison / Comptoir",
@@ -652,6 +674,16 @@ export const PHARMA_COPY: Record<LocaleCode, PharmacyUiCopy> = {
     editStockPriceAria: "Modifier prix et stock pour",
     exactStockLabel: "Stock exact",
     saveBtn: "Enregistrer",
+    optionsLabel: "Options",
+    optionsTitle: "Filtres du catalogue",
+    toggleOptionsAria: "Afficher les filtres du catalogue",
+    closeOptionsAria: "Fermer les filtres",
+    dispensingTypeLabel: "Type de délivrance",
+    bagBtnLabel: "Panier",
+    openBagAria: "Ouvrir le panier pharmacie",
+    closeDrawerAria: "Fermer le panier",
+    clearAllFilters: "Tout effacer",
+    removeFilterAria: "Retirer le filtre",
   },
   ar: {
     pharmacistHeading: "مكتب الصيدلي لصرف الوصفات والتوصيل",
@@ -692,6 +724,7 @@ export const PHARMA_COPY: Record<LocaleCode, PharmacyUiCopy> = {
       COURIER_DELIVERY: "توصيل طبي سريع للبيت",
     },
     paymentMethods: {
+      PSP_CARD: "أداء بنكي مؤكد عبر البوابة",
       CARD_SIMULATED: "أداء بالبطاقة / فاتورة فورية",
       INSURANCE_COPAY: "التغطية الصحية / التأمين",
       CASH_ON_DELIVERY: "نقداً عند الاستلام",
@@ -873,5 +906,15 @@ export const PHARMA_COPY: Record<LocaleCode, PharmacyUiCopy> = {
     editStockPriceAria: "تعديل المخزون والثمن لـ",
     exactStockLabel: "الكمية الدقيقة",
     saveBtn: "حفظ",
+    optionsLabel: "خيارات",
+    optionsTitle: "خيارات التصفية",
+    toggleOptionsAria: "إظهار خيارات التصفية",
+    closeOptionsAria: "إغلاق خيارات التصفية",
+    dispensingTypeLabel: "نوع الصرف",
+    bagBtnLabel: "السلة",
+    openBagAria: "فتح سلة الصيدلية والدفع",
+    closeDrawerAria: "إغلاق سلة الصيدلية",
+    clearAllFilters: "مسح الكل",
+    removeFilterAria: "إزالة الفلتر",
   },
 };

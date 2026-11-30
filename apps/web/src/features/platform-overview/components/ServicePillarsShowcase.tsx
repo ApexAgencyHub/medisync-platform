@@ -137,7 +137,7 @@ const PIN_STYLES = {
     icon: Stethoscope,
   },
   pharmacy: {
-    badgeBg: "bg-[#0F9D88]",
+    badgeBg: "bg-emerald-600",
     icon: Pill,
   },
 } as const;
@@ -155,10 +155,10 @@ export function ServicePillarsShowcase() {
     <section
       dir={isRtl ? "rtl" : "ltr"}
       aria-label="Core Care Networks"
-      className="bg-[#F3F8FD] text-[#0F243E]"
+      className="bg-[#FAFBFD] text-[#0B192C]"
     >
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 xl:px-8 xl:py-12">
-        <h2 className="font-editorial text-xl font-bold leading-tight tracking-[-0.025em] text-[#0F243E] sm:text-2xl xl:text-[28px]">
+        <h2 className="font-editorial text-xl font-bold leading-tight tracking-[-0.025em] text-[#0B192C] sm:text-2xl xl:text-[28px]">
           {copy.heading}
         </h2>
 
@@ -170,15 +170,15 @@ export function ServicePillarsShowcase() {
             return (
               <article
                 key={card.code}
-                className="flex flex-col overflow-hidden rounded-2xl border border-[#D7E4F2] bg-white shadow-[0_12px_32px_-16px_rgba(15,36,62,0.14)]"
+                className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-[0_12px_32px_-16px_rgba(15,36,62,0.14)]"
               >
-                <div className="relative bg-[#F3F8FD]">
+                <div className="relative bg-[#FAFBFD]">
                   <img
                     src={card.img}
                     alt={card.alt}
                     className="aspect-[16/9] w-full object-cover object-center xl:aspect-[16/10]"
                   />
-                  <div className="absolute bottom-2.5 start-2.5 inline-flex max-w-[calc(100%-1.25rem)] items-center gap-1.5 rounded-full border border-white/80 bg-white/95 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0F243E] shadow-sm backdrop-blur-md xl:bottom-3 xl:start-3 xl:px-3 xl:py-1 xl:text-[11px]">
+                  <div className="absolute bottom-2.5 start-2.5 inline-flex max-w-[calc(100%-1.25rem)] items-center gap-1.5 rounded-full border border-white/80 bg-white/95 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0B192C] shadow-sm backdrop-blur-md xl:bottom-3 xl:start-3 xl:px-3 xl:py-1 xl:text-[11px]">
                     <span
                       className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-white ${pin.badgeBg}`}
                     >
@@ -190,15 +190,15 @@ export function ServicePillarsShowcase() {
 
                 <div className="flex flex-1 flex-col justify-between p-4 xl:p-5">
                   <div>
-                    <h3 className="line-clamp-1 font-editorial text-base font-bold leading-snug tracking-[-0.02em] text-[#0F243E] xl:text-lg">
+                    <h3 className="line-clamp-1 font-editorial text-base font-bold leading-snug tracking-[-0.02em] text-[#0B192C] xl:text-lg">
                       {card.title}
                     </h3>
-                    <p className="mt-1 line-clamp-2 text-xs leading-snug text-[#4A627D] xl:text-[13px] xl:leading-relaxed">
+                    <p className="mt-1 line-clamp-2 text-xs leading-snug text-slate-600 xl:text-[13px] xl:leading-relaxed">
                       {card.detail}
                     </p>
                   </div>
 
-                  <div className="mt-3.5 border-t border-[#E8F1FA] pt-3 xl:mt-4">
+                  <div className="mt-3.5 border-t border-slate-100 pt-3 xl:mt-4">
                     <UiLinkButton
                       href={withCountry(card.href)}
                       variant="primary"

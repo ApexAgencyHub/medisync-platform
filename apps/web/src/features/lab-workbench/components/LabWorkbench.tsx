@@ -530,7 +530,7 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
             ? "border-rose-300 border-s-4 border-s-[#DC2626]"
             : order.urgency === "URGENT"
               ? "border-amber-200 border-s-4 border-s-amber-500"
-              : "border-[#D7E4F2]"
+              : "border-slate-200/85"
         } ${draggingOrderId === order.id ? "opacity-50" : "hover:border-[#0066CC]"} ${
           canDrag ? "cursor-grab active:cursor-grabbing" : ""
         }`}
@@ -541,7 +541,7 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
               {canDrag ? (
                 <GripVertical className="h-3.5 w-3.5 shrink-0 text-[#87A0BC]" aria-hidden="true" />
               ) : null}
-              <p className="font-bold text-[#0F243E]">
+              <p className="font-bold text-[#0B192C]">
                 <bdi dir="auto">{order.panelName}</bdi>
               </p>
               <UiBadge
@@ -556,10 +556,10 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
                 {formatLabPriority(order.urgency, locale)}
               </UiBadge>
             </div>
-            <p className="text-[11.5px] font-semibold text-[#2F4661]">
+            <p className="text-[11.5px] font-semibold text-slate-700">
               <bdi dir="auto">{order.patientName}</bdi>
             </p>
-            <p className="truncate text-[11px] text-[#556E89]">
+            <p className="truncate text-[11px] text-slate-500">
               {formatPractitionerDisplayName(order.orderedByDoctorName)} · {order.facilityName}
             </p>
           </div>
@@ -580,13 +580,13 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
         </div>
 
         {order.clinicalNotes ? (
-          <p className="rounded-xl bg-[#F3F8FD] px-2.5 py-1.5 text-[11px] text-[#2F4661]">
+          <p className="rounded-xl bg-[#FAFBFD] px-2.5 py-1.5 text-[11px] text-slate-700">
             <bdi dir="auto">{order.clinicalNotes}</bdi>
           </p>
         ) : null}
 
         {order.resultSummary ? (
-          <p className="rounded-xl border border-[#B2E5DC] bg-[#E6F7F4] px-2.5 py-1.5 text-[11px] font-medium text-[#0B6B5C]">
+          <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-700">
             <bdi dir="auto">{order.resultSummary}</bdi>
           </p>
         ) : null}
@@ -599,14 +599,14 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
                   className={`h-1.5 rounded-full ${
                     idx <= stageIdx
                       ? stageIdx === 2
-                        ? "bg-[#0F9D88]"
+                        ? "bg-emerald-600"
                         : "bg-[#0066CC]"
-                      : "bg-[#D7E4F2]"
+                      : "bg-[#E2E8F0]"
                   }`}
                 />
                 <span
                   className={`block truncate text-[10px] font-semibold ${
-                    idx <= stageIdx ? "text-[#0F243E]" : "text-[#87A0BC]"
+                    idx <= stageIdx ? "text-[#0B192C]" : "text-[#87A0BC]"
                   }`}
                 >
                   {stage}
@@ -716,20 +716,20 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
             />
 
             {/* Industrial Bench Control Bar: Row 1 (Title + Badge + Board/List), Row 2 (Search + Status Pills) */}
-            <section className="space-y-3 rounded-2xl border border-[#D7E4F2] bg-white p-4 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]">
+            <section className="space-y-3 rounded-2xl border border-slate-200/85 bg-white p-4 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]">
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                <h2 className="font-editorial text-sm font-bold text-[#0F243E]">
+                <h2 className="font-editorial text-sm font-bold text-[#0B192C]">
                   {c.queueHeading(filteredOrders.length)}
                 </h2>
 
-                <div className="inline-flex w-fit shrink-0 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-1">
+                <div className="inline-flex w-fit shrink-0 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-1">
                   <button
                     type="button"
                     onClick={() => setViewMode("BOARD")}
                     className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold transition-colors ${
                       viewMode === "BOARD"
                         ? "bg-[#0066CC] text-white"
-                        : "text-[#4A627D] hover:text-[#0F243E]"
+                        : "text-slate-600 hover:text-[#0B192C]"
                     }`}
                   >
                     <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -741,7 +741,7 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
                     className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold transition-colors ${
                       viewMode === "LIST"
                         ? "bg-[#0066CC] text-white"
-                        : "text-[#4A627D] hover:text-[#0F243E]"
+                        : "text-slate-600 hover:text-[#0B192C]"
                     }`}
                   >
                     <List className="h-3.5 w-3.5" aria-hidden="true" />
@@ -750,10 +750,10 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2 border-t border-[#E8F1FA] pt-2.5 md:flex-row md:items-center">
+              <div className="flex flex-col gap-2 border-t border-slate-100 pt-2.5 md:flex-row md:items-center">
                 <div className="relative flex min-w-0 flex-1 items-center">
                   <Search
-                    className="pointer-events-none absolute start-2.5 h-3.5 w-3.5 text-[#6B829D]"
+                    className="pointer-events-none absolute start-2.5 h-3.5 w-3.5 text-slate-400"
                     aria-hidden="true"
                   />
                   <input
@@ -761,7 +761,7 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={ui.searchPlaceholder}
-                    className="h-9 w-full rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] pe-3 ps-8 text-xs text-[#0F243E] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+                    className="h-9 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] pe-3 ps-8 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                   />
                 </div>
 
@@ -781,8 +781,8 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
                         onClick={() => setStatusFilter(f.id)}
                         className={`min-h-[32px] rounded-full border px-3 text-[11px] font-semibold transition-colors ${
                           statusFilter === f.id
-                            ? "border-[#0052A3] bg-[#0066CC] text-white"
-                            : "border-[#CBDDF0] bg-[#F3F8FD] text-[#4A627D] hover:bg-white"
+                            ? "border-[#0B192C] bg-[#0066CC] text-white"
+                            : "border-slate-200/85 bg-[#FAFBFD] text-slate-600 hover:bg-white"
                         }`}
                       >
                         {f.label}
@@ -793,7 +793,7 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
               </div>
 
               {/* 1-Tap Sign-Off Result Chips + Editable Result Summary */}
-              <div className="space-y-2 border-t border-[#E8F1FA] pt-3">
+              <div className="space-y-2 border-t border-slate-100 pt-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {RESULT_CHIPS.map((chip) => {
                     const active = resultSummaryInput === chip.text[locale];
@@ -804,8 +804,8 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
                         onClick={() => setResultSummaryInput(chip.text[locale])}
                         className={`min-h-[30px] rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors active:scale-95 ${
                           active
-                            ? "border-[#0052A3] bg-[#0066CC] text-white"
-                            : "border-[#BFDBFE] bg-[#EBF4FF] text-[#0052A3] hover:bg-[#0066CC] hover:text-white"
+                            ? "border-[#0B192C] bg-[#0066CC] text-white"
+                            : "border-slate-200 bg-slate-100 text-[#0B192C] hover:bg-[#0066CC] hover:text-white"
                         }`}
                       >
                         {chip.labels[locale]}
@@ -819,7 +819,7 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
                   value={resultSummaryInput}
                   onChange={(e) => setResultSummaryInput(e.target.value)}
                   placeholder={c.summaryPlaceholder}
-                  className="h-9 bg-[#F8FBFE] text-xs focus:bg-white"
+                  className="h-9 bg-[#FAFBFD] text-xs focus:bg-white"
                 />
               </div>
             </section>
@@ -844,7 +844,7 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
                     {
                       status: "COMPLETED" as const,
                       title: c.filterCompleted,
-                      dot: "bg-[#0F9D88]",
+                      dot: "bg-emerald-600",
                       items: filteredOrders.filter((o) => o.status === "COMPLETED"),
                     },
                   ] as const
@@ -866,22 +866,22 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
                       onDrop={(e) => handleLaneDrop(e, lane.status)}
                       className={`flex min-h-[260px] flex-col gap-3 rounded-2xl border p-3.5 transition-colors ${
                         isDropTarget
-                          ? "border-[#0066CC] bg-[#EBF4FF]/70 ring-2 ring-[#0066CC]/30"
-                          : "border-[#D7E4F2] bg-[#F8FBFE]"
+                          ? "border-[#0066CC] bg-slate-100/70 ring-2 ring-[#0066CC]/30"
+                          : "border-slate-200/85 bg-[#FAFBFD]"
                       }`}
                     >
-                      <div className="flex items-center justify-between border-b border-[#E8F1FA] pb-2.5">
-                        <span className="flex items-center gap-2 text-xs font-bold text-[#0F243E]">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                        <span className="flex items-center gap-2 text-xs font-bold text-[#0B192C]">
                           <span className={`h-2.5 w-2.5 rounded-full ${lane.dot}`} />
                           <span>{lane.title}</span>
                         </span>
-                        <span className="rounded-full bg-white px-2.5 py-0.5 font-mono-tabular text-[11px] font-bold text-[#0052A3] ring-1 ring-[#D7E4F2]">
+                        <span className="rounded-full bg-white px-2.5 py-0.5 font-mono-tabular text-[11px] font-bold text-[#0B192C] ring-1 ring-slate-200/85">
                           {lane.items.length}
                         </span>
                       </div>
 
                       {lane.items.length === 0 ? (
-                        <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-[#CBDDF0] p-6 text-center text-xs text-[#6B829D]">
+                        <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-200/85 p-6 text-center text-xs text-slate-400">
                           {c.emptyQueue}
                         </div>
                       ) : (
@@ -894,7 +894,7 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
                 })}
               </div>
             ) : filteredOrders.length === 0 ? (
-              <p className="rounded-2xl border border-[#D7E4F2] bg-white p-6 text-center text-xs text-[#4A627D]">
+              <p className="rounded-2xl border border-slate-200/85 bg-white p-6 text-center text-xs text-slate-600">
                 {c.emptyQueue}
               </p>
             ) : (
@@ -905,8 +905,8 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
 
             {/* Report Upload Dock + Confirmed Lab Media Lightbox Gallery */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] lg:col-span-6">
-                <h3 className="font-editorial text-sm font-bold text-[#0F243E]">
+              <section className="rounded-2xl border border-slate-200/85 bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] lg:col-span-6">
+                <h3 className="font-editorial text-sm font-bold text-[#0B192C]">
                   {c.attachReportTitle}
                 </h3>
                 <form onSubmit={(e) => void handleUploadReport(e)} className="mt-3 space-y-3 text-xs">
@@ -920,8 +920,8 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
                         }
                         className={`min-h-[30px] rounded-full border px-3 text-[11px] font-semibold transition-colors ${
                           uploadCategory === cat.id
-                            ? "border-[#0052A3] bg-[#0066CC] text-white"
-                            : "border-[#D7E4F2] bg-[#F8FBFE] text-[#4A627D] hover:border-[#0066CC]"
+                            ? "border-[#0B192C] bg-[#0066CC] text-white"
+                            : "border-slate-200/85 bg-[#FAFBFD] text-slate-600 hover:border-[#0066CC]"
                         }`}
                       >
                         {cat.labels[locale]}
@@ -973,12 +973,12 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
                 </form>
               </section>
 
-              <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] lg:col-span-6">
-                <h3 className="font-editorial text-sm font-bold text-[#0F243E]">
+              <section className="rounded-2xl border border-slate-200/85 bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] lg:col-span-6">
+                <h3 className="font-editorial text-sm font-bold text-[#0B192C]">
                   {c.uploadedArchiveHeading(mediaObjects.length)}
                 </h3>
                 {mediaObjects.length === 0 ? (
-                  <p className="mt-3 rounded-xl border border-dashed border-[#CBDDF0] bg-[#F8FBFE] p-6 text-center text-xs text-[#6B829D]">
+                  <p className="mt-3 rounded-xl border border-dashed border-slate-200/85 bg-[#FAFBFD] p-6 text-center text-xs text-slate-400">
                     {ui.noReports}
                   </p>
                 ) : (
@@ -986,11 +986,11 @@ export function LabWorkbench({ packs, apiBaseUrl }: LabWorkbenchProps) {
                     {mediaObjects.slice(0, 20).map((m) => (
                       <li
                         key={m.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[#E8F1FA] bg-[#F8FBFE] px-3 py-2.5"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-[#FAFBFD] px-3 py-2.5"
                       >
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-[#0F243E]">{m.fileName}</p>
-                          <p className="font-mono-tabular text-[11px] text-[#556E89]">
+                          <p className="truncate font-semibold text-[#0B192C]">{m.fileName}</p>
+                          <p className="font-mono-tabular text-[11px] text-slate-500">
                             {formatByteSize(m.confirmedSizeBytes ?? m.sizeBytes)} ·{" "}
                             {formatClinicalFileType(m.mimeType, locale)}
                           </p>

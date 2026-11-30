@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Redis } from "ioredis";
 import type { Pool } from "pg";
 import { z } from "zod";
@@ -24,6 +24,7 @@ import { validateFacilityLicense } from "@medisync/country-packs";
 import {
   hashPassword,
   signAuthToken,
+  verifyAuthToken,
   verifyPassword,
 } from "./auth-crypto.js";
 import {
@@ -31,10 +32,14 @@ import {
   clearSessionCookie,
   invalidateUserAuthCache,
   revokeJwtToken,
+  SESSION_COOKIE_NAME,
   setSessionCookie,
 } from "./guard.js";
 import { dispatchVerificationNotification } from "../../shared/notifications/dispatcher.js";
-import { readOptionalEnvBool } from "../../shared/env.js";
+import {
+  isDevOtpPreviewEnabled,
+  readOptionalEnvPositiveInt,
+} from "../../shared/env.js";
 import {
   bumpCacheGeneration,
   DIRECTORY_CACHE_GEN_KEY,
@@ -60,6 +65,7 @@ import {
   pingDatabase,
   recordUserLoginTimestamp,
   StaffPortalRequiredError,
+  UnverifiedAccountLinkError,
   updateFacilityVerification,
   upsertPatientFromGoogle,
   upsertPatientFromPhoneOtp,
@@ -90,6 +96,8 @@ const PHONE_OTP_RL_WINDOW_SEC = 15 * 60;
 const PHONE_OTP_RL_MAX = 5;
 const LOGIN_FAIL_WINDOW_SEC = 15 * 60;
 const LOGIN_FAIL_MAX = 6;
+const GUEST_RL_WINDOW_SEC = 15 * 60;
+const DEFAULT_GUEST_RL_MAX = 15;
 
 const PHONE_OTP_RL_LUA = `
 local current = redis.call("INCR", KEYS[1])
@@ -97,6 +105,80 @@ if current == 1 then
   redis.call("EXPIRE", KEYS[1], ARGV[1])
 end
 return current
+`;
+
+const GUEST_RL_LUA = `
+local current = redis.call("INCR", KEYS[1])
+local ttl = redis.call("TTL", KEYS[1])
+if current == 1 or ttl < 0 then
+  redis.call("EXPIRE", KEYS[1], tonumber(ARGV[1]))
+  ttl = tonumber(ARGV[1])
+end
+return { current, ttl }
+`;
+
+function isGuestRegistration(email?: string, fullName?: string): boolean {
+  const normalizedEmail = email?.trim().toLowerCase() ?? "";
+  const normalizedName = fullName?.trim().toLowerCase() ?? "";
+  return (
+    /^guest-[a-z0-9._-]+@/.test(normalizedEmail) ||
+    normalizedEmail.endsWith("@care.medisync.example") ||
+    normalizedName === "guest care pass"
+  );
+}
+
+function resolveSafeClientIp(
+  request: FastifyRequest,
+  trustProxy: boolean,
+): string {
+  if (trustProxy) {
+    const xff = request.headers["x-forwarded-for"];
+    const first =
+      typeof xff === "string"
+        ? xff.split(",")[0]?.trim()
+        : Array.isArray(xff)
+          ? xff[0]?.split(",")[0]?.trim()
+          : undefined;
+    if (first) {
+      return first.replace(/[^a-zA-Z0-9.:_-]/g, "_");
+    }
+  }
+  const rawIp =
+    request.raw?.socket?.remoteAddress || request.ip || "127.0.0.1";
+  return rawIp.replace(/[^a-zA-Z0-9.:_-]/g, "_");
+}
+
+const PHONE_OTP_VERIFY_LUA = `
+local storedHash = redis.call("HGET", KEYS[1], "codeHash")
+if not storedHash then
+  return { "MISSING", 0 }
+end
+local maxAttempts = tonumber(ARGV[2])
+local attempts = tonumber(redis.call("HINCRBY", KEYS[1], "attempts", 1))
+if attempts > maxAttempts then
+  redis.call("DEL", KEYS[1])
+  return { "EXCEEDED", attempts }
+end
+local provided = ARGV[1]
+local matched = (#storedHash == #provided) and (#storedHash > 0)
+if matched then
+  local diff = 0
+  for i = 1, #storedHash do
+    if string.byte(storedHash, i) ~= string.byte(provided, i) then
+      diff = diff + 1
+    end
+  end
+  matched = (diff == 0)
+end
+if matched then
+  redis.call("DEL", KEYS[1])
+  return { "MATCH", attempts }
+end
+if attempts >= maxAttempts then
+  redis.call("DEL", KEYS[1])
+  return { "EXCEEDED", attempts }
+end
+return { "MISMATCH", attempts }
 `;
 
 function hashPhoneOtp(
@@ -108,15 +190,6 @@ function hashPhoneOtp(
     .createHmac("sha256", authSecret)
     .update(`${normalizedPhone}:${code}`, "utf8")
     .digest("hex");
-}
-
-function timingSafeHexEqual(aHex: string, bHex: string): boolean {
-  const aBuf = Buffer.from(aHex, "hex");
-  const bBuf = Buffer.from(bHex, "hex");
-  if (aBuf.length === 0 || aBuf.length !== bBuf.length) {
-    return false;
-  }
-  return crypto.timingSafeEqual(aBuf, bBuf);
 }
 
 export interface GoogleTokenProfile {
@@ -167,6 +240,9 @@ export async function registerFoundationRoutes(
     s3Config?: S3PresignConfig;
     allowPublicRegistration?: boolean;
     requireProviderVerification?: boolean;
+    trustProxy?: boolean;
+    guestRateLimitMax?: number;
+    guestRateLimitKeyPrefix?: string;
     googleClientId?: string;
     googleTokenVerifier?: (idToken: string) => Promise<GoogleTokenProfile | null>;
   },
@@ -241,6 +317,42 @@ export async function registerFoundationRoutes(
         error: "TERMS_ACCEPTANCE_REQUIRED",
         message: "You must accept the Terms of Service and Health Data Privacy Policy.",
       });
+    }
+
+    if (
+      deps.redis &&
+      isGuestRegistration(parsed.data.email, parsed.data.fullName)
+    ) {
+      const guestLimit =
+        deps.guestRateLimitMax ??
+        readOptionalEnvPositiveInt("GUEST_RATE_LIMIT_MAX") ??
+        DEFAULT_GUEST_RL_MAX;
+      const trustProxy =
+        deps.trustProxy ?? process.env.TRUST_PROXY === "true";
+      const clientIp = resolveSafeClientIp(request, trustProxy);
+      const guestRlKey = `${deps.guestRateLimitKeyPrefix ?? "medisync:auth:guest_rl"}:${clientIp}`;
+      try {
+        const res = (await deps.redis.eval(
+          GUEST_RL_LUA,
+          1,
+          guestRlKey,
+          String(GUEST_RL_WINDOW_SEC),
+        )) as [number | string, number | string];
+        const count = Number(res[0] ?? 1);
+        const rawTtl = Number(res[1] ?? GUEST_RL_WINDOW_SEC);
+        const ttlSeconds = rawTtl > 0 ? rawTtl : GUEST_RL_WINDOW_SEC;
+        if (count > guestLimit) {
+          reply.header("retry-after", String(ttlSeconds));
+          return reply.status(429).send({
+            error: "RATE_LIMITED",
+            message:
+              "Too many guest account creations from this IP. Please sign in or wait 15 minutes.",
+            retryAfterSeconds: ttlSeconds,
+          });
+        }
+      } catch {
+        // Do not fail registration on transient Redis hiccup
+      }
     }
 
     try {
@@ -334,7 +446,12 @@ export async function registerFoundationRoutes(
 
     const loginIdentifier =
       parsed.data.identifier ?? parsed.data.email ?? parsed.data.phone ?? "";
-    const failKey = `medisync:auth:login_fail:${loginIdentifier.trim().toLowerCase()}`;
+    const trimmedIdentifier = loginIdentifier.trim();
+    const canonicalLockoutIdentifier = trimmedIdentifier.includes("@")
+      ? trimmedIdentifier.toLowerCase()
+      : normalizePhoneIdentifier(trimmedIdentifier) ||
+        trimmedIdentifier.toLowerCase();
+    const failKey = `medisync:auth:login_fail:${canonicalLockoutIdentifier}`;
     if (deps.redis) {
       try {
         const failedCount = Number((await deps.redis.get(failKey)) ?? "0");
@@ -501,6 +618,13 @@ export async function registerFoundationRoutes(
           "Healthcare staff accounts must sign in through the Healthcare Staff portal.",
       });
     }
+    if (existing && !existing.phoneVerified) {
+      return reply.status(403).send({
+        error: "PHONE_NOT_VERIFIED",
+        message:
+          "An account with this phone number exists with an unverified phone. Sign in with your password and verify your phone number first.",
+      });
+    }
 
     const rlKey = `medisync:auth:phone_otp:rl:${normalizedPhone}`;
     const attempts = Number(
@@ -521,14 +645,14 @@ export async function registerFoundationRoutes(
     const code = String(crypto.randomInt(100_000, 1_000_000));
     const codeHash = hashPhoneOtp(normalizedPhone, code, deps.authSecret);
     const otpKey = `medisync:auth:phone_otp:${normalizedPhone}`;
-    await deps.redis.set(
-      otpKey,
-      JSON.stringify({ codeHash, attempts: 0 }),
-      "EX",
-      PHONE_OTP_TTL_SEC,
-    );
+    await deps.redis
+      .multi()
+      .del(otpKey)
+      .hset(otpKey, "codeHash", codeHash, "attempts", "0")
+      .expire(otpKey, PHONE_OTP_TTL_SEC)
+      .exec();
 
-    await dispatchVerificationNotification({
+    const delivery = await dispatchVerificationNotification({
       channel: "SMS",
       recipient: normalizedPhone,
       purpose: "LOGIN_OTP",
@@ -536,9 +660,14 @@ export async function registerFoundationRoutes(
       expiresInMinutes: 10,
     });
 
-    const allowPreview =
-      readOptionalEnvBool("ENABLE_DEV_OTP_PREVIEW") ??
-      process.env.NODE_ENV !== "production";
+    if (delivery.provider !== "DEV_PREVIEW" && !delivery.delivered) {
+      return reply.status(503).send({
+        error: "OTP_DELIVERY_FAILED",
+        message: "Unable to deliver verification code via SMS provider.",
+      });
+    }
+
+    const allowPreview = isDevOtpPreviewEnabled();
 
     return reply.status(200).send(
       RequestPhoneOtpLoginResponseSchema.parse({
@@ -565,49 +694,25 @@ export async function registerFoundationRoutes(
 
     const normalizedPhone = normalizePhoneIdentifier(parsed.data.phone);
     const otpKey = `medisync:auth:phone_otp:${normalizedPhone}`;
-    const rawChallenge = await deps.redis.get(otpKey);
-    if (!rawChallenge) {
-      return reply.status(400).send({ error: "INVALID_OR_EXPIRED_CODE" });
-    }
-
-    let challenge: { codeHash: string; attempts: number };
-    try {
-      challenge = JSON.parse(rawChallenge) as {
-        codeHash: string;
-        attempts: number;
-      };
-    } catch {
-      await deps.redis.del(otpKey);
-      return reply.status(400).send({ error: "INVALID_OR_EXPIRED_CODE" });
-    }
-
-    if (challenge.attempts >= PHONE_OTP_MAX_ATTEMPTS) {
-      await deps.redis.del(otpKey);
-      return reply.status(429).send({ error: "OTP_ATTEMPTS_EXCEEDED" });
-    }
-
     const expectedHash = hashPhoneOtp(
       normalizedPhone,
       parsed.data.code,
       deps.authSecret,
     );
-    if (!timingSafeHexEqual(challenge.codeHash, expectedHash)) {
-      const nextAttempts = challenge.attempts + 1;
-      if (nextAttempts >= PHONE_OTP_MAX_ATTEMPTS) {
-        await deps.redis.del(otpKey);
-        return reply.status(429).send({ error: "OTP_ATTEMPTS_EXCEEDED" });
-      }
-      const ttl = await deps.redis.ttl(otpKey);
-      await deps.redis.set(
-        otpKey,
-        JSON.stringify({ codeHash: challenge.codeHash, attempts: nextAttempts }),
-        "EX",
-        ttl > 0 ? ttl : PHONE_OTP_TTL_SEC,
-      );
+    const verifyRes = (await deps.redis.eval(
+      PHONE_OTP_VERIFY_LUA,
+      1,
+      otpKey,
+      expectedHash,
+      String(PHONE_OTP_MAX_ATTEMPTS),
+    )) as [string, number] | null;
+    const verdict = Array.isArray(verifyRes) ? verifyRes[0] : "MISSING";
+    if (verdict === "EXCEEDED") {
+      return reply.status(429).send({ error: "OTP_ATTEMPTS_EXCEEDED" });
+    }
+    if (verdict !== "MATCH") {
       return reply.status(400).send({ error: "INVALID_OR_EXPIRED_CODE" });
     }
-
-    await deps.redis.del(otpKey);
 
     try {
       const result = await upsertPatientFromPhoneOtp(
@@ -672,6 +777,12 @@ export async function registerFoundationRoutes(
       if (err instanceof StaffPortalRequiredError) {
         return reply.status(403).send({
           error: "USE_STAFF_PORTAL",
+          message: err.message,
+        });
+      }
+      if (err instanceof UnverifiedAccountLinkError) {
+        return reply.status(403).send({
+          error: err.code,
           message: err.message,
         });
       }
@@ -778,6 +889,12 @@ export async function registerFoundationRoutes(
           message: err.message,
         });
       }
+      if (err instanceof UnverifiedAccountLinkError) {
+        return reply.status(403).send({
+          error: err.code,
+          message: err.message,
+        });
+      }
       throw err;
     }
   });
@@ -791,6 +908,16 @@ export async function registerFoundationRoutes(
     if (!claims) return;
 
     await revokeJwtToken(deps.redis, claims);
+    const cookieToken =
+      request.cookies && typeof request.cookies[SESSION_COOKIE_NAME] === "string"
+        ? request.cookies[SESSION_COOKIE_NAME].trim()
+        : undefined;
+    if (cookieToken && request.headers.authorization) {
+      const cookieClaims = verifyAuthToken(cookieToken, deps.authSecret);
+      if (cookieClaims && cookieClaims.jti !== claims.jti) {
+        await revokeJwtToken(deps.redis, cookieClaims);
+      }
+    }
     await appendAuditLog(deps.pool, {
       countryCode: claims.countryCode,
       actorId: claims.sub,
@@ -871,6 +998,7 @@ export async function registerFoundationRoutes(
       reply,
       { authSecret: deps.authSecret, pool: deps.pool, redis: deps.redis },
       FACILITY_ONBOARDING_ROLES,
+      { requireVerifiedProvider: Boolean(deps.requireProviderVerification) },
     );
     if (!claims) return;
 

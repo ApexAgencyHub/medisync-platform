@@ -84,16 +84,22 @@ export async function registerMediaCertificationRoutes(
   },
 ): Promise<void> {
   const verifiedAdminOptions = {
-    requireVerifiedProvider: Boolean(deps.requireProviderVerification),
+    requireVerifiedProvider: true,
   };
   app.post<{ Params: { id: string } }>(
     "/v1/facilities/:id/media/presign-upload",
     async (request, reply) => {
-      const claims = await authenticateRequest(request, reply, {
-        authSecret: deps.authSecret,
-        pool: deps.pool,
-        redis: deps.redis,
-      });
+      const claims = await authenticateRequest(
+        request,
+        reply,
+        {
+          authSecret: deps.authSecret,
+          pool: deps.pool,
+          redis: deps.redis,
+        },
+        undefined,
+        { requireVerifiedProvider: true },
+      );
       if (!claims) return;
 
       const params = FacilityParamSchema.safeParse(request.params);
@@ -120,11 +126,17 @@ export async function registerMediaCertificationRoutes(
   app.post<{ Params: { id: string; mediaId: string } }>(
     "/v1/facilities/:id/media/:mediaId/confirm",
     async (request, reply) => {
-      const claims = await authenticateRequest(request, reply, {
-        authSecret: deps.authSecret,
-        pool: deps.pool,
-        redis: deps.redis,
-      });
+      const claims = await authenticateRequest(
+        request,
+        reply,
+        {
+          authSecret: deps.authSecret,
+          pool: deps.pool,
+          redis: deps.redis,
+        },
+        undefined,
+        { requireVerifiedProvider: true },
+      );
       if (!claims) return;
 
       const params = FacilityMediaParamSchema.safeParse(request.params);

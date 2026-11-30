@@ -69,6 +69,15 @@ function withAvatarUrl(
   };
 }
 
+function maskPhoneForDirectory(phone: unknown): string | null {
+  if (typeof phone !== "string") return null;
+  const trimmed = phone.trim();
+  if (!trimmed) return null;
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits.length <= 4) return "••••";
+  return `••••${digits.slice(-4)}`;
+}
+
 export async function listDirectoryPatientsScoped(
   pool: Pool,
   actor: AuthTokenClaims,
@@ -102,32 +111,134 @@ export async function listDirectoryPatientsScoped(
     );
   }
 
-  const res = await pool.query(
+  if (actor.role === "OPS_ADMIN") {
+    const res = await pool.query(
+      `SELECT
+         id,
+         full_name AS "fullName",
+         email,
+         phone,
+         role,
+         country_code AS "countryCode",
+         avatar_object_key AS "avatarObjectKey"
+       FROM users
+       WHERE role IN ('PATIENT', 'CAREGIVER')
+         AND ($1::text IS NULL OR country_code = $1)
+         AND (
+           $2::text IS NOT NULL
+           OR (full_name <> 'Guest Care Pass' AND COALESCE(email, '') NOT LIKE 'guest-%')
+         )
+         AND ($2::text IS NULL OR full_name ILIKE $2 OR email ILIKE $2 OR COALESCE(phone, '') ILIKE $2)
+       ORDER BY
+         CASE WHEN full_name = 'Guest Care Pass' THEN 1 ELSE 0 END ASC,
+         full_name ASC
+       LIMIT $3`,
+      [countryCode, searchPattern, query.limit],
+    );
+
+    return res.rows.map((r) =>
+      DirectoryPatientSummarySchema.parse(withAvatarUrl(r, s3Config)),
+    );
+  }
+
+  // Non-OPS_ADMIN clinical/facility staff: restrict to patients with an active care relationship
+  // with the actor or their assigned facility, and mask phone numbers on directory listings.
+  const staffRes = await pool.query<Record<string, unknown>>(
     `SELECT
-       id,
-       full_name AS "fullName",
-       email,
-       phone,
-       role,
-       country_code AS "countryCode",
-       avatar_object_key AS "avatarObjectKey"
-     FROM users
-     WHERE role IN ('PATIENT', 'CAREGIVER')
-       AND ($1::text IS NULL OR country_code = $1)
+       u.id,
+       u.full_name AS "fullName",
+       u.email,
+       u.phone,
+       u.role,
+       u.country_code AS "countryCode",
+       u.avatar_object_key AS "avatarObjectKey"
+     FROM users u
+     WHERE u.role IN ('PATIENT', 'CAREGIVER')
+       AND u.country_code = $1
        AND (
          $2::text IS NOT NULL
-         OR (full_name <> 'Guest Care Pass' AND COALESCE(email, '') NOT LIKE 'guest-%')
+         OR (u.full_name <> 'Guest Care Pass' AND COALESCE(u.email, '') NOT LIKE 'guest-%')
        )
-       AND ($2::text IS NULL OR full_name ILIKE $2 OR email ILIKE $2 OR COALESCE(phone, '') ILIKE $2)
+       AND ($2::text IS NULL OR u.full_name ILIKE $2 OR u.email ILIKE $2)
+       AND (
+         EXISTS (
+           SELECT 1
+           FROM appointments a
+           WHERE a.patient_user_id = u.id
+             AND (
+               a.doctor_user_id = $4::uuid
+               OR ($5::uuid IS NOT NULL AND a.facility_id = $5::uuid)
+             )
+         )
+         OR EXISTS (
+           SELECT 1
+           FROM visit_notes vn
+           WHERE vn.patient_user_id = u.id
+             AND (
+               vn.doctor_user_id = $4::uuid
+               OR ($5::uuid IS NOT NULL AND vn.facility_id = $5::uuid)
+             )
+         )
+         OR EXISTS (
+           SELECT 1
+           FROM prescriptions rx
+           WHERE rx.patient_user_id = u.id
+             AND (
+               rx.doctor_user_id = $4::uuid
+               OR (
+                 $5::uuid IS NOT NULL
+                 AND (rx.facility_id = $5::uuid OR rx.pharmacy_facility_id = $5::uuid)
+               )
+             )
+         )
+         OR EXISTS (
+           SELECT 1
+           FROM lab_orders lo
+           WHERE lo.patient_user_id = u.id
+             AND (
+               lo.ordered_by_doctor_id = $4::uuid
+               OR ($5::uuid IS NOT NULL AND lo.facility_id = $5::uuid)
+             )
+         )
+         OR EXISTS (
+           SELECT 1
+           FROM pharmacy_orders po
+           WHERE po.patient_user_id = u.id
+             AND ($5::uuid IS NOT NULL AND po.facility_id = $5::uuid)
+         )
+         OR EXISTS (
+           SELECT 1
+           FROM medical_invoices mi
+           WHERE mi.patient_user_id = u.id
+             AND ($5::uuid IS NOT NULL AND mi.facility_id = $5::uuid)
+         )
+         OR EXISTS (
+           SELECT 1
+           FROM patient_medical_profiles pmp
+           WHERE pmp.user_id = u.id
+             AND (
+               pmp.primary_doctor_user_id = $4::uuid
+               OR ($5::uuid IS NOT NULL AND pmp.preferred_facility_id = $5::uuid)
+             )
+         )
+       )
      ORDER BY
-       CASE WHEN full_name = 'Guest Care Pass' THEN 1 ELSE 0 END ASC,
-       full_name ASC
+       CASE WHEN u.full_name = 'Guest Care Pass' THEN 1 ELSE 0 END ASC,
+       u.full_name ASC
      LIMIT $3`,
-    [countryCode, searchPattern, query.limit],
+    [
+      countryCode,
+      searchPattern,
+      query.limit,
+      actor.sub,
+      actor.facilityId ?? null,
+    ],
   );
 
-  return res.rows.map((r) =>
-    DirectoryPatientSummarySchema.parse(withAvatarUrl(r, s3Config)),
+  return staffRes.rows.map((r) =>
+    DirectoryPatientSummarySchema.parse(
+      withAvatarUrl({ ...r, phone: maskPhoneForDirectory(r.phone) }, s3Config),
+    ),
   );
 }
 
@@ -144,7 +255,6 @@ export async function listDirectoryDoctorsScoped(
     `SELECT
        u.id,
        u.full_name AS "fullName",
-       u.email,
        CASE WHEN u.role = 'NURSE' THEN 'NURSE' ELSE 'DOCTOR' END AS role,
        u.country_code AS "countryCode",
        COALESCE(dp.specialty, CASE WHEN u.role = 'NURSE' THEN 'Home Nursing & Infirmiers' ELSE 'General Practice' END) AS specialty,
@@ -365,7 +475,6 @@ export async function listDirectoryDriversPublic(
        AND (
          $2::text[] IS NULL
          OR ${sqlFoldExpr("u.full_name")} ILIKE ANY($2::text[])
-         OR ${sqlFoldExpr("u.email")} ILIKE ANY($2::text[])
          OR ${sqlFoldExpr("COALESCE(f.name, '')")} ILIKE ANY($2::text[])
          OR ${sqlFoldExpr("COALESCE(f.city, '')")} ILIKE ANY($2::text[])
        )
@@ -392,7 +501,6 @@ export async function listDirectoryDriversPublic(
     return DirectoryDriverSummarySchema.parse({
       id: row.id,
       fullName: row.fullName,
-      email: row.email,
       countryCode: row.countryCode,
       facilityId: row.facilityId,
       facilityName: row.facilityName,

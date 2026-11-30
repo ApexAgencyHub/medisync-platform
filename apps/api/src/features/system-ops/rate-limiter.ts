@@ -5,6 +5,7 @@ export interface RateLimiterOptions {
   redis: Redis;
   maxRequestsPerMinute: number;
   authMaxRequestsPerMinute?: number;
+  writeMaxRequestsPerMinute?: number;
   keyPrefix?: string;
 }
 
@@ -66,6 +67,10 @@ export function registerApiRateLimiterHook(
     options.authMaxRequestsPerMinute ??
       Math.min(generalMaxPerMinute, 40),
   );
+  const writeMaxPerMinute = Math.max(
+    1,
+    options.writeMaxRequestsPerMinute ?? generalMaxPerMinute,
+  );
 
   app.addHook("onRequest", async (request, reply) => {
     const rawUrl = request.url;
@@ -78,8 +83,9 @@ export function registerApiRateLimiterHook(
     const generalKey = `${prefix}:${clientIp}`;
 
     try {
+      const isAuthRoute = isAuthSensitiveRoute(request.method, urlPath);
       // Stricter sub-bucket for authentication & credential recovery endpoints
-      if (isAuthSensitiveRoute(request.method, urlPath)) {
+      if (isAuthRoute) {
         const authKey = `${prefix}:auth:${clientIp}`;
         const authResult = await consumeBucket(
           options.redis,
@@ -97,6 +103,31 @@ export function registerApiRateLimiterHook(
             message:
               "Too many authentication attempts. Please retry after the cooldown.",
             retryAfterSeconds: authResult.ttlSeconds,
+          });
+        }
+      } else if (
+        request.method === "POST" ||
+        request.method === "PUT" ||
+        request.method === "PATCH" ||
+        request.method === "DELETE"
+      ) {
+        const writeKey = `${prefix}:write:${clientIp}`;
+        const writeResult = await consumeBucket(
+          options.redis,
+          writeKey,
+          writeMaxPerMinute,
+          60,
+        );
+        if (writeResult.exceeded) {
+          reply.header("x-ratelimit-tier", "write");
+          reply.header("x-ratelimit-limit", String(writeMaxPerMinute));
+          reply.header("x-ratelimit-remaining", "0");
+          reply.header("retry-after", String(writeResult.ttlSeconds));
+          return reply.status(429).send({
+            error: "WRITE_RATE_LIMIT_EXCEEDED",
+            message:
+              "Too many write mutations from this IP. Please slow down and retry shortly.",
+            retryAfterSeconds: writeResult.ttlSeconds,
           });
         }
       }

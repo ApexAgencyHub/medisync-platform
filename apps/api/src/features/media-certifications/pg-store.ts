@@ -139,11 +139,21 @@ const FACILITY_DOCUMENT_STAFF_ROLES = new Set<string>([
   "LAB_TECH",
 ]);
 
+function isVerifiedActiveStaff(
+  actor: Pick<AuthTokenClaims, "credentialVerified" | "accountStatus">,
+): boolean {
+  return actor.credentialVerified === true && actor.accountStatus === "ACTIVE";
+}
+
 function isAssignedFacilityDocumentStaff(
-  actor: Pick<AuthTokenClaims, "role" | "facilityId">,
+  actor: Pick<
+    AuthTokenClaims,
+    "role" | "facilityId" | "credentialVerified" | "accountStatus"
+  >,
   facilityId: string,
 ): boolean {
   return (
+    isVerifiedActiveStaff(actor) &&
     actor.facilityId === facilityId &&
     FACILITY_DOCUMENT_STAFF_ROLES.has(actor.role)
   );
@@ -172,6 +182,10 @@ async function assertFacilityManagePermission(
     return fac;
   }
 
+  if (!isVerifiedActiveStaff(actor)) {
+    throw new MediaForbiddenError("PROVIDER_VERIFICATION_REQUIRED");
+  }
+
   if (fac.countryCode !== actor.countryCode) {
     throw new MediaForbiddenError(
       "Cross-country facility media operations are forbidden.",
@@ -183,7 +197,7 @@ async function assertFacilityManagePermission(
 
   if (!isOwner && !isAssignedStaff) {
     throw new MediaForbiddenError(
-      "Only the facility owner, assigned facility staff, or ops admin may upload facility certifications.",
+      "Only the verified facility owner, verified assigned facility staff, or ops admin may upload facility certifications.",
     );
   }
 
@@ -418,8 +432,9 @@ export async function listFacilityMediaScoped(
 
   const canViewSensitiveDocs =
     actor.role === "OPS_ADMIN" ||
-    fac.ownerUserId === actor.sub ||
-    isAssignedFacilityDocumentStaff(actor, fac.id);
+    (isVerifiedActiveStaff(actor) &&
+      (fac.ownerUserId === actor.sub ||
+        isAssignedFacilityDocumentStaff(actor, fac.id)));
 
   const res = await pool.query(
     `SELECT ${FACILITY_MEDIA_SELECT}
@@ -461,6 +476,22 @@ export async function listAdminFacilityMediaScoped(
     );
   }
 
+  let effectiveFacilityId: string | null = query.facilityId ?? null;
+  if (actor.role !== "OPS_ADMIN") {
+    if (!isVerifiedActiveStaff(actor)) {
+      throw new MediaForbiddenError("PROVIDER_VERIFICATION_REQUIRED");
+    }
+    if (!actor.facilityId) {
+      throw new MediaForbiddenError("HOSPITAL_ADMIN_FACILITY_REQUIRED");
+    }
+    if (query.facilityId && query.facilityId !== actor.facilityId) {
+      throw new MediaForbiddenError(
+        "Hospital admins may only inspect documents for their assigned facility.",
+      );
+    }
+    effectiveFacilityId = actor.facilityId;
+  }
+
   const res = await pool.query(
     `SELECT ${FACILITY_MEDIA_SELECT}
      FROM facility_media_documents d
@@ -472,7 +503,7 @@ export async function listAdminFacilityMediaScoped(
      LIMIT $4`,
     [
       effectiveCountry,
-      query.facilityId ?? null,
+      effectiveFacilityId,
       query.reviewStatus ?? null,
       query.limit,
     ],
@@ -795,8 +826,17 @@ export async function listUserMediaScoped(
       );
     }
     if (actor.role === "HOSPITAL_ADMIN") {
-      const userRes = await pool.query<{ countryCode: string }>(
-        `SELECT country_code AS "countryCode" FROM users WHERE id = $1`,
+      if (!isVerifiedActiveStaff(actor)) {
+        throw new MediaForbiddenError("PROVIDER_VERIFICATION_REQUIRED");
+      }
+      if (!actor.facilityId) {
+        throw new MediaForbiddenError("HOSPITAL_ADMIN_FACILITY_REQUIRED");
+      }
+      const userRes = await pool.query<{
+        countryCode: string;
+        facilityId: string | null;
+      }>(
+        `SELECT country_code AS "countryCode", facility_id AS "facilityId" FROM users WHERE id = $1`,
         [targetUserId],
       );
       const targetUser = userRes.rows[0];
@@ -806,6 +846,11 @@ export async function listUserMediaScoped(
       if (targetUser.countryCode !== actor.countryCode) {
         throw new MediaForbiddenError(
           "Cross-country user credential access is forbidden.",
+        );
+      }
+      if (targetUser.facilityId !== actor.facilityId) {
+        throw new MediaForbiddenError(
+          "Hospital admins may only view credentials for staff assigned to their own facility.",
         );
       }
     }
@@ -962,6 +1007,17 @@ export async function listAdminUserMediaScoped(
     );
   }
 
+  let effectiveFacilityId: string | null = null;
+  if (actor.role !== "OPS_ADMIN") {
+    if (!isVerifiedActiveStaff(actor)) {
+      throw new MediaForbiddenError("PROVIDER_VERIFICATION_REQUIRED");
+    }
+    if (!actor.facilityId) {
+      throw new MediaForbiddenError("HOSPITAL_ADMIN_FACILITY_REQUIRED");
+    }
+    effectiveFacilityId = actor.facilityId;
+  }
+
   const res = await pool.query<Record<string, unknown>>(
     `SELECT
        d.id,
@@ -992,6 +1048,7 @@ export async function listAdminUserMediaScoped(
        AND ($2::uuid IS NULL OR d.user_id = $2)
        AND ($3::text IS NULL OR d.review_status = $3)
        AND ($4::text IS NULL OR d.category = $4)
+       AND ($6::uuid IS NULL OR u.facility_id = $6::uuid)
      ORDER BY
        CASE WHEN d.review_status = 'PENDING_REVIEW' THEN 0 ELSE 1 END ASC,
        d.created_at DESC
@@ -1002,6 +1059,7 @@ export async function listAdminUserMediaScoped(
       query.reviewStatus ?? null,
       query.category ?? null,
       query.limit,
+      effectiveFacilityId,
     ],
   );
 

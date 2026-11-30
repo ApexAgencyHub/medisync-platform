@@ -129,12 +129,34 @@ export interface BookingUiCopy {
   addToCalendar: string;
   viewMap: string;
   joinVideoCall: string;
+  rescheduleVisit: string;
+  rescheduleModalLabel: string;
+  rescheduleConfirmCta: string;
+  rescheduledToastPrefix: string;
   cancelVisit: string;
   checkIn: string;
   completeVisit: string;
   dismissPass: string;
   todayWord: string;
   tomorrowWord: string;
+  sortAria: string;
+  sortSoonest: string;
+  sortFeeAsc: string;
+  sortNameAsc: string;
+  availableOnlyLabel: string;
+  clearAllFilters: string;
+  removeFilterAria: string;
+  prevWeekAria: string;
+  nextWeekAria: string;
+  suggestionSpecialty: string;
+  suggestionCity: string;
+  suggestionDoctor: string;
+  suggestionNurse: string;
+  suggestionClinic: string;
+  searchSuggestionsAria: string;
+  noSearchSuggestions: string;
+  cardMoreSlotsPrefix: string;
+  cardNextOpenLabel: string;
 }
 
 export const BOOKING_COPY: Record<LocaleCode, BookingUiCopy> = {
@@ -197,9 +219,9 @@ export const BOOKING_COPY: Record<LocaleCode, BookingUiCopy> = {
     openSlotsTab: "Open Slots",
     myVisitsTab: "My Visits",
     allVisitFormats: "All Visit Formats",
-    visitWorkplace: "Visit Workplace",
-    videoCall: "Video Call",
-    homeNurse: "Home Nurse",
+    visitWorkplace: "Clinic Visit",
+    videoCall: "Video Visit",
+    homeNurse: "Home Visit",
     preferredDateAria: "Preferred appointment date",
     cardNursePortrait: "Infirmier Portrait",
     cardDoctorPortrait: "Doctor Portrait",
@@ -281,12 +303,34 @@ export const BOOKING_COPY: Record<LocaleCode, BookingUiCopy> = {
     addToCalendar: "Add to Calendar",
     viewMap: "View Map",
     joinVideoCall: "Join Video Call",
+    rescheduleVisit: "Reschedule",
+    rescheduleModalLabel: "Rescheduling visit — choose a new date and time window",
+    rescheduleConfirmCta: "Save New Time",
+    rescheduledToastPrefix: "Appointment rescheduled with",
     cancelVisit: "Cancel Visit",
     checkIn: "Check In",
     completeVisit: "Complete Visit",
     dismissPass: "Dismiss",
     todayWord: "Today",
     tomorrowWord: "Tomorrow",
+    sortAria: "Sort practitioners",
+    sortSoonest: "Soonest open",
+    sortFeeAsc: "Lowest fee",
+    sortNameAsc: "Name A–Z",
+    availableOnlyLabel: "Open slots only",
+    clearAllFilters: "Clear all",
+    removeFilterAria: "Remove filter",
+    prevWeekAria: "Previous 7 days",
+    nextWeekAria: "Next 7 days",
+    suggestionSpecialty: "Specialty",
+    suggestionCity: "City",
+    suggestionDoctor: "Doctor",
+    suggestionNurse: "Home Nurse",
+    suggestionClinic: "Clinic",
+    searchSuggestionsAria: "Search suggestions",
+    noSearchSuggestions: "Press Enter or adjust filters to search all providers.",
+    cardMoreSlotsPrefix: "+",
+    cardNextOpenLabel: "Next open",
   },
   fr: {
     guestLabel: "Réservation Express",
@@ -347,9 +391,9 @@ export const BOOKING_COPY: Record<LocaleCode, BookingUiCopy> = {
     openSlotsTab: "Créneaux",
     myVisitsTab: "Mes Visites",
     allVisitFormats: "Tous formats",
-    visitWorkplace: "Au Cabinet",
+    visitWorkplace: "Visite au Cabinet",
     videoCall: "Appel Vidéo",
-    homeNurse: "Infirmier Maison",
+    homeNurse: "Visite à Domicile",
     preferredDateAria: "Date souhaitée",
     cardNursePortrait: "Portrait Infirmier",
     cardDoctorPortrait: "Portrait Médecin",
@@ -432,12 +476,34 @@ export const BOOKING_COPY: Record<LocaleCode, BookingUiCopy> = {
     addToCalendar: "Ajouter au calendrier",
     viewMap: "Voir sur la carte",
     joinVideoCall: "Rejoindre l'appel vidéo",
+    rescheduleVisit: "Déplacer",
+    rescheduleModalLabel: "Report de rendez-vous — choisissez un nouvel horaire",
+    rescheduleConfirmCta: "Valider le report",
+    rescheduledToastPrefix: "Rendez-vous déplacé avec",
     cancelVisit: "Annuler la visite",
     checkIn: "Enregistrer l'arrivée",
     completeVisit: "Terminer la visite",
     dismissPass: "Masquer",
     todayWord: "Aujourd'hui",
     tomorrowWord: "Demain",
+    sortAria: "Trier les praticiens",
+    sortSoonest: "Plus tôt disponible",
+    sortFeeAsc: "Tarif croissant",
+    sortNameAsc: "Nom A–Z",
+    availableOnlyLabel: "Créneaux libres uniquement",
+    clearAllFilters: "Tout effacer",
+    removeFilterAria: "Retirer le filtre",
+    prevWeekAria: "7 jours précédents",
+    nextWeekAria: "7 jours suivants",
+    suggestionSpecialty: "Spécialité",
+    suggestionCity: "Ville",
+    suggestionDoctor: "Médecin",
+    suggestionNurse: "Infirmier",
+    suggestionClinic: "Clinique",
+    searchSuggestionsAria: "Suggestions de recherche",
+    noSearchSuggestions: "Affinez votre recherche ou effacez un filtre.",
+    cardMoreSlotsPrefix: "+",
+    cardNextOpenLabel: "Prochain créneau",
   },
   ar: {
     guestLabel: "حجز فوري للزوار",
@@ -500,7 +566,7 @@ export const BOOKING_COPY: Record<LocaleCode, BookingUiCopy> = {
     allVisitFormats: "كل الطرق",
     visitWorkplace: "زيارة فالعيادة",
     videoCall: "مكالمة فيديو",
-    homeNurse: "ممرض للدار",
+    homeNurse: "زيارة منزلية",
     preferredDateAria: "تاريخ الموعد المفضل",
     cardNursePortrait: "صورة الممرض",
     cardDoctorPortrait: "صورة الطبيب",
@@ -581,12 +647,34 @@ export const BOOKING_COPY: Record<LocaleCode, BookingUiCopy> = {
     addToCalendar: "أضف للتقويم",
     viewMap: "عرض على الخريطة",
     joinVideoCall: "دخول لمكالمة الفيديو",
+    rescheduleVisit: "تغيير الموعد",
+    rescheduleModalLabel: "إعادة جدولة الموعد — اختر يوماً وتوقيتاً جديداً",
+    rescheduleConfirmCta: "حفظ التوقيت الجديد",
+    rescheduledToastPrefix: "تم تغيير موعدك مع",
     cancelVisit: "إلغاء الموعد",
     checkIn: "تسجيل الحضور",
     completeVisit: "إتمام الاستشارة",
     dismissPass: "إخفاء",
     todayWord: "اليوم",
     tomorrowWord: "غداً",
+    sortAria: "ترتيب الأطباء",
+    sortSoonest: "الأقرب توفرًا",
+    sortFeeAsc: "الأقل سعراً",
+    sortNameAsc: "الاسم أ–ي",
+    availableOnlyLabel: "الأوقات المتاحة فقط",
+    clearAllFilters: "مسح الكل",
+    removeFilterAria: "إزالة الفلتر",
+    prevWeekAria: "الأيام الـ 7 السابقة",
+    nextWeekAria: "الأيام الـ 7 التالية",
+    suggestionSpecialty: "تخصص",
+    suggestionCity: "مدينة",
+    suggestionDoctor: "طبيب",
+    suggestionNurse: "ممرض",
+    suggestionClinic: "عيادة",
+    searchSuggestionsAria: "اقتراحات البحث",
+    noSearchSuggestions: "جرّب كلمة أخرى أو امسح أحد الفلاتر.",
+    cardMoreSlotsPrefix: "+",
+    cardNextOpenLabel: "أقرب يوم مفتوح",
   },
 };
 

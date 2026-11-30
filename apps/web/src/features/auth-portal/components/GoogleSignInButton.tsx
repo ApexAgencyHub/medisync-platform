@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ShieldCheck } from "lucide-react";
 import { useLocale } from "@/shared/i18n/locale-store";
 
 declare global {
@@ -43,7 +42,6 @@ export interface GoogleSignInButtonProps {
 export function GoogleSignInButton({
   disabled = false,
   onCredential,
-  onUnconfiguredNotice,
 }: GoogleSignInButtonProps) {
   const { locale } = useLocale();
   const googleCopy =
@@ -141,67 +139,24 @@ export function GoogleSignInButton({
     };
   }, [clientId, onCredential]);
 
-  if (clientId) {
-    return (
-      <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-        <div
-          ref={containerRef}
-          aria-label={googleCopy.aria}
-          className={`flex min-h-11 items-center justify-center ${
-            disabled ? "pointer-events-none opacity-60" : ""
-          }`}
-        />
-        {!gsiReady ? (
-          <p className="mt-2 text-center text-xs text-slate-600">
-            {googleCopy.loading}
-          </p>
-        ) : null}
-      </div>
-    );
+  if (!clientId) {
+    return null;
   }
 
   return (
-    <div className="rounded-2xl bg-[#F3F8FD] border border-[#D7E4F2] p-4">
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => onUnconfiguredNotice?.(googleCopy.unconfigured)}
-        className="flex w-full items-center justify-center gap-3 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 shadow-xs transition hover:bg-emerald-50/40 disabled:opacity-50"
-      >
-        <svg
-          className="h-5 w-5 shrink-0"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path
-            fill="#4285F4"
-            d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-          />
-          <path
-            fill="#34A853"
-            d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.5 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.14H1.02v3.14C3.03 21.18 7.21 24 12 24Z"
-          />
-          <path
-            fill="#FBBC05"
-            d="M5.03 14.03c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.17H1.02A11.98 11.98 0 0 0 0 11.67c0 1.94.46 3.77 1.02 5.5l4.01-3.14Z"
-          />
-          <path
-            fill="#EA4335"
-            d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.08 1.19 15.3 0 12 0 7.21 0 3.03 2.82 1.02 6.83l4.01 3.14C6.01 6.94 8.76 4.75 12 4.75Z"
-          />
-        </svg>
-        <span>{googleCopy.cta}</span>
-      </button>
-      <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[11px] text-slate-600">
-        <ShieldCheck className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
-        <span>
-          {googleCopy.envHintPrefix}{" "}
-          <code className="font-mono">GOOGLE_CLIENT_ID</code>{" "}
-          {googleCopy.envHintAnd}{" "}
-          <code className="font-mono">NEXT_PUBLIC_GOOGLE_CLIENT_ID</code>{" "}
-          {googleCopy.envHintSuffix}
-        </span>
-      </p>
+    <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+      <div
+        ref={containerRef}
+        aria-label={googleCopy.aria}
+        className={`flex min-h-11 items-center justify-center ${
+          disabled ? "pointer-events-none opacity-60" : ""
+        }`}
+      />
+      {!gsiReady ? (
+        <p className="mt-2 text-center text-xs text-slate-600">
+          {googleCopy.loading}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -3,9 +3,11 @@ import type { Redis } from "ioredis";
 import type { Pool, PoolClient } from "pg";
 import {
   DeleteAccountResponseSchema,
+  DispatchRequestSummarySchema,
   LegalConsentRecordSchema,
   UserDataExportResponseSchema,
   type DeleteAccountResponse,
+  type DispatchRequestSummary,
   type LegalConsentRecord,
   type RecordConsentInput,
   type UserDataExportResponse,
@@ -19,6 +21,7 @@ import {
   revokeJwtToken,
   type AuthTokenClaims,
 } from "../foundation/index.js";
+import { publishDispatchUpdate } from "../maps-dispatch/index.js";
 
 export class ComplianceBadRequestError extends Error {
   constructor(message: string) {
@@ -267,6 +270,7 @@ export async function anonymizeAndDeleteAccount(
   redis?: Redis,
 ): Promise<DeleteAccountResponse> {
   const client: PoolClient = await pool.connect();
+  const cancelledDispatches: DispatchRequestSummary[] = [];
 
   try {
     await client.query("BEGIN");
@@ -303,6 +307,109 @@ export async function anonymizeAndDeleteAccount(
       }
     }
 
+    // 1. Cancel all future confirmed/checked-in appointments to immediately release slots
+    const cancelledApptsRes = await client.query<{ id: string }>(
+      `UPDATE appointments
+       SET status = 'CANCELLED',
+           updated_at = NOW()
+       WHERE patient_user_id = $1
+         AND status IN ('CONFIRMED', 'CHECKED_IN')
+         AND slot_start_at >= NOW()
+       RETURNING id`,
+      [claims.sub],
+    );
+
+    // 2. Cancel unpaid PENDING_PAYMENT pharmacy orders and restore reserved inventory
+    const pendingOrdersRes = await client.query<{ id: string }>(
+      `SELECT id
+       FROM pharmacy_orders
+       WHERE patient_user_id = $1
+         AND status = 'PENDING_PAYMENT'
+       FOR UPDATE`,
+      [claims.sub],
+    );
+    const pendingOrderIds = pendingOrdersRes.rows.map((r) => r.id);
+    if (pendingOrderIds.length > 0) {
+      const itemsRes = await client.query<{ productId: string; qty: number }>(
+        `SELECT
+           product_id AS "productId",
+           SUM(quantity)::int AS qty
+         FROM pharmacy_order_items
+         WHERE order_id = ANY($1::uuid[])
+         GROUP BY product_id
+         ORDER BY product_id ASC`,
+        [pendingOrderIds],
+      );
+      if (itemsRes.rows.length > 0) {
+        const productIds = itemsRes.rows.map((r) => r.productId);
+        const qtys = itemsRes.rows.map((r) => r.qty);
+        await client.query(
+          `SELECT id
+           FROM pharmacy_products
+           WHERE id = ANY($1::uuid[])
+           ORDER BY id ASC
+           FOR UPDATE`,
+          [productIds],
+        );
+        await client.query(
+          `UPDATE pharmacy_products AS p
+           SET stock_qty = p.stock_qty + v.qty,
+               updated_at = NOW()
+           FROM unnest($1::uuid[], $2::int[]) AS v(id, qty)
+           WHERE p.id = v.id`,
+          [productIds, qtys],
+        );
+      }
+      await client.query(
+        `UPDATE pharmacy_orders
+         SET status = 'CANCELLED',
+             updated_at = NOW()
+         WHERE id = ANY($1::uuid[])`,
+        [pendingOrderIds],
+      );
+    }
+
+    // 3. Cancel open REQUESTED dispatches owned by the erased account
+    const cancelledDispatchesRes = await client.query(
+      `UPDATE dispatch_requests
+       SET status = 'CANCELLED',
+           updated_at = NOW()
+       WHERE patient_user_id = $1
+         AND status = 'REQUESTED'
+       RETURNING
+         id,
+         country_code AS "countryCode",
+         patient_user_id AS "patientUserId",
+         driver_user_id AS "driverUserId",
+         target_facility_id AS "targetFacilityId",
+         pickup_lat AS "pickupLat",
+         pickup_lng AS "pickupLng",
+         pickup_address AS "pickupAddress",
+         urgency,
+         status,
+         notes,
+         to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "createdAtIso",
+         to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "updatedAtIso"`,
+      [claims.sub],
+    );
+    for (const row of cancelledDispatchesRes.rows) {
+      cancelledDispatches.push(DispatchRequestSummarySchema.parse(row));
+    }
+
+    // 4. Delete sensitive EHR medical profile, insurance policies, and verification codes
+    const deletedProfilesRes = await client.query(
+      `DELETE FROM patient_medical_profiles WHERE user_id = $1`,
+      [claims.sub],
+    );
+    const deletedPoliciesRes = await client.query(
+      `DELETE FROM patient_insurance_policies WHERE user_id = $1`,
+      [claims.sub],
+    );
+    await client.query(
+      `DELETE FROM user_verification_codes WHERE user_id = $1`,
+      [claims.sub],
+    );
+
     const anonEmail = `deleted-${claims.sub}@anonymized.medisync.local`;
     await client.query(
       `UPDATE users
@@ -336,7 +443,14 @@ export async function anonymizeAndDeleteAccount(
       action: "USER_ACCOUNT_ANONYMIZED",
       resourceType: "user",
       resourceId: claims.sub,
-      metadata: { reason: "USER_REQUESTED_ERASURE" },
+      metadata: {
+        reason: "USER_REQUESTED_ERASURE",
+        cancelledAppointments: cancelledApptsRes.rowCount ?? 0,
+        cancelledPendingOrders: pendingOrderIds.length,
+        cancelledOpenDispatches: cancelledDispatches.length,
+        deletedMedicalProfiles: deletedProfilesRes.rowCount ?? 0,
+        deletedInsurancePolicies: deletedPoliciesRes.rowCount ?? 0,
+      },
     });
 
     await client.query("COMMIT");
@@ -345,6 +459,14 @@ export async function anonymizeAndDeleteAccount(
     throw err;
   } finally {
     client.release();
+  }
+
+  if (redis && cancelledDispatches.length > 0) {
+    await Promise.all(
+      cancelledDispatches.map((d) =>
+        publishDispatchUpdate(redis, d).catch(() => undefined),
+      ),
+    );
   }
 
   await revokeJwtToken(redis, claims);

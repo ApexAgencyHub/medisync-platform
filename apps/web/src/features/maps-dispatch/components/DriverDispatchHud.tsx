@@ -98,9 +98,9 @@ function getCountdownTone(remainingSeconds: number): {
     };
   }
   return {
-    bar: "bg-[#0F9D88]",
-    pill: "border-[#B2E5DC] bg-[#E6F7F4] text-[#0B6B5C]",
-    text: "text-[#0B6B5C]",
+    bar: "bg-emerald-600",
+    pill: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    text: "text-emerald-700",
   };
 }
 
@@ -194,16 +194,16 @@ export function DriverDispatchHud({
         data-driver-hud="true"
         className={`pointer-events-auto absolute z-30 w-[min(368px,calc(100vw-1.5rem))] transition-all ${positionClass}`}
       >
-        <section className="flex items-center justify-between gap-2.5 rounded-2xl border border-[#D7E4F2] bg-white/96 px-3.5 py-2.5 shadow-[0_14px_34px_rgba(15,36,62,0.14)] backdrop-blur-2xl">
+        <section className="flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/85 bg-white/96 px-3.5 py-2.5 shadow-[0_14px_34px_rgba(15,36,62,0.14)] backdrop-blur-2xl">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
               <Power className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h1 className="truncate text-[11px] font-bold tracking-tight text-[#0F243E]">
+              <h1 className="truncate text-[11px] font-bold tracking-tight text-[#0B192C]">
                 {copy.driverWorkspaceTitle}
               </h1>
-              <p className="truncate text-[11px] text-[#556E89]">
+              <p className="truncate text-[11px] text-slate-500">
                 {copy.offDutyPaused}
               </p>
             </div>
@@ -212,7 +212,7 @@ export function DriverDispatchHud({
             type="button"
             disabled={busy}
             onClick={() => onToggleStatus("AVAILABLE")}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#0066CC] px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0052A3] active:scale-[0.98] disabled:opacity-50"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#0066CC] px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0B192C] active:scale-[0.98] disabled:opacity-50"
           >
             <Radio className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{copy.goOnlineBtn}</span>
@@ -263,7 +263,7 @@ export function DriverDispatchHud({
 
           <DriverMissionStepper dispatch={activeTrip} />
 
-          <div className="space-y-1.5 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-2.5 text-xs">
+          <div className="space-y-1.5 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-2.5 text-xs">
             <div className="flex items-center justify-between gap-2">
               <DriverJobTypeBadge dispatch={activeTrip} />
               {pickupLegRoute && pickupLegRoute.distanceMeters > 0 ? (
@@ -331,7 +331,7 @@ export function DriverDispatchHud({
                 href={`https://www.google.com/maps/dir/?api=1&destination=${activeTrip.pickupLat},${activeTrip.pickupLng}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-[#BFDBFE] bg-white px-2 text-[11px] font-bold text-[#0052A3] transition hover:bg-[#EBF4FF]"
+                className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-[#0B192C] transition hover:bg-slate-100"
               >
                 <Navigation className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span className="truncate">{copy.navigatePickupBtn}</span>
@@ -345,7 +345,7 @@ export function DriverDispatchHud({
                   href={`https://www.google.com/maps/dir/?api=1&destination=${destinationFacility.lat},${destinationFacility.lng}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-[#B2E5DC] bg-[#E6F7F4] px-2 text-[11px] font-bold text-[#0A6E5E] transition hover:bg-[#D1F2EB]"
+                  className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 text-[11px] font-bold text-emerald-700 transition hover:bg-[#D1F2EB]"
                 >
                   <Hospital className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span className="truncate">{copy.navigateHospitalBtn}</span>
@@ -355,7 +355,7 @@ export function DriverDispatchHud({
                   />
                 </a>
               ) : (
-                <span className="inline-flex h-8 items-center justify-center rounded-lg border border-dashed border-[#CBDDF0] bg-white/70 px-2 text-[10.5px] font-semibold text-[#7D95B0]">
+                <span className="inline-flex h-8 items-center justify-center rounded-lg border border-dashed border-slate-200/85 bg-white/70 px-2 text-[10.5px] font-semibold text-[#7D95B0]">
                   {copy.nearestHospitalFallback}
                 </span>
               )}
@@ -369,7 +369,7 @@ export function DriverDispatchHud({
                   type="button"
                   disabled={isItemPending}
                   onClick={() => onAdvanceTrip(activeTrip.id, "EN_ROUTE")}
-                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0066CC] px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0052A3] active:scale-[0.98] disabled:opacity-55"
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0066CC] px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0B192C] active:scale-[0.98] disabled:opacity-55"
                 >
                   <span>{copy.startEnRouteBtn}</span>
                 </button>
@@ -377,7 +377,7 @@ export function DriverDispatchHud({
                   type="button"
                   disabled={isItemPending}
                   onClick={() => onReleaseTrip(activeTrip.id)}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-3 text-xs font-semibold text-slate-700 transition hover:bg-white active:scale-[0.98] disabled:opacity-55"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 text-xs font-semibold text-slate-700 transition hover:bg-white active:scale-[0.98] disabled:opacity-55"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{copy.releaseRideBtn}</span>
@@ -388,7 +388,7 @@ export function DriverDispatchHud({
                 type="button"
                 disabled={isItemPending}
                 onClick={() => onAdvanceTrip(activeTrip.id, "ARRIVED")}
-                className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#0066CC] px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0052A3] active:scale-[0.98] disabled:opacity-55"
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#0066CC] px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0B192C] active:scale-[0.98] disabled:opacity-55"
               >
                 <span>{copy.markArrivedBtn}</span>
               </button>
@@ -397,7 +397,7 @@ export function DriverDispatchHud({
                 type="button"
                 disabled={isItemPending}
                 onClick={() => onAdvanceTrip(activeTrip.id, "COMPLETED")}
-                className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#0F9D88] px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0A7D6B] active:scale-[0.98] disabled:opacity-55"
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0A7D6B] active:scale-[0.98] disabled:opacity-55"
               >
                 <span>{copy.completeDropoffBtn}</span>
               </button>
@@ -442,7 +442,7 @@ export function DriverDispatchHud({
                   <span className="block truncate text-[10.5px] font-bold uppercase tracking-wider text-[#0066CC]">
                     {copy.liveOfferBadge}
                   </span>
-                  <span className="block truncate text-xs font-bold text-[#0F243E]">
+                  <span className="block truncate text-xs font-bold text-[#0B192C]">
                     <bdi dir="auto">{focusedOffer.pickupAddress}</bdi>
                   </span>
                 </span>
@@ -473,7 +473,7 @@ export function DriverDispatchHud({
         >
           <section
             aria-label={copy.liveOfferBadge}
-            className="flex max-h-[56dvh] flex-col overflow-hidden rounded-2xl border border-[#BFDBFE] bg-white/97 shadow-[0_18px_42px_-8px_rgba(15,36,62,0.2)] backdrop-blur-2xl sm:max-h-[72dvh]"
+            className="flex max-h-[56dvh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/97 shadow-[0_18px_42px_-8px_rgba(15,36,62,0.2)] backdrop-blur-2xl sm:max-h-[72dvh]"
           >
             {/* 60-Second Live Countdown Progress Strip */}
             <div
@@ -530,9 +530,9 @@ export function DriverDispatchHud({
               </div>
 
               {/* Pickup & Destination Summary */}
-              <div className="space-y-1.5 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-2.5 text-xs">
+              <div className="space-y-1.5 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-2.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="truncate font-bold text-[#0F243E]">
+                  <p className="truncate font-bold text-[#0B192C]">
                     <bdi dir="auto">{focusedOffer.pickupAddress}</bdi>
                   </p>
                   {pickupLegRoute && pickupLegRoute.distanceMeters > 0 ? (
@@ -560,7 +560,7 @@ export function DriverDispatchHud({
                   ) : null}
                 </div>
 
-                <p className="flex items-center justify-between gap-2 text-[11px] text-[#4A627D]">
+                <p className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <Building2
                       className="h-3.5 w-3.5 shrink-0 text-[#0066CC]"
@@ -568,7 +568,7 @@ export function DriverDispatchHud({
                     />
                     <span className="truncate">
                       {copy.takeClientToLabel}{" "}
-                      <strong className="text-[#0F243E]">
+                      <strong className="text-[#0B192C]">
                         {destinationFacility?.name ??
                           copy.nearestHospitalFallback}
                       </strong>
@@ -588,7 +588,7 @@ export function DriverDispatchHud({
                 </p>
 
                 {focusedOffer.notes ? (
-                  <p className="line-clamp-1 text-[11px] text-[#556E89]">
+                  <p className="line-clamp-1 text-[11px] text-slate-500">
                     <bdi dir="auto">{focusedOffer.notes}</bdi>
                   </p>
                 ) : null}
@@ -600,7 +600,7 @@ export function DriverDispatchHud({
                   type="button"
                   disabled={isItemPending}
                   onClick={() => onAcceptOffer(focusedOffer.id)}
-                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0066CC] px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0052A3] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55"
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0066CC] px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0B192C] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55"
                 >
                   <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
@@ -641,7 +641,7 @@ export function DriverDispatchHud({
               {/* Compact 1-line Waiting Queue Strip (only when >1 simultaneous live demand) */}
               {otherPending.length > 0 ? (
                 <div className="border-t border-slate-100 pt-2">
-                  <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#6B829D]">
+                  <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     {copy.waitingDemandsLabel} ({otherPending.length})
                   </p>
                   <ul className="max-h-[110px] space-y-1 overflow-y-auto [scrollbar-width:thin]">
@@ -657,14 +657,14 @@ export function DriverDispatchHud({
                         <li
                           key={item.id}
                           onClick={() => onSelectOffer(item.id)}
-                          className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-2.5 py-1.5 text-[11px] transition hover:border-[#93C5FD] hover:bg-white"
+                          className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-2.5 py-1.5 text-[11px] transition hover:border-[#93C5FD] hover:bg-white"
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="truncate font-semibold text-[#0F243E]">
+                            <p className="truncate font-semibold text-[#0B192C]">
                               <bdi dir="auto">{item.pickupAddress}</bdi>
                             </p>
                             {targetFac ? (
-                              <p className="truncate text-[10px] text-[#6B829D]">
+                              <p className="truncate text-[10px] text-slate-400">
                                 {isRtl ? "←" : "→"}{" "}
                                 <bdi dir="auto">{targetFac.name}</bdi>
                               </p>
@@ -713,15 +713,15 @@ export function DriverDispatchHud({
         data-driver-duty-hydrating="true"
         className={`pointer-events-auto absolute z-30 w-[min(368px,calc(100vw-1.5rem))] transition-all ${positionClass}`}
       >
-        <section className="flex items-center gap-2.5 rounded-2xl border border-[#D7E4F2] bg-white/96 px-3.5 py-2.5 shadow-[0_14px_34px_rgba(15,36,62,0.14)] backdrop-blur-2xl">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F3F8FD] text-[#556E89]">
+        <section className="flex items-center gap-2.5 rounded-2xl border border-slate-200/85 bg-white/96 px-3.5 py-2.5 shadow-[0_14px_34px_rgba(15,36,62,0.14)] backdrop-blur-2xl">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FAFBFD] text-slate-500">
             <Ambulance className="h-4 w-4 animate-pulse" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h1 className="truncate text-[11px] font-bold tracking-tight text-[#0F243E]">
+            <h1 className="truncate text-[11px] font-bold tracking-tight text-[#0B192C]">
               {copy.driverWorkspaceTitle}
             </h1>
-            <p className="truncate text-[11px] font-medium text-[#556E89]">
+            <p className="truncate text-[11px] font-medium text-slate-500">
               {copy.syncingDutyStatus}
             </p>
           </div>
@@ -737,23 +737,23 @@ export function DriverDispatchHud({
       data-driver-hud="true"
       className={`pointer-events-auto absolute z-30 w-[min(368px,calc(100vw-1.5rem))] transition-all ${positionClass}`}
     >
-      <section className="space-y-2 rounded-2xl border border-[#D7E4F2] bg-white/96 px-3.5 py-2.5 shadow-[0_14px_34px_rgba(15,36,62,0.14)] backdrop-blur-2xl">
+      <section className="space-y-2 rounded-2xl border border-slate-200/85 bg-white/96 px-3.5 py-2.5 shadow-[0_14px_34px_rgba(15,36,62,0.14)] backdrop-blur-2xl">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E6F7F4] text-[#0F9D88]">
+            <span className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
               <Ambulance className="h-4 w-4" aria-hidden="true" />
               <span
                 aria-hidden="true"
                 className={`absolute -end-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white ${
-                  streamConnected ? "bg-[#0F9D88] animate-pulse" : "bg-amber-400"
+                  streamConnected ? "bg-emerald-600 animate-pulse" : "bg-amber-400"
                 }`}
               />
             </span>
             <div className="min-w-0">
-              <h1 className="truncate text-[11px] font-bold tracking-tight text-[#0F243E]">
+              <h1 className="truncate text-[11px] font-bold tracking-tight text-[#0B192C]">
                 {copy.driverWorkspaceTitle}
               </h1>
-              <p className="truncate text-[11px] font-medium text-[#0B6B5C]">
+              <p className="truncate text-[11px] font-medium text-emerald-700">
                 {copy.onlineListening}
               </p>
             </div>
@@ -766,7 +766,7 @@ export function DriverDispatchHud({
               onClick={onSyncGps}
               aria-label={copy.syncGpsAria}
               title={copy.syncGpsAria}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#D7E4F2] bg-[#F3F8FD] text-[#0066CC] transition hover:border-[#0066CC] hover:bg-white disabled:opacity-50"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/85 bg-[#FAFBFD] text-[#0066CC] transition hover:border-[#0066CC] hover:bg-white disabled:opacity-50"
             >
               <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -779,8 +779,8 @@ export function DriverDispatchHud({
               onClick={onToggleAutoGps}
               className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition disabled:opacity-50 ${
                 autoGpsActive
-                  ? "border-[#0F9D88] bg-[#E6F7F4] text-[#0F9D88]"
-                  : "border-[#D7E4F2] bg-[#F3F8FD] text-[#556E89] hover:border-[#0066CC] hover:text-[#0066CC]"
+                  ? "border-[#059669] bg-emerald-50 text-emerald-700"
+                  : "border-slate-200/85 bg-[#FAFBFD] text-slate-500 hover:border-[#0066CC] hover:text-[#0066CC]"
               }`}
             >
               <Radio
@@ -792,7 +792,7 @@ export function DriverDispatchHud({
               type="button"
               disabled={busy}
               onClick={() => onToggleStatus("OFF_DUTY")}
-              className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-full border border-[#D7E4F2] bg-[#F3F8FD] px-2.5 text-[11px] font-semibold text-[#4A627D] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/85 bg-[#FAFBFD] px-2.5 text-[11px] font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
             >
               <Power className="h-3 w-3" aria-hidden="true" />
               <span>{copy.offDutyBtn}</span>
@@ -812,7 +812,7 @@ export function DriverDispatchHud({
                 type="button"
                 onClick={onClearSearchFilter}
                 aria-label={copy.clearSearchAria}
-                className="inline-flex h-6 items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EBF4FF] px-2 text-[10.5px] font-semibold text-[#0052A3] transition hover:bg-[#DBEAFE]"
+                className="inline-flex h-6 items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 text-[10.5px] font-semibold text-[#0B192C] transition hover:bg-[#DBEAFE]"
               >
                 <X className="h-3 w-3" aria-hidden="true" />
                 <span>{copy.resetBtn}</span>

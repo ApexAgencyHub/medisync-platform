@@ -61,7 +61,7 @@ function isUniqueViolation(err: unknown): boolean {
 async function resolvePatientTargetScope(
   db: Pick<Pool, "query">,
   targetPatientId: string,
-  actor: Pick<AuthTokenClaims, "sub" | "role" | "countryCode">,
+  actor: Pick<AuthTokenClaims, "sub" | "role" | "countryCode" | "facilityId">,
 ): Promise<{ id: string; fullName: string; countryCode: string }> {
   if (
     (actor.role === "PATIENT" || actor.role === "CAREGIVER") &&
@@ -96,6 +96,52 @@ async function resolvePatientTargetScope(
     throw new MedicalPlatformForbiddenError(
       "Cross-country access to patient medical records is forbidden.",
     );
+  }
+
+  if (
+    actor.role !== "OPS_ADMIN" &&
+    actor.role !== "PATIENT" &&
+    actor.role !== "CAREGIVER"
+  ) {
+    if (actor.role === "CLINIC_STAFF" || actor.role === "HOSPITAL_ADMIN") {
+      if (!actor.facilityId) {
+        throw new MedicalPlatformForbiddenError("FACILITY_ASSIGNMENT_REQUIRED");
+      }
+      const relRes = await db.query(
+        `SELECT 1
+         WHERE EXISTS (SELECT 1 FROM appointments WHERE patient_user_id = $1 AND facility_id = $2)
+            OR EXISTS (SELECT 1 FROM visit_notes WHERE patient_user_id = $1 AND facility_id = $2)
+            OR EXISTS (SELECT 1 FROM prescriptions WHERE patient_user_id = $1 AND (facility_id = $2 OR pharmacy_facility_id = $2))
+            OR EXISTS (SELECT 1 FROM lab_orders WHERE patient_user_id = $1 AND facility_id = $2)
+            OR EXISTS (SELECT 1 FROM medical_invoices WHERE patient_user_id = $1 AND facility_id = $2)
+            OR EXISTS (SELECT 1 FROM pharmacy_orders WHERE patient_user_id = $1 AND facility_id = $2)
+            OR EXISTS (SELECT 1 FROM patient_medical_profiles WHERE user_id = $1 AND preferred_facility_id = $2)`,
+        [patient.id, actor.facilityId],
+      );
+      if ((relRes.rowCount ?? 0) === 0) {
+        throw new MedicalPlatformForbiddenError(
+          "NO_CARE_RELATIONSHIP_WITH_PATIENT",
+        );
+      }
+    } else {
+      // DOCTOR / NURSE must have a direct care relationship or shared facility with the patient
+      const relRes = await db.query(
+        `SELECT 1
+         WHERE EXISTS (SELECT 1 FROM appointments WHERE patient_user_id = $1 AND (doctor_user_id = $2 OR ($3::uuid IS NOT NULL AND facility_id = $3)))
+            OR EXISTS (SELECT 1 FROM visit_notes WHERE patient_user_id = $1 AND (doctor_user_id = $2 OR ($3::uuid IS NOT NULL AND facility_id = $3)))
+            OR EXISTS (SELECT 1 FROM prescriptions WHERE patient_user_id = $1 AND (doctor_user_id = $2 OR ($3::uuid IS NOT NULL AND facility_id = $3)))
+            OR EXISTS (SELECT 1 FROM lab_orders WHERE patient_user_id = $1 AND (ordered_by_doctor_id = $2 OR ($3::uuid IS NOT NULL AND facility_id = $3)))
+            OR EXISTS (SELECT 1 FROM clinical_media_objects WHERE patient_user_id = $1 AND uploaded_by_user_id = $2)
+            OR EXISTS (SELECT 1 FROM medical_invoices WHERE patient_user_id = $1 AND (issued_by_user_id = $2 OR ($3::uuid IS NOT NULL AND facility_id = $3)))
+            OR EXISTS (SELECT 1 FROM patient_medical_profiles WHERE user_id = $1 AND (primary_doctor_user_id = $2 OR ($3::uuid IS NOT NULL AND preferred_facility_id = $3)))`,
+        [patient.id, actor.sub, actor.facilityId],
+      );
+      if ((relRes.rowCount ?? 0) === 0) {
+        throw new MedicalPlatformForbiddenError(
+          "NO_CARE_RELATIONSHIP_WITH_PATIENT",
+        );
+      }
+    }
   }
 
   return {
@@ -527,6 +573,14 @@ export async function createMedicalServiceScoped(
         "Cannot publish medical services for facilities outside your assigned country.",
       );
     }
+    if (
+      actor.role !== "OPS_ADMIN" &&
+      (!actor.facilityId || actor.facilityId !== facility.id)
+    ) {
+      throw new MedicalPlatformForbiddenError(
+        "Cannot publish medical services for facilities outside your assigned workplace.",
+      );
+    }
 
     const currencyCode = resolveCountryPack(facility.countryCode).currencyCode;
     const insertRes = await client.query<{ id: string }>(
@@ -661,6 +715,14 @@ export async function createMedicalInvoiceAtomic(
     if (actor.role !== "OPS_ADMIN" && facility.countryCode !== actor.countryCode) {
       throw new MedicalPlatformForbiddenError(
         "Cannot issue invoices for facilities outside your assigned country.",
+      );
+    }
+    if (
+      actor.role !== "OPS_ADMIN" &&
+      (!actor.facilityId || actor.facilityId !== facility.id)
+    ) {
+      throw new MedicalPlatformForbiddenError(
+        "Cannot issue invoices for facilities outside your assigned workplace.",
       );
     }
 
@@ -846,6 +908,12 @@ export async function listMedicalInvoicesScoped(
     throw new MedicalPlatformForbiddenError("CROSS_COUNTRY_FORBIDDEN");
   }
 
+  const isScopedStaff = !isSelfOnly && actor.role !== "OPS_ADMIN";
+  const isPractitioner = actor.role === "DOCTOR" || actor.role === "NURSE";
+  if (isScopedStaff && !isPractitioner && !actor.facilityId) {
+    return [];
+  }
+
   const res = await pool.query(
     `SELECT ${INVOICE_SELECT_COLUMNS}
      FROM medical_invoices i
@@ -854,9 +922,22 @@ export async function listMedicalInvoicesScoped(
      WHERE ($1::text IS NULL OR i.country_code = $1)
        AND ($2::uuid IS NULL OR i.patient_user_id = $2)
        AND ($3::text IS NULL OR i.status = $3)
+       AND (
+         $5::boolean = FALSE
+         OR ($6::uuid IS NOT NULL AND i.facility_id = $6)
+         OR ($7::uuid IS NOT NULL AND i.issued_by_user_id = $7)
+       )
      ORDER BY i.created_at DESC
      LIMIT $4`,
-    [effectiveCountry, effectivePatientId, query.status ?? null, query.limit],
+    [
+      effectiveCountry,
+      effectivePatientId,
+      query.status ?? null,
+      query.limit,
+      isScopedStaff,
+      isScopedStaff ? actor.facilityId : null,
+      isPractitioner ? actor.sub : null,
+    ],
   );
 
   return res.rows.map((row) => MedicalInvoiceSummarySchema.parse(row));
@@ -868,6 +949,14 @@ export async function payMedicalInvoiceAtomic(
   actor: AuthTokenClaims,
   input: PayMedicalInvoiceInput,
 ): Promise<MedicalInvoiceSummary> {
+  if (
+    actor.role !== "CLINIC_STAFF" &&
+    actor.role !== "HOSPITAL_ADMIN" &&
+    actor.role !== "OPS_ADMIN"
+  ) {
+    throw new MedicalPlatformForbiddenError("STAFF_SETTLEMENT_REQUIRED");
+  }
+
   const client: PoolClient = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -876,6 +965,7 @@ export async function payMedicalInvoiceAtomic(
       id: string;
       countryCode: string;
       patientUserId: string;
+      facilityId: string;
       status: string;
       invoiceNumber: string;
       patientPayableMinor: number;
@@ -884,6 +974,7 @@ export async function payMedicalInvoiceAtomic(
          id,
          country_code AS "countryCode",
          patient_user_id AS "patientUserId",
+         facility_id AS "facilityId",
          status,
          invoice_number AS "invoiceNumber",
          patient_payable_minor AS "patientPayableMinor"
@@ -898,22 +989,13 @@ export async function payMedicalInvoiceAtomic(
       throw new MedicalPlatformNotFoundError("INVOICE_NOT_FOUND");
     }
 
-    if (
-      (actor.role === "PATIENT" || actor.role === "CAREGIVER") &&
-      current.patientUserId !== actor.sub
-    ) {
-      throw new MedicalPlatformForbiddenError(
-        "Patients can only settle their own medical invoices.",
-      );
-    }
-
-    if (
-      actor.role !== "OPS_ADMIN" &&
-      actor.role !== "PATIENT" &&
-      actor.role !== "CAREGIVER" &&
-      current.countryCode !== actor.countryCode
-    ) {
-      throw new MedicalPlatformForbiddenError("CROSS_COUNTRY_FORBIDDEN");
+    if (actor.role !== "OPS_ADMIN") {
+      if (current.countryCode !== actor.countryCode) {
+        throw new MedicalPlatformForbiddenError("CROSS_COUNTRY_FORBIDDEN");
+      }
+      if (!actor.facilityId || current.facilityId !== actor.facilityId) {
+        throw new MedicalPlatformForbiddenError("FACILITY_SCOPE_FORBIDDEN");
+      }
     }
 
     if (current.status === "VOID" || current.status === "REFUNDED") {

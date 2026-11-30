@@ -6,6 +6,7 @@ import type {
   ComponentPropsWithoutRef,
   InputHTMLAttributes,
   ReactNode,
+  TextareaHTMLAttributes,
 } from "react";
 import type { AuthResponse } from "@medisync/contracts";
 import { LogOut, RefreshCw, UserCheck } from "lucide-react";
@@ -36,17 +37,17 @@ export type UiButtonSize = "sm" | "md" | "lg";
 
 const BUTTON_VARIANTS: Record<UiButtonVariant, string> = {
   primary:
-    "bg-[#0066CC] text-white border border-[#0058B0] shadow-[0_6px_16px_-6px_rgba(0,102,204,0.35)] hover:bg-[#0052A3]",
+    "bg-[#0B192C] text-white border border-[#0B192C] shadow-[0_6px_16px_-8px_rgba(11,25,44,0.28)] hover:bg-[#172A45]",
   obsidian:
     "bg-[#0B192C] text-white border border-[#0B192C] hover:bg-[#172A45]",
   phosphor:
-    "bg-[#0066CC] text-white border border-[#0058B0] shadow-[0_6px_16px_-6px_rgba(0,102,204,0.35)] hover:bg-[#0052A3]",
+    "bg-[#0066CC] text-white border border-[#0058B0] shadow-[0_6px_16px_-6px_rgba(0,102,204,0.35)] hover:bg-[#0B192C]",
   secondary:
-    "border border-slate-200 bg-slate-100 text-[#0B192C] hover:bg-slate-200/80",
+    "border border-slate-200/85 bg-slate-100 text-[#0B192C] hover:bg-slate-200/80",
   outline:
-    "border border-slate-200 bg-white text-[#0B192C] hover:border-[#0066CC] hover:bg-slate-50",
+    "border border-slate-200/85 bg-white text-[#0B192C] hover:border-slate-300 hover:bg-slate-50",
   chassis:
-    "border border-slate-200 bg-white text-[#0B192C] hover:border-[#0066CC] hover:bg-slate-50",
+    "border border-slate-200/85 bg-white text-[#0B192C] hover:border-slate-300 hover:bg-slate-50",
   danger:
     "bg-[#DC2626] text-white border border-[#B91C1C] hover:bg-[#B91C1C]",
   ghost:
@@ -71,7 +72,7 @@ function buttonClassNames({
   pill?: boolean | undefined;
   className?: string | undefined;
 }) {
-  return `inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${pill ? "rounded-full" : "rounded-xl"} font-semibold tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0066CC]/30 disabled:pointer-events-none disabled:opacity-50 ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`;
+  return `inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${pill ? "rounded-full" : "rounded-xl"} font-semibold tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B192C]/20 disabled:pointer-events-none disabled:opacity-50 ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`;
 }
 
 interface UiButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -124,7 +125,19 @@ export function UiInput({
 }: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
-      className={`h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-[#0B192C] placeholder:text-slate-400 focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/15 disabled:bg-slate-100 disabled:text-slate-500 ${className}`}
+      className={`h-10 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3.5 text-sm text-[#0B192C] placeholder:text-slate-400 transition-colors hover:border-slate-300 focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06] disabled:bg-slate-100 disabled:text-slate-400 ${className}`}
+      {...rest}
+    />
+  );
+}
+
+export function UiTextarea({
+  className = "",
+  ...rest
+}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      className={`min-h-[84px] w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3.5 py-2.5 text-sm text-[#0B192C] placeholder:text-slate-400 transition-colors hover:border-slate-300 focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06] disabled:bg-slate-100 disabled:text-slate-400 ${className}`}
       {...rest}
     />
   );
@@ -184,7 +197,7 @@ export function UiSwitch({
 export type UiBadgeTone = "teal" | "emerald" | "amber" | "red" | "slate";
 
 const BADGE_TONES: Record<UiBadgeTone, string> = {
-  teal: "border border-sky-200/80 bg-sky-50 text-[#0052A3]",
+  teal: "border border-sky-200/80 bg-sky-50 text-[#0B192C]",
   emerald: "border border-emerald-200/80 bg-emerald-50 text-emerald-800",
   amber: "border border-amber-200/80 bg-amber-50 text-amber-800",
   red: "border border-rose-200/80 bg-rose-50 text-rose-700",
@@ -222,7 +235,7 @@ export function SectionCard({
 }) {
   return (
     <section
-      className={`rounded-2xl border border-slate-200/85 bg-white p-4 shadow-[0_2px_16px_-8px_rgba(11,25,44,0.06)] sm:p-5 ${className}`}
+      className={`rounded-2xl bg-white p-4 ring-1 ring-slate-900/[0.06] shadow-[0_2px_16px_-8px_rgba(11,25,44,0.06)] sm:p-5 ${className}`}
     >
       {title || actions ? (
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -272,7 +285,7 @@ export function StatStrip({
       {items.map((item) => {
         const valueColor =
           item.tone === "emerald"
-            ? "text-[#0F9D88]"
+            ? "text-emerald-700"
             : item.tone === "amber"
               ? "text-amber-700"
               : item.tone === "crimson"
@@ -280,17 +293,17 @@ export function StatStrip({
                 : "text-[#0B192C]";
         const dotColor =
           item.tone === "emerald"
-            ? "bg-[#0F9D88]"
+            ? "bg-emerald-500"
             : item.tone === "amber"
               ? "bg-amber-500"
               : item.tone === "crimson"
                 ? "bg-[#DC2626]"
-                : "bg-[#0066CC]";
+                : "bg-[#0B192C]";
 
         return (
           <article
             key={item.label}
-            className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white px-4 py-3 shadow-[0_2px_12px_-6px_rgba(11,25,44,0.06)]"
+            className="flex flex-col justify-between rounded-2xl bg-white px-4 py-3 ring-1 ring-slate-900/[0.06] shadow-[0_2px_12px_-6px_rgba(11,25,44,0.06)]"
           >
             <div className="flex items-center justify-between gap-2">
               <p className="truncate text-[11px] font-medium text-slate-500">
@@ -327,7 +340,7 @@ export function KpiMetricTile({
 }: StatStripItem) {
   const valueColor =
     tone === "emerald"
-      ? "text-[#0F9D88]"
+      ? "text-emerald-700"
       : tone === "amber"
         ? "text-amber-700"
         : tone === "crimson"
@@ -335,7 +348,7 @@ export function KpiMetricTile({
           : "text-[#0B192C]";
 
   return (
-    <article className="rounded-2xl border border-slate-200/85 bg-white px-4 py-3 shadow-[0_2px_12px_-6px_rgba(11,25,44,0.06)]">
+    <article className="rounded-2xl bg-white px-4 py-3 ring-1 ring-slate-900/[0.06] shadow-[0_2px_12px_-6px_rgba(11,25,44,0.06)]">
       <p className="truncate text-[11px] font-medium text-slate-500">
         {label}
       </p>
@@ -376,7 +389,7 @@ export function UiTabBar<T extends string>({
       <div
         role="tablist"
         aria-label={ariaLabel}
-        className="atlas-no-scrollbar flex max-w-full snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white p-1 pe-6 shadow-2xs lg:flex-wrap lg:overflow-visible lg:pe-1"
+        className="atlas-no-scrollbar flex max-w-full snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-1 pe-6 shadow-2xs lg:flex-wrap lg:overflow-visible lg:pe-1"
       >
         {tabs.map((tab) => {
           const selected = tab.id === activeTab;
@@ -389,8 +402,8 @@ export function UiTabBar<T extends string>({
               onClick={() => onSelect(tab.id)}
               className={
                 selected
-                  ? "inline-flex min-h-[34px] shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0066CC] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-transform duration-100 hover:bg-[#0052A3] active:scale-[0.97]"
-                  : "inline-flex min-h-[34px] shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-xl bg-transparent px-3 py-1.5 text-xs font-medium text-slate-600 transition-transform duration-100 hover:bg-slate-100 hover:text-[#0B192C] active:scale-[0.97]"
+                  ? "inline-flex min-h-[34px] shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0B192C] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-transform duration-100 hover:bg-[#172A45] active:scale-[0.97]"
+                  : "inline-flex min-h-[34px] shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-xl bg-transparent px-3 py-1.5 text-xs font-medium text-slate-600 transition-transform duration-100 hover:bg-white hover:text-[#0B192C] active:scale-[0.97]"
               }
             >
               {tab.icon}
@@ -452,15 +465,15 @@ export function SessionAccountBar({
     return (
       <div
         dir={isRtl ? "rtl" : "ltr"}
-        className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200/85 bg-white px-4 py-2.5"
+        className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-white px-4 py-2.5 ring-1 ring-slate-900/[0.06]"
       >
         <div className="flex min-w-0 items-center gap-2 text-xs text-slate-600">
-          <UserCheck className="h-4 w-4 shrink-0 text-[#0066CC]" aria-hidden="true" />
+          <UserCheck className="h-4 w-4 shrink-0 text-[#0B192C]" aria-hidden="true" />
           <span className="truncate">{resolvedPrompt}</span>
         </div>
         <Link
           href={resolvedPortalHref}
-          className="inline-flex h-8 shrink-0 items-center rounded-xl bg-[#0066CC] px-3.5 text-xs font-semibold text-white hover:bg-[#0052A3]"
+          className="inline-flex h-8 shrink-0 items-center rounded-full bg-[#0B192C] px-4 text-xs font-semibold text-white transition hover:bg-[#172A45]"
         >
           {labels.signInPortal}
         </Link>
@@ -478,10 +491,10 @@ export function SessionAccountBar({
   return (
     <div
       dir={isRtl ? "rtl" : "ltr"}
-      className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 ${
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-2.5 ring-1 ${
         isPendingStaff
-          ? "border-amber-200 bg-amber-50/70"
-          : "border-slate-200/85 bg-white"
+          ? "bg-amber-50/70 ring-amber-200"
+          : "bg-white ring-slate-900/[0.06]"
       }`}
     >
       <div className="flex min-w-0 items-center gap-2.5">
@@ -498,7 +511,7 @@ export function SessionAccountBar({
           <span
             aria-hidden="true"
             className={`h-2 w-2 shrink-0 rounded-full ${
-              isPendingStaff ? "bg-amber-500" : "bg-[#0F9D88]"
+              isPendingStaff ? "bg-amber-500" : "bg-emerald-500"
             }`}
           />
         </div>
@@ -509,7 +522,7 @@ export function SessionAccountBar({
           href={resolvedPortalHref}
           aria-label={labels.switchAccount}
           title={labels.switchAccount}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-[#FAFBFD] text-slate-600 hover:border-[#0066CC] hover:text-[#0066CC]"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/85 bg-[#FAFBFD] text-slate-600 hover:border-slate-300 hover:text-[#0B192C]"
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
@@ -519,7 +532,7 @@ export function SessionAccountBar({
             onClick={onSignOut}
             aria-label={labels.signOut}
             title={labels.signOut}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-rose-300 hover:bg-rose-50 hover:text-[#DC2626]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/85 bg-white text-slate-600 hover:border-rose-300 hover:bg-rose-50 hover:text-[#DC2626]"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           </button>

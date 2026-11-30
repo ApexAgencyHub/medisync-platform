@@ -17,7 +17,7 @@ import {
   DIRECTORY_CACHE_GEN_KEY,
   withGenerationCache,
 } from "../../shared/redis/cache.js";
-import { isSimulatedCardAllowed } from "../../shared/payments/psp.js";
+import { readOptionalEnvBool } from "../../shared/env.js";
 import { authenticateRequest } from "../foundation/index.js";
 import {
   createMedicalInvoiceAtomic,
@@ -96,12 +96,8 @@ const INVOICE_ISSUER_ROLES: readonly UserRole[] = [
 ];
 
 const INVOICE_PAYER_ROLES: readonly UserRole[] = [
-  "PATIENT",
-  "CAREGIVER",
   "CLINIC_STAFF",
   "HOSPITAL_ADMIN",
-  "PHARMACIST",
-  "LAB_TECH",
   "OPS_ADMIN",
 ];
 
@@ -488,7 +484,7 @@ export async function registerMedicalPlatformRoutes(
         reply,
         authDeps,
         INVOICE_PAYER_ROLES,
-        { requireVerifiedProvider: Boolean(deps.requireProviderVerification) },
+        { requireVerifiedProvider: true },
       );
       if (!claims) return;
 
@@ -498,14 +494,21 @@ export async function registerMedicalPlatformRoutes(
         return reply.status(400).send({ error: "INVALID_PAYMENT_PAYLOAD" });
       }
 
+      const simulatedInvoiceAllowed =
+        process.env.NODE_ENV !== "production" &&
+        (deps.allowSimulatedPayments !== undefined
+          ? deps.allowSimulatedPayments === true
+          : readOptionalEnvBool("ALLOW_SIMULATED_PAYMENTS") === true);
+
       if (
-        body.data.paymentMethod === "CARD" &&
-        !isSimulatedCardAllowed(deps.allowSimulatedPayments)
+        (body.data.paymentMethod === "CARD" ||
+          body.data.paymentMethod === "MOBILE_WALLET") &&
+        !simulatedInvoiceAllowed
       ) {
-        return reply.status(403).send({
+        return reply.status(402).send({
           error: "PAYMENT_PROVIDER_REQUIRED",
           message:
-            "Direct card settlement without PSP webhook verification is disabled in production.",
+            "Direct card or mobile-wallet invoice settlement requires PSP webhook verification unless ALLOW_SIMULATED_PAYMENTS=true in non-production.",
         });
       }
 

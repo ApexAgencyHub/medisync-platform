@@ -282,7 +282,7 @@ export async function registerClinicalRoutes(
         reply,
         { authSecret: deps.authSecret, pool: deps.pool, redis: deps.redis },
         PHARMACIST_ROLES,
-        { requireVerifiedProvider: deps.requireProviderVerification },
+        { requireVerifiedProvider: true },
       );
       if (!claims) return;
 

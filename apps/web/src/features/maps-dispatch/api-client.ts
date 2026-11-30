@@ -6,6 +6,7 @@ import {
   FacilityOperationalStatusResponseSchema,
   FacilityViewportResponseSchema,
   NearbyDriversResponseSchema,
+  WsTicketResponseSchema,
   type CreateDispatchRequestInput,
   type DeclineDispatchResponse,
   type DispatchListResponse,
@@ -18,9 +19,24 @@ import {
   type NearbyDriversResponse,
   type UpdateFacilityOperationalStatusInput,
   type ViewportFacilityItem,
+  type WsTicketResponse,
 } from "@medisync/contracts";
 import { requestTyped, type ApiResult } from "@/shared/api/http-client";
 import type { ViewportBox } from "./presets";
+
+export async function requestDispatchWsTicket(
+  apiBaseUrl: string,
+  token: string,
+): Promise<ApiResult<WsTicketResponse>> {
+  return requestTyped(
+    `${apiBaseUrl}/v1/dispatch/ws-ticket`,
+    {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+    },
+    WsTicketResponseSchema,
+  );
+}
 
 export async function queryViewportFacilities(
   apiBaseUrl: string,

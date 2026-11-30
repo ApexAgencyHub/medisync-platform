@@ -4,6 +4,8 @@ const OSRM_TIMEOUT_MS = 2800;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 400;
 const MAX_ROUTE_KM = 500;
+const ROUTE_RATE_WINDOW_MS = 60_000;
+const ROUTE_RATE_MAX_REQUESTS = 90;
 
 interface CachedRoute {
   coordinates: ReadonlyArray<readonly [number, number]>;
@@ -15,6 +17,27 @@ interface CachedRoute {
 
 const routeCache = new Map<string, CachedRoute>();
 const inFlightRoutes = new Map<string, Promise<CachedRoute>>();
+const routeIpWindow = new Map<string, { count: number; resetAtMs: number }>();
+
+function checkRouteRateLimit(request: Request): number | null {
+  const fwd = request.headers.get("x-forwarded-for");
+  const ip =
+    (fwd ? fwd.split(",")[0]?.trim() : null) ??
+    request.headers.get("x-real-ip")?.trim() ??
+    "local";
+  const nowMs = Date.now();
+  const existing = routeIpWindow.get(ip);
+  if (!existing || existing.resetAtMs <= nowMs) {
+    if (routeIpWindow.size > 2000) routeIpWindow.clear();
+    routeIpWindow.set(ip, { count: 1, resetAtMs: nowMs + ROUTE_RATE_WINDOW_MS });
+    return null;
+  }
+  existing.count += 1;
+  if (existing.count > ROUTE_RATE_MAX_REQUESTS) {
+    return Math.max(1, Math.ceil((existing.resetAtMs - nowMs) / 1000));
+  }
+  return null;
+}
 
 function storeRouteCache(key: string, entry: CachedRoute): void {
   if (routeCache.size >= MAX_CACHE_ENTRIES) {
@@ -65,6 +88,14 @@ function buildManhattanFallbackRoute(
  * quantized in-memory caching so map panning/zooming never hammers upstream routers.
  */
 export async function GET(request: Request): Promise<Response> {
+  const retryAfterSec = checkRouteRateLimit(request);
+  if (retryAfterSec !== null) {
+    return NextResponse.json(
+      { error: "ROUTE_RATE_LIMITED" },
+      { status: 429, headers: { "Retry-After": String(retryAfterSec) } },
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const fromLat = parseCoord(searchParams.get("fromLat"), -90, 90);
   const fromLng = parseCoord(searchParams.get("fromLng"), -180, 180);

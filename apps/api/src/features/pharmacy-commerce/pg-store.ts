@@ -27,6 +27,11 @@ import {
   createSigV4PresignedUrl,
   type S3PresignConfig,
 } from "../../shared/storage/s3-presign.js";
+import { readOptionalEnvPositiveInt } from "../../shared/env.js";
+import {
+  bumpCacheGeneration,
+  DIRECTORY_CACHE_GEN_KEY,
+} from "../../shared/redis/cache.js";
 import { appendAuditLog, type AuthTokenClaims } from "../foundation/index.js";
 import {
   createDispatchRequest,
@@ -218,7 +223,18 @@ export async function createPharmacyProduct(
   input: CreatePharmacyProductInput,
   s3Config?: S3PresignConfig,
 ): Promise<PharmacyProductSummary> {
-  const targetFacilityId = input.facilityId ?? actor.facilityId;
+  if (actor.role !== "OPS_ADMIN") {
+    if (!actor.facilityId) {
+      throw new PharmacyForbiddenError("PHARMACY_FACILITY_REQUIRED");
+    }
+    if (input.facilityId && input.facilityId !== actor.facilityId) {
+      throw new PharmacyForbiddenError("PHARMACY_FACILITY_SCOPE_FORBIDDEN");
+    }
+  }
+  const targetFacilityId =
+    actor.role === "OPS_ADMIN"
+      ? (input.facilityId ?? actor.facilityId)
+      : actor.facilityId;
   if (!targetFacilityId) {
     throw new PharmacyBadRequestError("PHARMACY_FACILITY_REQUIRED");
   }
@@ -344,6 +360,12 @@ export async function updatePharmacyProductStock(
     throw new PharmacyForbiddenError(
       "Cross-country pharmacy stock updates are forbidden.",
     );
+  }
+  if (
+    actor.role !== "OPS_ADMIN" &&
+    (!actor.facilityId || existing.facilityId !== actor.facilityId)
+  ) {
+    throw new PharmacyForbiddenError("PHARMACY_FACILITY_SCOPE_FORBIDDEN");
   }
 
   const nextGeneric =
@@ -475,7 +497,132 @@ async function fetchOrderById(
   });
 }
 
-export async function createPharmacyOrderAtomic(
+export const DEFAULT_UNPAID_ORDER_TTL_MINUTES = 30;
+const LAZY_SWEEP_MIN_INTERVAL_MS = 60_000;
+let lastUnpaidOrderSweepMs = 0;
+
+/**
+ * Cancels stale PENDING_PAYMENT pharmacy orders older than ttlMinutes and atomically
+ * restores reserved inventory (and frees any attached prescription_id).
+ */
+export async function expireStaleUnpaidOrders(
+  pool: Pool,
+  ttlMinutes?: number,
+  redis?: Redis,
+): Promise<number> {
+  const effectiveTtlMinutes =
+    ttlMinutes !== undefined && ttlMinutes > 0
+      ? Math.floor(ttlMinutes)
+      : (readOptionalEnvPositiveInt("PHARMACY_UNPAID_ORDER_TTL_MINUTES") ??
+        DEFAULT_UNPAID_ORDER_TTL_MINUTES);
+
+  const client = await pool.connect();
+  let expiredCount = 0;
+
+  try {
+    await client.query("BEGIN");
+
+    const staleOrdersRes = await client.query<{
+      id: string;
+      countryCode: string;
+      patientUserId: string;
+    }>(
+      `SELECT
+         id,
+         country_code AS "countryCode",
+         patient_user_id AS "patientUserId"
+       FROM pharmacy_orders
+       WHERE status = 'PENDING_PAYMENT'
+         AND paid_at IS NULL
+         AND created_at < NOW() - ($1::int * INTERVAL '1 minute')
+       ORDER BY created_at ASC
+       LIMIT 100
+       FOR UPDATE SKIP LOCKED`,
+      [effectiveTtlMinutes],
+    );
+
+    if (staleOrdersRes.rows.length === 0) {
+      await client.query("COMMIT");
+      return 0;
+    }
+
+    const expiredOrderIds = staleOrdersRes.rows.map((r) => r.id);
+    const itemsRes = await client.query<{
+      productId: string;
+      qty: number;
+    }>(
+      `SELECT
+         product_id AS "productId",
+         SUM(quantity)::int AS qty
+       FROM pharmacy_order_items
+       WHERE order_id = ANY($1::uuid[])
+       GROUP BY product_id
+       ORDER BY product_id ASC`,
+      [expiredOrderIds],
+    );
+
+    if (itemsRes.rows.length > 0) {
+      const productIds = itemsRes.rows.map((r) => r.productId);
+      const qtys = itemsRes.rows.map((r) => r.qty);
+      await client.query(
+        `SELECT id
+         FROM pharmacy_products
+         WHERE id = ANY($1::uuid[])
+         ORDER BY id ASC
+         FOR UPDATE`,
+        [productIds],
+      );
+      await client.query(
+        `UPDATE pharmacy_products AS p
+         SET stock_qty = p.stock_qty + v.qty,
+             updated_at = NOW()
+         FROM unnest($1::uuid[], $2::int[]) AS v(id, qty)
+         WHERE p.id = v.id`,
+        [productIds, qtys],
+      );
+    }
+
+    await client.query(
+      `UPDATE pharmacy_orders
+       SET status = 'CANCELLED',
+           updated_at = NOW()
+       WHERE id = ANY($1::uuid[])`,
+      [expiredOrderIds],
+    );
+
+    for (const stale of staleOrdersRes.rows) {
+      await appendAuditLog(client, {
+        countryCode: stale.countryCode,
+        actorId: stale.patientUserId,
+        actorRole: "PATIENT",
+        action: "PHARMACY_ORDER_EXPIRED_UNPAID",
+        resourceType: "pharmacy_order",
+        resourceId: stale.id,
+        metadata: {
+          ttlMinutes: effectiveTtlMinutes,
+          reason: "UNPAID_HOLD_TTL_EXPIRED",
+        },
+      });
+    }
+
+    await client.query("COMMIT");
+    expiredCount = expiredOrderIds.length;
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
+  }
+
+  if (expiredCount > 0 && redis) {
+    await bumpCacheGeneration(redis, DIRECTORY_CACHE_GEN_KEY).catch(
+      () => undefined,
+    );
+  }
+  return expiredCount;
+}
+
+async function createPharmacyOrderTx(
   pool: Pool,
   actor: AuthTokenClaims,
   input: CreatePharmacyOrderInput,
@@ -622,12 +769,13 @@ export async function createPharmacyOrderAtomic(
       });
     }
 
-    if (requiresRx) {
-      if (!input.prescriptionId) {
-        throw new PharmacyBadRequestError(
-          "PRESCRIPTION_REQUIRED_FOR_RX_ITEMS",
-        );
-      }
+    if (requiresRx && !input.prescriptionId) {
+      throw new PharmacyBadRequestError(
+        "PRESCRIPTION_REQUIRED_FOR_RX_ITEMS",
+      );
+    }
+
+    if (input.prescriptionId) {
       const rxRes = await client.query<{
         id: string;
         countryCode: string;
@@ -641,7 +789,8 @@ export async function createPharmacyOrderAtomic(
            status
          FROM prescriptions
          WHERE id = $1
-         LIMIT 1`,
+         LIMIT 1
+         FOR UPDATE`,
         [input.prescriptionId],
       );
       const rx = rxRes.rows[0];
@@ -653,13 +802,22 @@ export async function createPharmacyOrderAtomic(
           "Prescription country does not match pharmacy country.",
         );
       }
-      if (
-        (actor.role === "PATIENT" || actor.role === "CAREGIVER") &&
-        rx.patientUserId !== actor.sub
-      ) {
+      if (rx.patientUserId !== actor.sub) {
         throw new PharmacyForbiddenError(
           "Cannot attach another patient's prescription.",
         );
+      }
+
+      const existingRxOrderRes = await client.query<{ id: string }>(
+        `SELECT id
+         FROM pharmacy_orders
+         WHERE prescription_id = $1
+           AND status <> 'CANCELLED'
+         LIMIT 1`,
+        [rx.id],
+      );
+      if ((existingRxOrderRes.rowCount ?? 0) > 0) {
+        throw new PharmacyConflictError("PRESCRIPTION_ALREADY_USED");
       }
     }
 
@@ -784,6 +942,47 @@ export async function createPharmacyOrderAtomic(
   return order;
 }
 
+export async function createPharmacyOrderAtomic(
+  pool: Pool,
+  actor: AuthTokenClaims,
+  input: CreatePharmacyOrderInput,
+  options?: {
+    redis?: Redis | undefined;
+    unpaidOrderTtlMinutes?: number | undefined;
+  },
+): Promise<PharmacyOrderSummary> {
+  const nowMs = Date.now();
+  if (nowMs - lastUnpaidOrderSweepMs > LAZY_SWEEP_MIN_INTERVAL_MS) {
+    lastUnpaidOrderSweepMs = nowMs;
+    await expireStaleUnpaidOrders(
+      pool,
+      options?.unpaidOrderTtlMinutes,
+      options?.redis,
+    ).catch(() => 0);
+  }
+
+  try {
+    return await createPharmacyOrderTx(pool, actor, input);
+  } catch (err) {
+    if (
+      err instanceof PharmacyConflictError &&
+      (err.message.startsWith("INSUFFICIENT_STOCK:") ||
+        err.message === "PRESCRIPTION_ALREADY_USED")
+    ) {
+      const released = await expireStaleUnpaidOrders(
+        pool,
+        options?.unpaidOrderTtlMinutes,
+        options?.redis,
+      ).catch(() => 0);
+      if (released > 0) {
+        lastUnpaidOrderSweepMs = Date.now();
+        return await createPharmacyOrderTx(pool, actor, input);
+      }
+    }
+    throw err;
+  }
+}
+
 export async function confirmPharmacyOrderPayment(
   pool: Pool,
   redis: Redis,
@@ -837,13 +1036,15 @@ export async function confirmPharmacyOrderPayment(
     if (!existing) {
       throw new PharmacyNotFoundError("Pharmacy order not found.");
     }
-    const isStaffSameCountry =
+    const isStaffSameFacility =
       (actor.role === "PHARMACIST" || actor.role === "HOSPITAL_ADMIN") &&
-      existing.countryCode === actor.countryCode;
+      existing.countryCode === actor.countryCode &&
+      actor.facilityId !== null &&
+      existing.facilityId === actor.facilityId;
     if (
       actor.role !== "OPS_ADMIN" &&
       existing.patientUserId !== actor.sub &&
-      !isStaffSameCountry
+      !isStaffSameFacility
     ) {
       throw new PharmacyForbiddenError(
         "You are not authorized to confirm payment for this order.",
@@ -852,6 +1053,21 @@ export async function confirmPharmacyOrderPayment(
 
     if (existing.status !== "PENDING_PAYMENT") {
       throw new PharmacyConflictError("ORDER_NOT_PENDING_PAYMENT");
+    }
+
+    if (input.paymentMethod === "INSURANCE_COPAY") {
+      const insRes = await client.query<{ id: string }>(
+        `SELECT id
+         FROM patient_insurance_policies
+         WHERE user_id = $1
+           AND verification_status = 'VERIFIED'
+           AND (valid_until IS NULL OR valid_until >= CURRENT_DATE)
+         LIMIT 1`,
+        [existing.patientUserId],
+      );
+      if (insRes.rowCount === 0) {
+        throw new PharmacyBadRequestError("INSURANCE_POLICY_REQUIRED");
+      }
     }
 
     const receiptNumber = `REC-${existing.countryCode}-${crypto
@@ -958,6 +1174,17 @@ export async function listPharmacyOrdersScoped(
       : actor.countryCode;
   const patientOnly =
     actor.role === "PATIENT" || actor.role === "CAREGIVER" ? actor.sub : null;
+  const facilityOnly =
+    actor.role === "PHARMACIST" || actor.role === "HOSPITAL_ADMIN"
+      ? actor.facilityId
+      : null;
+  if (
+    (actor.role === "PHARMACIST" || actor.role === "HOSPITAL_ADMIN") &&
+    !facilityOnly
+  ) {
+    return [];
+  }
+  const driverOnly = actor.role === "DRIVER" ? actor.sub : null;
 
   const ordersRes = await pool.query<Record<string, unknown>>(
     `SELECT
@@ -989,9 +1216,26 @@ export async function listPharmacyOrdersScoped(
      WHERE ($1::text IS NULL OR o.country_code = $1)
        AND ($2::uuid IS NULL OR o.patient_user_id = $2)
        AND ($3::text IS NULL OR o.status = $3)
+       AND ($5::uuid IS NULL OR o.facility_id = $5)
+       AND (
+         $6::uuid IS NULL
+         OR EXISTS (
+           SELECT 1
+           FROM dispatch_requests dr
+           WHERE dr.id = o.dispatch_request_id
+             AND dr.driver_user_id = $6
+         )
+       )
      ORDER BY o.created_at DESC
      LIMIT $4`,
-    [effectiveCountry, patientOnly, query.status ?? null, query.limit ?? 50],
+    [
+      effectiveCountry,
+      patientOnly,
+      query.status ?? null,
+      query.limit ?? 50,
+      facilityOnly,
+      driverOnly,
+    ],
   );
 
   if (ordersRes.rows.length === 0) return [];
@@ -1054,6 +1298,7 @@ export async function updatePharmacyOrderStatusAtomic(
       id: string;
       countryCode: string;
       patientUserId: string;
+      facilityId: string;
       status: string;
       dispatchRequestId: string | null;
     }>(
@@ -1061,6 +1306,7 @@ export async function updatePharmacyOrderStatusAtomic(
          id,
          country_code AS "countryCode",
          patient_user_id AS "patientUserId",
+         facility_id AS "facilityId",
          status,
          dispatch_request_id AS "dispatchRequestId"
        FROM pharmacy_orders
@@ -1090,6 +1336,33 @@ export async function updatePharmacyOrderStatusAtomic(
       throw new PharmacyForbiddenError(
         "Cross-country order state updates are forbidden.",
       );
+    }
+    if (actor.role === "PHARMACIST" || actor.role === "HOSPITAL_ADMIN") {
+      if (!actor.facilityId || existing.facilityId !== actor.facilityId) {
+        throw new PharmacyForbiddenError("PHARMACY_FACILITY_SCOPE_FORBIDDEN");
+      }
+    } else if (actor.role === "DRIVER") {
+      if (
+        input.status !== "OUT_FOR_DELIVERY" &&
+        input.status !== "DELIVERED"
+      ) {
+        throw new PharmacyForbiddenError(
+          "Drivers may only update courier delivery progress.",
+        );
+      }
+      if (!existing.dispatchRequestId) {
+        throw new PharmacyForbiddenError("DRIVER_NOT_ASSIGNED_TO_ORDER");
+      }
+      const assignedRes = await client.query<{ driverUserId: string | null }>(
+        `SELECT driver_user_id AS "driverUserId"
+         FROM dispatch_requests
+         WHERE id = $1
+         LIMIT 1`,
+        [existing.dispatchRequestId],
+      );
+      if (assignedRes.rows[0]?.driverUserId !== actor.sub) {
+        throw new PharmacyForbiddenError("DRIVER_NOT_ASSIGNED_TO_ORDER");
+      }
     }
 
     if (
@@ -1421,7 +1694,7 @@ export async function settlePaymentWebhookAtomic(
           await client.query(
             `UPDATE pharmacy_orders
              SET status = 'PAID',
-                 payment_method = 'CARD_SIMULATED',
+                 payment_method = 'PSP_CARD',
                  payment_reference = $2,
                  receipt_number = $3,
                  paid_at = NOW(),

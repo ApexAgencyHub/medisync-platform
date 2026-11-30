@@ -165,8 +165,8 @@ export function DriverTabBar({
       aria-label="Driver dashboard sections"
       className={
         compact
-          ? "inline-flex h-9 items-center gap-0.5 rounded-full border border-[#D7E4F2] bg-white/97 p-1 shadow-[0_12px_30px_-8px_rgba(15,36,62,0.14)] backdrop-blur-xl xl:h-10"
-          : "grid grid-cols-3 gap-1 rounded-2xl border border-[#D7E4F2] bg-white p-1.5 shadow-[0_10px_28px_-10px_rgba(15,36,62,0.14)]"
+          ? "inline-flex h-9 items-center gap-0.5 rounded-full border border-slate-200/85 bg-white/97 p-1 shadow-[0_12px_30px_-8px_rgba(15,36,62,0.14)] backdrop-blur-xl xl:h-10"
+          : "grid grid-cols-3 gap-1 rounded-2xl border border-slate-200/85 bg-white p-1.5 shadow-[0_10px_28px_-10px_rgba(15,36,62,0.14)]"
       }
     >
       <button
@@ -181,7 +181,7 @@ export function DriverTabBar({
         } ${
           activeTab === "radar"
             ? "bg-[#0066CC] text-white shadow-xs"
-            : "text-[#4A627D] hover:bg-[#EBF4FF] hover:text-[#0052A3]"
+            : "text-slate-600 hover:bg-slate-100 hover:text-[#0B192C]"
         }`}
       >
         <Navigation className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -199,7 +199,7 @@ export function DriverTabBar({
         } ${
           activeTab === "trips"
             ? "bg-[#0066CC] text-white shadow-xs"
-            : "text-[#4A627D] hover:bg-[#EBF4FF] hover:text-[#0052A3]"
+            : "text-slate-600 hover:bg-slate-100 hover:text-[#0B192C]"
         }`}
       >
         <ClipboardList className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -217,7 +217,7 @@ export function DriverTabBar({
         } ${
           activeTab === "papers"
             ? "bg-[#0066CC] text-white shadow-xs"
-            : "text-[#4A627D] hover:bg-[#EBF4FF] hover:text-[#0052A3]"
+            : "text-slate-600 hover:bg-slate-100 hover:text-[#0B192C]"
         }`}
       >
         <FileCheck2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -281,12 +281,12 @@ export function DriverMissionStepper({
                   ? dispatch.urgency === "EMERGENCY"
                     ? "bg-[#DC2626]"
                     : "bg-[#0066CC]"
-                  : "bg-[#D7E4F2]"
+                  : "bg-[#E2E8F0]"
               }`}
             />
             <span
               className={`block truncate text-[9.5px] font-semibold ${
-                completed ? "text-[#0F243E]" : "text-[#87A0BC]"
+                completed ? "text-[#0B192C]" : "text-[#87A0BC]"
               }`}
             >
               {step.label}
@@ -331,7 +331,7 @@ export function DriverQueueFilterBar({
           className={`inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[10.5px] font-semibold transition ${
             value === opt.id
               ? "bg-[#0066CC] text-white"
-              : "border border-[#D7E4F2] bg-[#F3F8FD] text-slate-700 hover:bg-[#E1EBF2]"
+              : "border border-slate-200/85 bg-[#FAFBFD] text-slate-700 hover:bg-slate-100"
           }`}
         >
           <span>{opt.label}</span>
@@ -410,9 +410,9 @@ export function DriverTripsStatsPanel({
   );
 
   return (
-    <section className="space-y-3 rounded-2xl border border-[#D7E4F2] bg-white/96 p-4 shadow-[0_14px_34px_rgba(15,36,62,0.12)] backdrop-blur-xl">
+    <section className="space-y-3 rounded-2xl border border-slate-200/85 bg-white/96 p-4 shadow-[0_14px_34px_rgba(15,36,62,0.12)] backdrop-blur-xl">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-editorial text-xs font-bold uppercase tracking-wider text-[#2F4661]">
+        <h2 className="font-editorial text-xs font-bold uppercase tracking-wider text-slate-700">
           {c.statsTitle}
         </h2>
         {onClose ? (
@@ -420,7 +420,7 @@ export function DriverTripsStatsPanel({
             type="button"
             onClick={onClose}
             aria-label={c.closePanel}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F3F8FD] text-slate-500 transition hover:bg-[#E8F1FA] hover:text-slate-900"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FAFBFD] text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -428,32 +428,32 @@ export function DriverTripsStatsPanel({
       </div>
 
       <div className="grid grid-cols-2 gap-2 text-xs">
-        <div className="rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-3">
-          <p className="text-[10.5px] font-semibold text-[#556E89]">
+        <div className="rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-3">
+          <p className="text-[10.5px] font-semibold text-slate-500">
             {c.activeJobs}
           </p>
           <p className="mt-0.5 font-mono-tabular text-lg font-bold text-[#0066CC]">
             {activeCount}
           </p>
         </div>
-        <div className="rounded-xl border border-[#B2E5DC] bg-[#E6F7F4]/80 p-3">
-          <p className="text-[10.5px] font-semibold text-[#0B6B5C]">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3">
+          <p className="text-[10.5px] font-semibold text-emerald-700">
             {c.completedTrips}
           </p>
-          <p className="mt-0.5 font-mono-tabular text-lg font-bold text-[#0F9D88]">
+          <p className="mt-0.5 font-mono-tabular text-lg font-bold text-emerald-700">
             {completedMissions.length}
           </p>
         </div>
-        <div className="rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-3">
-          <p className="text-[10.5px] font-semibold text-[#556E89]">
+        <div className="rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-3">
+          <p className="text-[10.5px] font-semibold text-slate-500">
             {c.courierDrops}
           </p>
-          <p className="mt-0.5 font-mono-tabular text-lg font-bold text-[#0F243E]">
+          <p className="mt-0.5 font-mono-tabular text-lg font-bold text-[#0B192C]">
             {courierCount}
           </p>
         </div>
-        <div className="rounded-xl border border-[#BFDBFE] bg-[#EBF4FF]/80 p-3">
-          <p className="text-[10.5px] font-semibold text-[#0052A3]">
+        <div className="rounded-xl border border-slate-200 bg-slate-100/80 p-3">
+          <p className="text-[10.5px] font-semibold text-[#0B192C]">
             {c.beaconStatus}
           </p>
           <p className="mt-0.5 truncate text-xs font-bold text-[#0066CC]">
@@ -467,7 +467,7 @@ export function DriverTripsStatsPanel({
           {c.historyTitle} ({closedHistory.length})
         </h3>
         {closedHistory.length === 0 ? (
-          <p className="rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] p-3.5 text-xs text-slate-500">
+          <p className="rounded-xl bg-[#FAFBFD] border border-slate-200/85 p-3.5 text-xs text-slate-500">
             {c.historyEmpty}
           </p>
         ) : (
@@ -475,7 +475,7 @@ export function DriverTripsStatsPanel({
             {closedHistory.slice(0, 12).map((trip) => (
               <li
                 key={trip.id}
-                className="space-y-1 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] p-3 text-xs"
+                className="space-y-1 rounded-xl bg-[#FAFBFD] border border-slate-200/85 p-3 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1.5">
@@ -539,7 +539,7 @@ export function DriverCredentialsPanel({
   const c = DRIVER_UI_COPY[locale];
 
   return (
-    <section className="space-y-3 rounded-2xl border border-[#D7E4F2] bg-white/95 p-4 shadow-[0_14px_34px_rgba(15,23,42,0.12)] backdrop-blur-xl">
+    <section className="space-y-3 rounded-2xl border border-slate-200/85 bg-white/95 p-4 shadow-[0_14px_34px_rgba(15,23,42,0.12)] backdrop-blur-xl">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
@@ -571,7 +571,7 @@ export function DriverCredentialsPanel({
               type="button"
               onClick={onClose}
               aria-label={c.closePanel}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F3F8FD] text-slate-500 transition hover:bg-[#E8F1FA] hover:text-slate-900"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FAFBFD] text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>

@@ -303,7 +303,7 @@ export const MAPS_COPY: Record<LocaleCode, MapsUiCopy> = {
     },
     driverWorkspaceTitle: "Driver Relay Workspace",
     driverGateEyebrow: "Driver Relay Workspace",
-    driverGateHeading: "Sign in with your verified driver account",
+    driverGateHeading: "Driver Workspace",
     driverGateDesc:
       "Receive nearby client pickups, accept or refuse incoming requests, broadcast live vehicle status, and route directly to destination hospitals and clinics.",
     driverGateRegisterCta: "Register or Sign In as Driver →",
@@ -507,7 +507,7 @@ export const MAPS_COPY: Record<LocaleCode, MapsUiCopy> = {
     },
     driverWorkspaceTitle: "Console Chauffeur Ambulance",
     driverGateEyebrow: "Espace Ambulance & Relais",
-    driverGateHeading: "Connectez-vous avec votre compte ambulancier vérifié",
+    driverGateHeading: "Espace Chauffeur",
     driverGateDesc:
       "Recevez les demandes à proximité, acceptez ou refusez les courses, diffusez votre position GPS et rejoignez les urgences.",
     driverGateRegisterCta: "Connexion / Inscription Chauffeur →",
@@ -711,7 +711,7 @@ export const MAPS_COPY: Record<LocaleCode, MapsUiCopy> = {
     },
     driverWorkspaceTitle: "لوحة سائق الإسعاف المباشرة",
     driverGateEyebrow: "فضاء سائق الإسعاف والنقل",
-    driverGateHeading: "سجّل الدخول بحساب السائق المعتمد",
+    driverGateHeading: "مساحة السائق",
     driverGateDesc:
       "استقبل نداءات المرضى القريبين، اقبل الطلبات، بث موقع سيارتك عبر GPS وتوجه مباشرة إلى المستشفى المستهدف.",
     driverGateRegisterCta: "تسجيل الدخول أو إنشاء حساب سائق ←",

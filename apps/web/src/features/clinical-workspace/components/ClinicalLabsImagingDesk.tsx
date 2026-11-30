@@ -362,13 +362,13 @@ export function ClinicalLabsImagingDesk({
       />
 
       {/* 1. Industrial Diagnostic Requisition & 1-Tap Order Sets */}
-      <section className="rounded-2xl border border-[#D7E4F2] bg-white p-4 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8F1FA] pb-3.5">
+      <section className="rounded-2xl border border-slate-200/85 bg-white p-4 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EBF4FF] text-[#0066CC]">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#0066CC]">
               <FlaskConical className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
-            <h2 className="font-editorial text-base font-bold text-[#0F243E]">
+            <h2 className="font-editorial text-base font-bold text-[#0B192C]">
               {ui.reqTitle}
             </h2>
           </div>
@@ -390,8 +390,8 @@ export function ClinicalLabsImagingDesk({
                 }}
                 className={`min-h-[30px] rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors active:scale-95 ${
                   active
-                    ? "border-[#0052A3] bg-[#0066CC] text-white"
-                    : "border-[#BFDBFE] bg-[#EBF4FF] text-[#0052A3] hover:bg-[#0066CC] hover:text-white"
+                    ? "border-[#0B192C] bg-[#0066CC] text-white"
+                    : "border-slate-200 bg-slate-100 text-[#0B192C] hover:bg-[#0066CC] hover:text-white"
                 }`}
               >
                 {preset.labels[locale]}
@@ -429,7 +429,7 @@ export function ClinicalLabsImagingDesk({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-[#2F4661]">
+              <label className="block text-xs font-semibold text-slate-700">
                 {c.labsTab.diagnosticPanelLabel}
               </label>
               <input
@@ -437,12 +437,12 @@ export function ClinicalLabsImagingDesk({
                 required
                 value={labPanelName}
                 onChange={(e) => setLabPanelName(e.target.value)}
-                className="mt-1 h-10 w-full rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 text-xs text-[#0F243E] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+                className="mt-1 h-10 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#2F4661]">
+              <label className="block text-xs font-semibold text-slate-700">
                 {ui.notesLabel}
               </label>
               <input
@@ -450,14 +450,14 @@ export function ClinicalLabsImagingDesk({
                 value={labClinicalNotes}
                 onChange={(e) => setLabClinicalNotes(e.target.value)}
                 placeholder={ui.notesPlaceholder}
-                className="mt-1 h-10 w-full rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3 text-xs text-[#0F243E] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+                className="mt-1 h-10 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
               />
             </div>
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="space-y-1.5 sm:max-w-md sm:flex-1">
-              <span className="block text-xs font-semibold text-[#2F4661]">
+              <span className="block text-xs font-semibold text-slate-700">
                 {c.labsTab.urgencyLabel}
               </span>
               <div className="grid grid-cols-3 gap-1.5">
@@ -473,8 +473,8 @@ export function ClinicalLabsImagingDesk({
                           ? "border-amber-600 bg-amber-600 text-white"
                           : "border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100"
                         : active
-                          ? "border-[#0052A3] bg-[#0066CC] text-white"
-                          : "border-[#D7E4F2] bg-[#F8FBFE] text-[#2F4661] hover:border-[#0066CC]";
+                          ? "border-[#0B192C] bg-[#0066CC] text-white"
+                          : "border-slate-200/85 bg-[#FAFBFD] text-slate-700 hover:border-[#0066CC]";
                   const label =
                     level === "EMERGENCY"
                       ? "STAT"
@@ -512,15 +512,15 @@ export function ClinicalLabsImagingDesk({
       </section>
 
       {/* 2. Live 3-Stage Diagnostic Specimen & Result Pipeline */}
-      <section className="rounded-2xl border border-[#D7E4F2] bg-white p-4 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E8F1FA] pb-3">
-          <h3 className="font-editorial text-sm font-bold text-[#0F243E]">
+      <section className="rounded-2xl border border-slate-200/85 bg-white p-4 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
+          <h3 className="font-editorial text-sm font-bold text-[#0B192C]">
             {t("clinical.labsHeading")} ({filteredOrders.length})
           </h3>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex items-center">
               <Search
-                className="pointer-events-none absolute start-2.5 h-3.5 w-3.5 text-[#6B829D]"
+                className="pointer-events-none absolute start-2.5 h-3.5 w-3.5 text-slate-400"
                 aria-hidden="true"
               />
               <input
@@ -528,10 +528,10 @@ export function ClinicalLabsImagingDesk({
                 value={orderSearch}
                 onChange={(e) => setOrderSearch(e.target.value)}
                 placeholder={ui.searchPlaceholder}
-                className="h-8 w-44 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] pe-2.5 ps-8 text-xs text-[#0F243E] focus:border-[#0066CC] focus:bg-white focus:outline-none"
+                className="h-8 w-44 rounded-xl border border-slate-200/85 bg-[#FAFBFD] pe-2.5 ps-8 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
               />
             </div>
-            <div className="inline-flex rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-0.5">
+            <div className="inline-flex rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-0.5">
               {(["ALL", "PENDING", "COMPLETED"] as const).map((st) => (
                 <button
                   key={st}
@@ -540,7 +540,7 @@ export function ClinicalLabsImagingDesk({
                   className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     statusFilter === st
                       ? "bg-[#0066CC] text-white"
-                      : "text-[#4A627D] hover:text-[#0F243E]"
+                      : "text-slate-600 hover:text-[#0B192C]"
                   }`}
                 >
                   {st === "ALL"
@@ -559,8 +559,8 @@ export function ClinicalLabsImagingDesk({
                 }
                 className={`min-h-[30px] rounded-xl border px-2.5 text-[11px] font-semibold transition-colors ${
                   orderScope === "PATIENT"
-                    ? "border-[#0066CC] bg-[#EBF4FF] text-[#0052A3]"
-                    : "border-[#D7E4F2] bg-white text-[#4A627D]"
+                    ? "border-[#0066CC] bg-slate-100 text-[#0B192C]"
+                    : "border-slate-200/85 bg-white text-slate-600"
                 }`}
               >
                 {orderScope === "PATIENT" ? ui.thisPatient : ui.allPatients}
@@ -570,11 +570,11 @@ export function ClinicalLabsImagingDesk({
         </div>
 
         {!currentUser ? (
-          <p className="mt-3 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] p-3 text-xs text-[#4A627D]">
+          <p className="mt-3 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-3 text-xs text-slate-600">
             {c.labsTab.signInHint}
           </p>
         ) : filteredOrders.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-dashed border-[#CBDDF0] bg-[#F8FBFE] p-5 text-center text-xs text-[#556E89]">
+          <p className="mt-3 rounded-xl border border-dashed border-slate-200/85 bg-[#FAFBFD] p-5 text-center text-xs text-slate-500">
             {c.labsTab.noActiveOrders(
               formatCountryDisplayName(selectedCountry, selectedCountry, locale),
             )}
@@ -591,12 +591,12 @@ export function ClinicalLabsImagingDesk({
               return (
                 <li
                   key={order.id}
-                  className="space-y-3 rounded-2xl border border-[#E8F1FA] bg-[#F8FBFE] p-4 text-xs"
+                  className="space-y-3 rounded-2xl border border-slate-100 bg-[#FAFBFD] p-4 text-xs"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-bold text-[#0F243E]">
+                        <p className="font-bold text-[#0B192C]">
                           {order.panelName} ·{" "}
                           <bdi dir="auto">{order.patientName}</bdi>
                         </p>
@@ -612,7 +612,7 @@ export function ClinicalLabsImagingDesk({
                           {formatLabPriorityLabel(order.urgency, locale)}
                         </UiBadge>
                       </div>
-                      <p className="mt-0.5 text-[#556E89]">
+                      <p className="mt-0.5 text-slate-500">
                         <bdi dir="auto">{order.facilityName}</bdi> ·{" "}
                         <span dir="ltr" className="font-mono-tabular">
                           {order.createdAtIso.slice(0, 10)}
@@ -631,7 +631,7 @@ export function ClinicalLabsImagingDesk({
                         <span>{c.labsTab.markCompletedBtn}</span>
                       </UiButton>
                     ) : (
-                      <span className="rounded-full bg-[#E6F7F4] px-3 py-1 font-mono-tabular text-[11px] font-bold text-[#0B6B5C]">
+                      <span className="rounded-full bg-emerald-50 px-3 py-1 font-mono-tabular text-[11px] font-bold text-emerald-700">
                         {c.enums.labStatus.COMPLETED}
                       </span>
                     )}
@@ -648,14 +648,14 @@ export function ClinicalLabsImagingDesk({
                               className={`h-1.5 rounded-full ${
                                 done
                                   ? idx === 2
-                                    ? "bg-[#0F9D88]"
+                                    ? "bg-emerald-600"
                                     : "bg-[#0066CC]"
-                                  : "bg-[#D7E4F2]"
+                                  : "bg-[#E2E8F0]"
                               }`}
                             />
                             <p
                               className={`truncate text-[10px] font-semibold ${
-                                done ? "text-[#0F243E]" : "text-[#87A0BC]"
+                                done ? "text-[#0B192C]" : "text-[#87A0BC]"
                               }`}
                             >
                               {stepLabel}
@@ -667,7 +667,7 @@ export function ClinicalLabsImagingDesk({
                   </div>
 
                   {order.resultSummary ? (
-                    <p className="rounded-xl border border-[#B2E5DC] bg-white px-3 py-2 text-[#0B6B5C]">
+                    <p className="rounded-xl border border-emerald-200 bg-white px-3 py-2 text-emerald-700">
                       <strong>{ui.resultSummary}</strong>{" "}
                       <bdi dir="auto">{order.resultSummary}</bdi>
                     </p>
@@ -680,8 +680,8 @@ export function ClinicalLabsImagingDesk({
       </section>
 
       {/* 3. Encrypted Radiology / DICOM / PDF Clinical Media Desk */}
-      <section className="rounded-2xl border border-[#D7E4F2] bg-white p-4 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
-        <h3 className="border-b border-[#E8F1FA] pb-3 font-editorial text-sm font-bold text-[#0F243E]">
+      <section className="rounded-2xl border border-slate-200/85 bg-white p-4 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
+        <h3 className="border-b border-slate-100 pb-3 font-editorial text-sm font-bold text-[#0B192C]">
           {c.labsTab.attachSectionTitle}
         </h3>
 
@@ -702,8 +702,8 @@ export function ClinicalLabsImagingDesk({
                   }
                   className={`min-h-[30px] rounded-full border px-3 text-[11px] font-semibold transition-colors active:scale-95 ${
                     active
-                      ? "border-[#0052A3] bg-[#0066CC] text-white"
-                      : "border-[#D7E4F2] bg-[#F8FBFE] text-[#4A627D] hover:border-[#0066CC]"
+                      ? "border-[#0B192C] bg-[#0066CC] text-white"
+                      : "border-slate-200/85 bg-[#FAFBFD] text-slate-600 hover:border-[#0066CC]"
                   }`}
                 >
                   {cat.labels[locale]}
@@ -734,7 +734,7 @@ export function ClinicalLabsImagingDesk({
 
           <div className="space-y-3">
             {selectedUploadFile ? (
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#BFDBFE] bg-[#EBF4FF] px-3 py-1 text-[11px] font-semibold text-[#0052A3]">
+              <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-[11px] font-semibold text-[#0B192C]">
                 <span>{ui.autoFormat}:</span>
                 <span className="font-mono-tabular">
                   {formatClinicalFileType(uploadMime, locale)}
@@ -768,14 +768,14 @@ export function ClinicalLabsImagingDesk({
         </form>
 
         {latestPresigned ? (
-          <div className="mt-3 rounded-xl border border-[#B2E5DC] bg-[#E6F7F4] p-3 text-xs font-semibold text-[#0B6B5C]">
+          <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
             {c.labsTab.uploadedSuccessPrefix} {latestPresigned.mediaObject.fileName}
           </div>
         ) : null}
 
         {mediaObjects.length > 0 ? (
-          <div className="mt-5 space-y-2.5 border-t border-[#E8F1FA] pt-4">
-            <p className="font-mono-tabular text-xs font-bold text-[#0F243E]">
+          <div className="mt-5 space-y-2.5 border-t border-slate-100 pt-4">
+            <p className="font-mono-tabular text-xs font-bold text-[#0B192C]">
               {c.labsTab.uploadedFilesTitle(mediaObjects.length)}
             </p>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -812,7 +812,7 @@ export function ClinicalLabsImagingDesk({
                 return (
                   <article
                     key={media.id}
-                    className="flex items-center justify-between gap-2.5 rounded-2xl border border-[#E8F1FA] bg-[#F8FBFE] p-3 text-xs"
+                    className="flex items-center justify-between gap-2.5 rounded-2xl border border-slate-100 bg-[#FAFBFD] p-3 text-xs"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       {isImg && media.uploadStatus === "UPLOADED" ? (
@@ -820,16 +820,16 @@ export function ClinicalLabsImagingDesk({
                           type="button"
                           onClick={openLightbox}
                           aria-label={c.labsTab.zoomScanAria(media.fileName)}
-                          className="h-14 w-14 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-[#D7E4F2] bg-white transition hover:border-[#0066CC]"
+                          className="h-14 w-14 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-slate-200/85 bg-white transition hover:border-[#0066CC]"
                         >
                           <img
                             src={media.downloadUrl}
                             alt={media.fileName}
-                            className="h-full w-full bg-[#F8FBFE] object-contain p-0.5"
+                            className="h-full w-full bg-[#FAFBFD] object-contain p-0.5"
                           />
                         </button>
                       ) : (
-                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[#D7E4F2] bg-white text-[#0066CC]">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-slate-200/85 bg-white text-[#0066CC]">
                           {isImg ? (
                             <ImageIcon className="h-5 w-5" aria-hidden="true" />
                           ) : (
@@ -838,10 +838,10 @@ export function ClinicalLabsImagingDesk({
                         </div>
                       )}
                       <div className="min-w-0">
-                        <p className="truncate font-bold text-[#0F243E]">
+                        <p className="truncate font-bold text-[#0B192C]">
                           <bdi dir="auto">{media.fileName}</bdi>
                         </p>
-                        <p className="font-mono-tabular text-[11px] text-[#556E89]">
+                        <p className="font-mono-tabular text-[11px] text-slate-500">
                           {formatByteSize(media.sizeBytes)} ·{" "}
                           <span
                             className={

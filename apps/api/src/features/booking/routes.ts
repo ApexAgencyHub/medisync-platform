@@ -6,14 +6,17 @@ import {
   AppointmentListQuerySchema,
   CreateAppointmentSchema,
   CreateScheduleSchema,
+  RescheduleAppointmentSchema,
   ScheduleListQuerySchema,
   SlotsQuerySchema,
   TransitionAppointmentStatusSchema,
   UpdateScheduleSchema,
   UpsertDoctorProfileSchema,
+  type AppointmentSummary,
   type UserRole,
 } from "@medisync/contracts";
 import { authenticateRequest } from "../foundation/index.js";
+import { dispatchTransactionalNotification } from "../../shared/notifications/dispatcher.js";
 import {
   bumpCacheGeneration,
   DIRECTORY_CACHE_GEN_KEY,
@@ -33,6 +36,7 @@ import {
   listDoctorProfiles,
   listDoctorSchedules,
   queryAvailableSlots,
+  rescheduleAppointmentTransactional,
   SlotAlreadyBookedError,
   transitionAppointmentStatus,
   updateDoctorSchedule,
@@ -102,6 +106,62 @@ function mapDomainError(err: unknown, reply: FastifyReply): unknown {
   throw err;
 }
 
+function notifyPatientBookingEvent(
+  pool: Pool,
+  appointment: AppointmentSummary,
+  event:
+    | "APPOINTMENT_CONFIRMED"
+    | "APPOINTMENT_RESCHEDULED"
+    | "APPOINTMENT_CANCELLED",
+): void {
+  void pool
+    .query<{ email: string | null; phone: string | null }>(
+      `SELECT email, phone FROM users WHERE id = $1 LIMIT 1`,
+      [appointment.patientUserId],
+    )
+    .then(async (res) => {
+      const contact = res.rows[0];
+      if (!contact) return;
+      const actionLabel =
+        event === "APPOINTMENT_CONFIRMED"
+          ? "confirmed"
+          : event === "APPOINTMENT_RESCHEDULED"
+            ? "rescheduled"
+            : "cancelled";
+      const subject = `MediSync appointment ${actionLabel}: ${appointment.doctorName}`;
+      const message = `Your ${appointment.visitMode} consultation with ${appointment.doctorName} at ${appointment.facilityName} (${appointment.slotStartIso}) is ${actionLabel}.`;
+      const tasks: Array<Promise<unknown>> = [];
+      if (contact.email && !contact.email.endsWith(".example")) {
+        tasks.push(
+          dispatchTransactionalNotification({
+            channel: "EMAIL",
+            recipient: contact.email,
+            event,
+            subject,
+            message,
+            metadata: { appointmentId: appointment.id },
+          }),
+        );
+      }
+      if (contact.phone) {
+        tasks.push(
+          dispatchTransactionalNotification({
+            channel: "SMS",
+            recipient: contact.phone,
+            event,
+            subject,
+            message,
+            metadata: { appointmentId: appointment.id },
+          }),
+        );
+      }
+      if (tasks.length > 0) {
+        await Promise.allSettled(tasks);
+      }
+    })
+    .catch(() => undefined);
+}
+
 export async function registerBookingRoutes(
   app: FastifyInstance,
   deps: {
@@ -112,6 +172,8 @@ export async function registerBookingRoutes(
     requireProviderVerification?: boolean;
   },
 ): Promise<void> {
+  const requireVerified = Boolean(deps.requireProviderVerification);
+
   app.get("/v1/booking/profiles", async (request, reply) => {
     const parsed = CountryFilterQuerySchema.safeParse(request.query);
     if (!parsed.success) {
@@ -123,10 +185,15 @@ export async function registerBookingRoutes(
     const profiles = await withGenerationCache(
       deps.redis,
       DIRECTORY_CACHE_GEN_KEY,
-      `booking-profiles:${parsed.data.countryCode ?? "ALL"}`,
+      `booking-profiles:${parsed.data.countryCode ?? "ALL"}:${requireVerified ? "1" : "0"}`,
       30,
       () =>
-        listDoctorProfiles(deps.pool, parsed.data.countryCode, deps.s3Config),
+        listDoctorProfiles(
+          deps.pool,
+          parsed.data.countryCode,
+          deps.s3Config,
+          requireVerified,
+        ),
     );
     reply.header(
       "Cache-Control",
@@ -303,7 +370,11 @@ export async function registerBookingRoutes(
     }
 
     try {
-      const slots = await queryAvailableSlots(deps.pool, parsed.data);
+      const slots = await queryAvailableSlots(
+        deps.pool,
+        parsed.data,
+        requireVerified,
+      );
       return {
         date: parsed.data.date,
         slots,
@@ -331,13 +402,17 @@ export async function registerBookingRoutes(
       });
     }
 
-    const appointments = await listAppointmentsScoped(
-      deps.pool,
-      claims,
-      parsed.data,
-      deps.s3Config,
-    );
-    return { appointments };
+    try {
+      const appointments = await listAppointmentsScoped(
+        deps.pool,
+        claims,
+        parsed.data,
+        deps.s3Config,
+      );
+      return { appointments };
+    } catch (err) {
+      return mapDomainError(err, reply);
+    }
   });
 
   app.post("/v1/booking/appointments", async (request, reply) => {
@@ -364,12 +439,53 @@ export async function registerBookingRoutes(
         claims,
         parsed.data,
         deps.s3Config,
+        requireVerified,
       );
+      notifyPatientBookingEvent(deps.pool, appointment, "APPOINTMENT_CONFIRMED");
       return reply.status(201).send({ appointment });
     } catch (err) {
       return mapDomainError(err, reply);
     }
   });
+
+  app.patch(
+    "/v1/booking/appointments/:id/reschedule",
+    async (request, reply) => {
+      const claims = await authenticateRequest(
+        request,
+        reply,
+        { authSecret: deps.authSecret, pool: deps.pool, redis: deps.redis },
+        BOOKING_VIEWER_ROLES,
+        { requireVerifiedProvider: deps.requireProviderVerification },
+      );
+      if (!claims) return;
+
+      const paramsParsed = UuidParamSchema.safeParse(request.params);
+      const bodyParsed = RescheduleAppointmentSchema.safeParse(request.body);
+      if (!paramsParsed.success || !bodyParsed.success) {
+        return reply.status(400).send({ error: "INVALID_PAYLOAD" });
+      }
+
+      try {
+        const appointment = await rescheduleAppointmentTransactional(
+          deps.pool,
+          paramsParsed.data.id,
+          claims,
+          bodyParsed.data,
+          deps.s3Config,
+          requireVerified,
+        );
+        notifyPatientBookingEvent(
+          deps.pool,
+          appointment,
+          "APPOINTMENT_RESCHEDULED",
+        );
+        return reply.status(200).send({ appointment });
+      } catch (err) {
+        return mapDomainError(err, reply);
+      }
+    },
+  );
 
   app.patch("/v1/booking/appointments/:id/status", async (request, reply) => {
     const claims = await authenticateRequest(
@@ -396,6 +512,13 @@ export async function registerBookingRoutes(
         bodyParsed.data.note,
         deps.s3Config,
       );
+      if (appointment.status === "CANCELLED") {
+        notifyPatientBookingEvent(
+          deps.pool,
+          appointment,
+          "APPOINTMENT_CANCELLED",
+        );
+      }
       return reply.status(200).send({ appointment });
     } catch (err) {
       return mapDomainError(err, reply);

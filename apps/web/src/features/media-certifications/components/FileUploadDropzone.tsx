@@ -181,7 +181,7 @@ export function FileUploadDropzone({
             ? "border-[#0066CC] bg-emerald-50/70"
             : validationError
               ? "border-rose-300 bg-rose-50/50"
-              : "border-[#B9C3CD] bg-[#F3F8FD] hover:border-[#0066CC]/60 hover:bg-white"
+              : "border-[#B9C3CD] bg-[#FAFBFD] hover:border-[#0066CC]/60 hover:bg-white"
         } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
       >
         <input
@@ -205,7 +205,7 @@ export function FileUploadDropzone({
                 )}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-[#0F243E]">
+                <p className="truncate text-xs font-semibold text-[#0B192C]">
                   <bdi dir="auto">{selectedFile.name}</bdi>
                 </p>
                 <p className="font-mono-tabular text-[11px] text-slate-600">
@@ -220,7 +220,7 @@ export function FileUploadDropzone({
                 type="button"
                 disabled={disabled}
                 onClick={() => inputRef.current?.click()}
-                className="min-h-[32px] rounded-lg border border-[#CBDDF0] bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-[#E8F1FA] hover:text-[#0066CC] active:scale-95"
+                className="min-h-[32px] rounded-lg border border-slate-200/85 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-[#0066CC] active:scale-95"
               >
                 {dropCopy.replace}
               </button>
@@ -233,7 +233,7 @@ export function FileUploadDropzone({
                   setValidationError(null);
                   onFileSelected(null);
                 }}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#CBDDF0] bg-white text-slate-500 hover:bg-rose-50 hover:text-rose-700 active:scale-95"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200/85 bg-white text-slate-500 hover:bg-rose-50 hover:text-rose-700 active:scale-95"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -242,11 +242,11 @@ export function FileUploadDropzone({
         ) : (
           <div className="flex flex-col items-center justify-center gap-2 py-1.5 text-center sm:flex-row sm:justify-between sm:text-start">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#CBDDF0] bg-white text-[#0066CC]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200/85 bg-white text-[#0066CC]">
                 <UploadCloud className="h-4 w-4" aria-hidden="true" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-[#0F243E]">{hint}</p>
+                <p className="text-xs font-semibold text-[#0B192C]">{hint}</p>
                 <p className="font-mono-tabular text-[11px] text-slate-500">
                   {dropCopy.maxPrefix} {formatByteSize(maxBytes)} · {dropCopy.encryptedUpload}
                 </p>
@@ -257,7 +257,7 @@ export function FileUploadDropzone({
               type="button"
               disabled={disabled}
               onClick={() => inputRef.current?.click()}
-              className="min-h-[34px] shrink-0 rounded-lg border border-[#CBDDF0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F243E] transition-colors hover:border-[#0066CC]/45 hover:text-[#0066CC] active:scale-95"
+              className="min-h-[34px] shrink-0 rounded-lg border border-slate-200/85 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0B192C] transition-colors hover:border-[#0066CC]/45 hover:text-[#0066CC] active:scale-95"
             >
               {dropCopy.chooseFile}
             </button>

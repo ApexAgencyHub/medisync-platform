@@ -13,6 +13,7 @@ import {
   type CreateScheduleInput,
   type DoctorProfileSummary,
   type DoctorScheduleSummary,
+  type RescheduleAppointmentInput,
   type ScheduleListQuery,
   type SlotsQuery,
   type UpdateScheduleInput,
@@ -206,8 +207,9 @@ export async function upsertDoctorProfile(
     fullName: string;
     role: UserRole;
     countryCode: string;
+    facilityId: string | null;
   }>(
-    `SELECT id, full_name AS "fullName", role, country_code AS "countryCode"
+    `SELECT id, full_name AS "fullName", role, country_code AS "countryCode", facility_id AS "facilityId"
      FROM users WHERE id = $1`,
     [targetDoctorId],
   );
@@ -221,6 +223,18 @@ export async function upsertDoctorProfile(
     throw new BookingForbiddenError(
       "Cannot modify doctor profiles across national jurisdictions.",
     );
+  }
+  if (actor.role === "CLINIC_STAFF" || actor.role === "HOSPITAL_ADMIN") {
+    if (!actor.facilityId) {
+      throw new BookingForbiddenError(
+        "Facility assignment is required to manage practitioner profiles.",
+      );
+    }
+    if (doctorRow.facilityId !== actor.facilityId) {
+      throw new BookingForbiddenError(
+        "Staff may only modify practitioner profiles belonging to their assigned facility.",
+      );
+    }
   }
 
   const client = await pool.connect();
@@ -301,6 +315,7 @@ export async function listDoctorProfiles(
   pool: Pool,
   countryCode?: string,
   s3Config?: S3PresignConfig,
+  requireVerified = false,
 ): Promise<DoctorProfileSummary[]> {
   const res = await pool.query(
     `SELECT
@@ -317,9 +332,10 @@ export async function listDoctorProfiles(
      JOIN users u ON u.id = dp.doctor_user_id
      WHERE u.account_status = 'ACTIVE'
        AND ($1::text IS NULL OR dp.country_code = $1)
+       AND ($2::boolean IS NOT TRUE OR u.credential_verified = TRUE)
      ORDER BY dp.updated_at DESC
      LIMIT 100`,
-    [countryCode ?? null],
+    [countryCode ?? null, requireVerified],
   );
   return res.rows.map((row) =>
     DoctorProfileSummarySchema.parse(
@@ -409,6 +425,18 @@ export async function createDoctorSchedule(
     throw new BookingForbiddenError(
       "Cannot manage schedules outside your assigned CountryPack jurisdiction.",
     );
+  }
+  if (actor.role === "CLINIC_STAFF" || actor.role === "HOSPITAL_ADMIN") {
+    if (!actor.facilityId) {
+      throw new BookingForbiddenError(
+        "Facility assignment is required to manage clinic schedules.",
+      );
+    }
+    if (facility.id !== actor.facilityId) {
+      throw new BookingForbiddenError(
+        "Staff may only publish schedules for their assigned facility.",
+      );
+    }
   }
 
   const client = await pool.connect();
@@ -550,6 +578,7 @@ export async function listDoctorSchedules(
 export async function queryAvailableSlots(
   pool: Pool,
   query: SlotsQuery,
+  requireVerified = false,
 ): Promise<AvailableSlot[]> {
   const parsedDate = parseUtcDate(query.date);
   if (!parsedDate) {
@@ -580,7 +609,8 @@ export async function queryAvailableSlots(
      LEFT JOIN doctor_profiles dp ON dp.doctor_user_id = s.doctor_user_id
      WHERE s.is_active = TRUE
        AND doc.account_status = 'ACTIVE'
-       AND f.verification_status <> 'SUSPENDED'
+       AND ($7::boolean IS NOT TRUE OR doc.credential_verified = TRUE)
+       AND f.verification_status = 'VERIFIED'
        AND s.day_of_week = $1
        AND ($2::text IS NULL OR s.country_code = $2)
        AND ($3::uuid IS NULL OR s.facility_id = $3)
@@ -601,6 +631,7 @@ export async function queryAvailableSlots(
       query.doctorUserId ?? null,
       query.visitMode ?? null,
       query.specialty ?? null,
+      requireVerified,
     ],
   );
 
@@ -637,12 +668,16 @@ export async function queryAvailableSlots(
     occupiedByDoctor.set(parsedRow.doctorUserId, list);
   }
 
+  const nowMs = Date.now();
   const results: AvailableSlot[] = [];
   for (const schedule of schedules) {
     const generated = generateScheduleSlotsForDate(schedule, parsedDate);
     const busyIntervals = occupiedByDoctor.get(schedule.doctorUserId) ?? [];
 
     for (const slot of generated) {
+      if (slot.startMs <= nowMs) {
+        continue;
+      }
       const conflicts = busyIntervals.some((busy) =>
         hasTimeOverlap(slot.startMs, slot.endMs, busy.startMs, busy.endMs),
       );
@@ -684,6 +719,7 @@ export async function createAppointmentTransactional(
   actor: AuthTokenClaims,
   input: CreateAppointmentInput,
   s3Config?: S3PresignConfig,
+  requireVerified = false,
 ): Promise<AppointmentSummary> {
   const targetPatientId =
     actor.role === "PATIENT" ? actor.sub : input.patientUserId ?? actor.sub;
@@ -701,6 +737,11 @@ export async function createAppointmentTransactional(
   const slotStartDate = new Date(input.slotStartIso);
   if (Number.isNaN(slotStartDate.getTime())) {
     throw new BookingBadRequestError("Invalid slotStartIso timestamp.");
+  }
+  if (slotStartDate.getTime() <= Date.now()) {
+    throw new BookingBadRequestError(
+      "Cannot book an appointment slot in the past.",
+    );
   }
   const slotDateStr = slotStartDate.toISOString().slice(0, 10);
   const parsedDate = parseUtcDate(slotDateStr);
@@ -727,6 +768,8 @@ export async function createAppointmentTransactional(
       telehealthEnabled: boolean;
       isActive: boolean;
       verificationStatus: string;
+      credentialVerified: boolean;
+      doctorAccountStatus: string;
     }>(
       `SELECT
          s.id,
@@ -740,9 +783,12 @@ export async function createAppointmentTransactional(
          s.visit_mode AS "visitMode",
          COALESCE(dp.telehealth_enabled, TRUE) AS "telehealthEnabled",
          s.is_active AS "isActive",
-         f.verification_status AS "verificationStatus"
+         f.verification_status AS "verificationStatus",
+         doc.credential_verified AS "credentialVerified",
+         doc.account_status AS "doctorAccountStatus"
        FROM doctor_schedules s
        JOIN facilities f ON f.id = s.facility_id
+       JOIN users doc ON doc.id = s.doctor_user_id
        LEFT JOIN doctor_profiles dp ON dp.doctor_user_id = s.doctor_user_id
        WHERE s.id = $1`,
       [input.scheduleId],
@@ -752,8 +798,20 @@ export async function createAppointmentTransactional(
     if (!schedule || !schedule.isActive) {
       throw new BookingNotFoundError("Doctor schedule not found or inactive.");
     }
-    if (schedule.verificationStatus === "SUSPENDED") {
-      throw new BookingForbiddenError("Facility is suspended.");
+    if (schedule.verificationStatus !== "VERIFIED") {
+      throw new BookingForbiddenError(
+        schedule.verificationStatus === "SUSPENDED"
+          ? "Facility is suspended."
+          : "Facility is not verified for clinical bookings.",
+      );
+    }
+    if (schedule.doctorAccountStatus !== "ACTIVE") {
+      throw new BookingForbiddenError("Practitioner account is not active.");
+    }
+    if (requireVerified && !schedule.credentialVerified) {
+      throw new BookingForbiddenError(
+        "Practitioner credentials are not yet verified.",
+      );
     }
 
     // Lock both doctor and patient rows in deterministic sorted UUID order to prevent concurrent overlaps without deadlocks
@@ -783,6 +841,18 @@ export async function createAppointmentTransactional(
       throw new BookingForbiddenError(
         "Cross-country booking is prohibited by CountryPack tenancy.",
       );
+    }
+    if (actor.role === "CLINIC_STAFF" || actor.role === "HOSPITAL_ADMIN") {
+      if (!actor.facilityId) {
+        throw new BookingForbiddenError(
+          "Facility assignment is required for staff to create appointments.",
+        );
+      }
+      if (schedule.facilityId !== actor.facilityId) {
+        throw new BookingForbiddenError(
+          "Staff may only book appointments at their assigned facility.",
+        );
+      }
     }
 
     const effectiveVisitMode: VisitMode = input.visitMode ?? schedule.visitMode;
@@ -929,6 +999,21 @@ export async function listAppointmentsScoped(
     );
   }
 
+  let effectiveFacilityId: string | null = query.facilityId ?? null;
+  if (actor.role === "CLINIC_STAFF" || actor.role === "HOSPITAL_ADMIN") {
+    if (!actor.facilityId) {
+      throw new BookingForbiddenError(
+        "Facility assignment is required for staff to list facility appointments.",
+      );
+    }
+    if (query.facilityId && query.facilityId !== actor.facilityId) {
+      throw new BookingForbiddenError(
+        "Staff may only list appointments belonging to their assigned facility.",
+      );
+    }
+    effectiveFacilityId = actor.facilityId;
+  }
+
   const patientScopeId =
     actor.role === "PATIENT" || actor.role === "CAREGIVER" ? actor.sub : null;
   const doctorScopeId = isPractitionerRole(actor.role)
@@ -951,7 +1036,7 @@ export async function listAppointmentsScoped(
      LIMIT $6`,
     [
       effectiveCountry,
-      query.facilityId ?? null,
+      effectiveFacilityId,
       doctorScopeId,
       query.status ?? null,
       patientScopeId,
@@ -987,18 +1072,22 @@ export async function transitionAppointmentStatus(
     const currentRes = await client.query<{
       id: string;
       countryCode: string;
+      facilityId: string;
       doctorUserId: string;
       patientUserId: string;
       bookedByUserId: string;
       status: AppointmentStatus;
+      slotStartMs: number;
     }>(
       `SELECT
          id,
          country_code AS "countryCode",
+         facility_id AS "facilityId",
          doctor_user_id AS "doctorUserId",
          patient_user_id AS "patientUserId",
          booked_by_user_id AS "bookedByUserId",
-         status
+         status,
+         EXTRACT(EPOCH FROM slot_start_at) * 1000 AS "slotStartMs"
        FROM appointments WHERE id = $1 FOR UPDATE`,
       [appointmentId],
     );
@@ -1023,6 +1112,11 @@ export async function transitionAppointmentStatus(
           "Patients and caregivers may only cancel their own appointments.",
         );
       }
+      if (Number(existing.slotStartMs) <= Date.now()) {
+        throw new BookingBadRequestError(
+          "Appointments cannot be cancelled after their scheduled start time.",
+        );
+      }
     } else if (isPractitionerRole(actor.role)) {
       if (existing.doctorUserId !== actor.sub) {
         throw new BookingForbiddenError(
@@ -1030,10 +1124,20 @@ export async function transitionAppointmentStatus(
         );
       }
     } else if (
-      actor.role !== "CLINIC_STAFF" &&
-      actor.role !== "HOSPITAL_ADMIN" &&
-      actor.role !== "OPS_ADMIN"
+      actor.role === "CLINIC_STAFF" ||
+      actor.role === "HOSPITAL_ADMIN"
     ) {
+      if (!actor.facilityId) {
+        throw new BookingForbiddenError(
+          "Facility assignment is required to update appointment status.",
+        );
+      }
+      if (existing.facilityId !== actor.facilityId) {
+        throw new BookingForbiddenError(
+          "Staff may only update appointments belonging to their assigned facility.",
+        );
+      }
+    } else if (actor.role !== "OPS_ADMIN") {
       throw new BookingForbiddenError("Role is not permitted to update bookings.");
     }
 
@@ -1077,6 +1181,313 @@ export async function transitionAppointmentStatus(
   const updated = await fetchHydratedAppointmentById(pool, appointmentId, s3Config);
   if (!updated) {
     throw new Error("Updated appointment not found.");
+  }
+  return updated;
+}
+
+export async function rescheduleAppointmentTransactional(
+  pool: Pool,
+  appointmentId: string,
+  actor: AuthTokenClaims,
+  input: RescheduleAppointmentInput,
+  s3Config?: S3PresignConfig,
+  requireVerified = false,
+): Promise<AppointmentSummary> {
+  const slotStartDate = new Date(input.slotStartIso);
+  if (Number.isNaN(slotStartDate.getTime())) {
+    throw new BookingBadRequestError("Invalid slotStartIso timestamp.");
+  }
+  if (slotStartDate.getTime() <= Date.now()) {
+    throw new BookingBadRequestError(
+      "Cannot reschedule an appointment to a past time slot.",
+    );
+  }
+  const slotDateStr = slotStartDate.toISOString().slice(0, 10);
+  const parsedDate = parseUtcDate(slotDateStr);
+  if (!parsedDate) {
+    throw new BookingBadRequestError("Invalid slot calendar date.");
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const currentRes = await client.query<{
+      id: string;
+      countryCode: string;
+      facilityId: string;
+      doctorUserId: string;
+      patientUserId: string;
+      bookedByUserId: string;
+      status: AppointmentStatus;
+      slotStartMs: number;
+    }>(
+      `SELECT
+         id,
+         country_code AS "countryCode",
+         facility_id AS "facilityId",
+         doctor_user_id AS "doctorUserId",
+         patient_user_id AS "patientUserId",
+         booked_by_user_id AS "bookedByUserId",
+         status,
+         EXTRACT(EPOCH FROM slot_start_at) * 1000 AS "slotStartMs"
+       FROM appointments
+       WHERE id = $1
+       FOR UPDATE`,
+      [appointmentId],
+    );
+    const existing = currentRes.rows[0];
+    if (!existing) {
+      throw new BookingNotFoundError("Appointment not found.");
+    }
+    if (actor.role !== "OPS_ADMIN" && existing.countryCode !== actor.countryCode) {
+      throw new BookingForbiddenError(
+        "Cross-country appointment access is forbidden.",
+      );
+    }
+
+    if (actor.role === "PATIENT" || actor.role === "CAREGIVER") {
+      const ownsBooking =
+        existing.patientUserId === actor.sub ||
+        existing.bookedByUserId === actor.sub;
+      if (!ownsBooking) {
+        throw new BookingForbiddenError(
+          "Patients and caregivers may only reschedule their own appointments.",
+        );
+      }
+      if (Number(existing.slotStartMs) <= Date.now()) {
+        throw new BookingBadRequestError(
+          "Appointments cannot be rescheduled after their scheduled start time.",
+        );
+      }
+    } else if (isPractitionerRole(actor.role)) {
+      if (existing.doctorUserId !== actor.sub) {
+        throw new BookingForbiddenError(
+          "Practitioners can only reschedule their own appointments.",
+        );
+      }
+    } else if (
+      actor.role === "CLINIC_STAFF" ||
+      actor.role === "HOSPITAL_ADMIN"
+    ) {
+      if (!actor.facilityId) {
+        throw new BookingForbiddenError(
+          "Facility assignment is required to reschedule appointments.",
+        );
+      }
+      if (existing.facilityId !== actor.facilityId) {
+        throw new BookingForbiddenError(
+          "Staff may only reschedule appointments belonging to their assigned facility.",
+        );
+      }
+    } else if (actor.role !== "OPS_ADMIN") {
+      throw new BookingForbiddenError(
+        "Role is not permitted to reschedule appointments.",
+      );
+    }
+
+    if (existing.status !== "CONFIRMED") {
+      throw new BookingInvalidTransitionError(
+        `Only CONFIRMED appointments can be rescheduled (current status: ${existing.status}).`,
+      );
+    }
+
+    const schedRes = await client.query<{
+      id: string;
+      countryCode: string;
+      doctorUserId: string;
+      facilityId: string;
+      dayOfWeek: number;
+      startTimeUtc: string;
+      endTimeUtc: string;
+      slotDurationMinutes: number;
+      visitMode: VisitMode;
+      telehealthEnabled: boolean;
+      isActive: boolean;
+      verificationStatus: string;
+      credentialVerified: boolean;
+      doctorAccountStatus: string;
+    }>(
+      `SELECT
+         s.id,
+         s.country_code AS "countryCode",
+         s.doctor_user_id AS "doctorUserId",
+         s.facility_id AS "facilityId",
+         s.day_of_week AS "dayOfWeek",
+         s.start_time_utc AS "startTimeUtc",
+         s.end_time_utc AS "endTimeUtc",
+         s.slot_duration_minutes AS "slotDurationMinutes",
+         s.visit_mode AS "visitMode",
+         COALESCE(dp.telehealth_enabled, TRUE) AS "telehealthEnabled",
+         s.is_active AS "isActive",
+         f.verification_status AS "verificationStatus",
+         doc.credential_verified AS "credentialVerified",
+         doc.account_status AS "doctorAccountStatus"
+       FROM doctor_schedules s
+       JOIN facilities f ON f.id = s.facility_id
+       JOIN users doc ON doc.id = s.doctor_user_id
+       LEFT JOIN doctor_profiles dp ON dp.doctor_user_id = s.doctor_user_id
+       WHERE s.id = $1`,
+      [input.scheduleId],
+    );
+
+    const schedule = schedRes.rows[0];
+    if (!schedule || !schedule.isActive) {
+      throw new BookingNotFoundError("Doctor schedule not found or inactive.");
+    }
+    if (schedule.countryCode !== existing.countryCode) {
+      throw new BookingForbiddenError(
+        "Cross-country rescheduling is prohibited by CountryPack tenancy.",
+      );
+    }
+    if (schedule.verificationStatus !== "VERIFIED") {
+      throw new BookingForbiddenError(
+        schedule.verificationStatus === "SUSPENDED"
+          ? "Facility is suspended."
+          : "Facility is not verified for clinical bookings.",
+      );
+    }
+    if (schedule.doctorAccountStatus !== "ACTIVE") {
+      throw new BookingForbiddenError("Practitioner account is not active.");
+    }
+    if (requireVerified && !schedule.credentialVerified) {
+      throw new BookingForbiddenError(
+        "Practitioner credentials are not yet verified.",
+      );
+    }
+    if (
+      (actor.role === "CLINIC_STAFF" || actor.role === "HOSPITAL_ADMIN") &&
+      schedule.facilityId !== actor.facilityId
+    ) {
+      throw new BookingForbiddenError(
+        "Staff may only reschedule appointments into schedules belonging to their assigned facility.",
+      );
+    }
+
+    const effectiveVisitMode: VisitMode = input.visitMode ?? schedule.visitMode;
+    if (schedule.visitMode === "HOME_VISIT") {
+      if (effectiveVisitMode !== "HOME_VISIT") {
+        throw new BookingBadRequestError(
+          "Home nursing schedule only supports HOME_VISIT consultations.",
+        );
+      }
+    } else {
+      if (effectiveVisitMode === "HOME_VISIT") {
+        throw new BookingBadRequestError(
+          "Doctor clinic schedules only support IN_PERSON workplace visits or TELEHEALTH video calls.",
+        );
+      }
+      if (effectiveVisitMode === "TELEHEALTH" && !schedule.telehealthEnabled) {
+        throw new BookingBadRequestError(
+          "This doctor only supports IN_PERSON workplace consultations.",
+        );
+      }
+    }
+
+    const generated = generateScheduleSlotsForDate(schedule, parsedDate);
+    const matchingSlot = generated.find(
+      (s) => s.startMs === slotStartDate.getTime(),
+    );
+    if (!matchingSlot) {
+      throw new BookingBadRequestError(
+        "Requested slotStartIso does not match an active schedule slot boundary.",
+      );
+    }
+
+    const lockUserIds = [
+      ...new Set([
+        existing.doctorUserId,
+        existing.patientUserId,
+        schedule.doctorUserId,
+      ]),
+    ].sort();
+    await client.query(
+      `SELECT id FROM users WHERE id = ANY($1::uuid[]) ORDER BY id ASC FOR UPDATE`,
+      [lockUserIds],
+    );
+
+    const overlapRes = await client.query<{ id: string; doctorConflict: boolean }>(
+      `SELECT
+         id,
+         (doctor_user_id = $1) AS "doctorConflict"
+       FROM appointments
+       WHERE id <> $5
+         AND status IN ('CONFIRMED', 'CHECKED_IN', 'COMPLETED')
+         AND (doctor_user_id = $1 OR patient_user_id = $2)
+         AND slot_start_at < $4::timestamptz
+         AND slot_end_at > $3::timestamptz
+       LIMIT 1`,
+      [
+        schedule.doctorUserId,
+        existing.patientUserId,
+        matchingSlot.slotStartIso,
+        matchingSlot.slotEndIso,
+        appointmentId,
+      ],
+    );
+    const conflict = overlapRes.rows[0];
+    if (conflict) {
+      throw new SlotAlreadyBookedError(
+        conflict.doctorConflict
+          ? "Doctor is already booked for this time slot at this or another clinic."
+          : "Patient already has an overlapping active appointment.",
+      );
+    }
+
+    await client.query(
+      `UPDATE appointments
+       SET schedule_id = $2,
+           facility_id = $3,
+           doctor_user_id = $4,
+           visit_mode = $5,
+           slot_start_at = $6::timestamptz,
+           slot_end_at = $7::timestamptz,
+           triage_note = COALESCE($8, triage_note),
+           updated_at = NOW()
+       WHERE id = $1`,
+      [
+        appointmentId,
+        schedule.id,
+        schedule.facilityId,
+        schedule.doctorUserId,
+        effectiveVisitMode,
+        matchingSlot.slotStartIso,
+        matchingSlot.slotEndIso,
+        input.note ?? null,
+      ],
+    );
+
+    await appendAuditLog(client, {
+      countryCode: existing.countryCode,
+      actorId: actor.sub,
+      actorRole: actor.role,
+      action: "APPOINTMENT_RESCHEDULED",
+      resourceType: "appointment",
+      resourceId: appointmentId,
+      metadata: {
+        doctorUserId: schedule.doctorUserId,
+        facilityId: schedule.facilityId,
+        visitMode: effectiveVisitMode,
+        slotStartIso: matchingSlot.slotStartIso,
+      },
+    });
+
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    if (isUniqueViolation(err)) {
+      throw new SlotAlreadyBookedError(
+        "This doctor slot was just booked by another concurrent request.",
+      );
+    }
+    throw err;
+  } finally {
+    client.release();
+  }
+
+  const updated = await fetchHydratedAppointmentById(pool, appointmentId, s3Config);
+  if (!updated) {
+    throw new Error("Rescheduled appointment not found.");
   }
   return updated;
 }
@@ -1130,6 +1541,18 @@ async function loadAuthorizedScheduleForMutation(
       "Practitioners can only manage their own schedules.",
     );
   }
+  if (actor.role === "CLINIC_STAFF" || actor.role === "HOSPITAL_ADMIN") {
+    if (!actor.facilityId) {
+      throw new BookingForbiddenError(
+        "Facility assignment is required to modify schedules.",
+      );
+    }
+    if (existing.facilityId !== actor.facilityId) {
+      throw new BookingForbiddenError(
+        "Staff may only modify schedules belonging to their assigned facility.",
+      );
+    }
+  }
   return existing;
 }
 
@@ -1149,6 +1572,11 @@ export async function updateDoctorSchedule(
     );
 
     if (input.facilityId && input.facilityId !== existing.facilityId) {
+      if (actor.role === "CLINIC_STAFF" || actor.role === "HOSPITAL_ADMIN") {
+        throw new BookingForbiddenError(
+          "Staff cannot reassign a schedule to a different facility.",
+        );
+      }
       const facRes = await client.query<{
         id: string;
         countryCode: string;

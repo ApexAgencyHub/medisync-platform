@@ -4,6 +4,7 @@ import type { Pool } from "pg";
 import {
   AuthResponseSchema,
   AuthenticatedUserSchema,
+  normalizePhoneIdentifier,
   type AuthResponse,
   type AuthenticatedUser,
   type ChangePasswordInput,
@@ -15,7 +16,7 @@ import {
   type VerifyAccountCodeInput,
 } from "@medisync/contracts";
 import type { S3PresignConfig } from "../../shared/storage/s3-presign.js";
-import { readOptionalEnvBool } from "../../shared/env.js";
+import { isDevOtpPreviewEnabled } from "../../shared/env.js";
 import { dispatchVerificationNotification } from "../../shared/notifications/dispatcher.js";
 import {
   appendAuditLog,
@@ -47,10 +48,24 @@ export class RecoveryRateLimitError extends Error {
   }
 }
 
+export class RecoveryDeliveryError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RecoveryDeliveryError";
+  }
+}
+
 export class RecoveryBadRequestError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "RecoveryBadRequestError";
+  }
+}
+
+export class RecoveryForbiddenError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RecoveryForbiddenError";
   }
 }
 
@@ -81,6 +96,7 @@ export async function requestAccountVerificationCode(
   redis: Redis,
   authSecret: string,
   input: { email: string; purpose: RecoveryPurpose; phone?: string },
+  actor?: AuthTokenClaims | null,
 ): Promise<RequestVerificationCodeResponse> {
   const normalizedEmail = input.email.trim().toLowerCase();
   const deliveryChannel: "EMAIL" | "SMS" =
@@ -120,15 +136,29 @@ export async function requestAccountVerificationCode(
     };
   }
 
-  const targetContact =
-    input.purpose === "VERIFY_PHONE"
-      ? (input.phone?.trim() ?? user.phone ?? "")
-      : normalizedEmail;
+  let targetContact = normalizedEmail;
+  if (input.purpose === "VERIFY_PHONE") {
+    const isAuthenticatedOwner = Boolean(actor && actor.sub === user.id);
+    const storedPhone = user.phone ? normalizePhoneIdentifier(user.phone) : "";
+    const requestedPhone = input.phone
+      ? normalizePhoneIdentifier(input.phone)
+      : "";
 
-  if (input.purpose === "VERIFY_PHONE" && targetContact.length < 6) {
-    throw new RecoveryBadRequestError(
-      "Phone number is required to request an SMS verification code.",
-    );
+    if (!isAuthenticatedOwner) {
+      // Unauthenticated callers can NEVER attach or overwrite users.phone with an arbitrary number.
+      if (!storedPhone || (requestedPhone && requestedPhone !== storedPhone)) {
+        throw new RecoveryForbiddenError("PHONE_VERIFICATION_AUTH_REQUIRED");
+      }
+      targetContact = storedPhone;
+    } else {
+      targetContact = requestedPhone || storedPhone;
+    }
+
+    if (targetContact.length < 6) {
+      throw new RecoveryBadRequestError(
+        "Phone number is required to request an SMS verification code.",
+      );
+    }
   }
 
   const otpCode = String(crypto.randomInt(100000, 1000000));
@@ -156,13 +186,17 @@ export async function requestAccountVerificationCode(
     [user.id, input.purpose, codeHash, targetContact, String(OTP_TTL_MINUTES)],
   );
 
-  await dispatchVerificationNotification({
+  const delivery = await dispatchVerificationNotification({
     channel: deliveryChannel,
     recipient: targetContact,
     purpose: input.purpose,
     code: otpCode,
     expiresInMinutes: OTP_TTL_MINUTES,
   });
+
+  if (delivery.provider !== "DEV_PREVIEW" && !delivery.delivered) {
+    throw new RecoveryDeliveryError("OTP_DELIVERY_FAILED");
+  }
 
   await appendAuditLog(pool, {
     countryCode: user.countryCode,
@@ -174,9 +208,7 @@ export async function requestAccountVerificationCode(
     metadata: { deliveryChannel },
   });
 
-  const allowPreview =
-    readOptionalEnvBool("ENABLE_DEV_OTP_PREVIEW") ??
-    process.env.NODE_ENV !== "production";
+  const allowPreview = isDevOtpPreviewEnabled();
   return !allowPreview
     ? {
         sent: true,
@@ -203,6 +235,7 @@ async function verifyActiveOtpRow(
   userId: string;
   countryCode: string;
   role: UserRole;
+  userPhone: string | null;
   targetContact: string;
 }> {
   const codeRes = await client.query<{
@@ -210,6 +243,7 @@ async function verifyActiveOtpRow(
     userId: string;
     countryCode: string;
     role: UserRole;
+    userPhone: string | null;
     codeHash: string;
     targetContact: string;
     attemptCount: number;
@@ -220,6 +254,7 @@ async function verifyActiveOtpRow(
        c.user_id AS "userId",
        u.country_code AS "countryCode",
        u.role,
+       u.phone AS "userPhone",
        c.code_hash AS "codeHash",
        c.target_contact AS "targetContact",
        c.attempt_count AS "attemptCount",
@@ -253,7 +288,8 @@ async function verifyActiveOtpRow(
   if (
     purpose === "VERIFY_PHONE" &&
     expectedPhone &&
-    expectedPhone.trim() !== match.targetContact.trim()
+    normalizePhoneIdentifier(expectedPhone) !==
+      normalizePhoneIdentifier(match.targetContact)
   ) {
     throw new RecoveryBadRequestError("PHONE_MISMATCH");
   }
@@ -290,6 +326,7 @@ export async function confirmAccountVerificationCode(
   authSecret: string,
   input: VerifyAccountCodeInput,
   s3Config?: S3PresignConfig,
+  actor?: AuthTokenClaims | null,
 ): Promise<AuthenticatedUser> {
   const normalizedEmail = input.email.trim().toLowerCase();
 
@@ -308,23 +345,44 @@ export async function confirmAccountVerificationCode(
       input.phone,
     );
 
-    await client.query(
-      `UPDATE user_verification_codes SET consumed_at = NOW() WHERE id = $1`,
-      [match.id],
-    );
-
     if (input.purpose === "VERIFY_EMAIL") {
+      await client.query(
+        `UPDATE user_verification_codes SET consumed_at = NOW() WHERE id = $1`,
+        [match.id],
+      );
       await client.query(
         `UPDATE users SET email_verified = TRUE WHERE id = $1`,
         [match.userId],
       );
     } else {
-      // Always bind verification strictly to the targetContact that received the SMS OTP.
-      const verifiedPhone = match.targetContact;
+      const verifiedPhone = normalizePhoneIdentifier(match.targetContact);
+      const storedPhone = match.userPhone
+        ? normalizePhoneIdentifier(match.userPhone)
+        : null;
+      const isAuthenticatedOwner = Boolean(actor && actor.sub === match.userId);
+      const matchesStoredPhone = Boolean(storedPhone && storedPhone === verifiedPhone);
+
+      if (!matchesStoredPhone && !isAuthenticatedOwner) {
+        throw new RecoveryForbiddenError("PHONE_VERIFICATION_AUTH_REQUIRED");
+      }
+
       await client.query(
-        `UPDATE users SET phone = $2, phone_verified = TRUE WHERE id = $1`,
-        [match.userId, verifiedPhone],
+        `UPDATE user_verification_codes SET consumed_at = NOW() WHERE id = $1`,
+        [match.id],
       );
+
+      if (matchesStoredPhone) {
+        await client.query(
+          `UPDATE users SET phone_verified = TRUE WHERE id = $1`,
+          [match.userId],
+        );
+      } else {
+        // Only authenticated account owners may bind/change users.phone during verification.
+        await client.query(
+          `UPDATE users SET phone = $2, phone_verified = TRUE WHERE id = $1`,
+          [match.userId, verifiedPhone],
+        );
+      }
     }
 
     await appendAuditLog(client, {
@@ -439,7 +497,7 @@ export async function updateUserProfileRecord(
 
     if (input.phone !== undefined) {
       const normalizedPhone = input.phone
-        ? input.phone.trim().replace(/[\s()-]+/g, "")
+        ? normalizePhoneIdentifier(input.phone)
         : null;
       await client.query(
         `UPDATE users SET phone = $2, phone_verified = FALSE WHERE id = $1`,
@@ -455,7 +513,7 @@ export async function updateUserProfileRecord(
         );
       } else {
         if (role === "PATIENT" || role === "CAREGIVER") {
-          throw new RecoveryBadRequestError(
+          throw new RecoveryForbiddenError(
             "FACILITY_ASSIGNMENT_FORBIDDEN_FOR_ROLE",
           );
         }
@@ -471,6 +529,14 @@ export async function updateUserProfileRecord(
           [userId],
         );
         const currentUserState = userStateRes.rows[0];
+        if (
+          role !== "OPS_ADMIN" &&
+          (!currentUserState ||
+            currentUserState.accountStatus !== "ACTIVE" ||
+            currentUserState.credentialVerified !== true)
+        ) {
+          throw new RecoveryForbiddenError("PROVIDER_VERIFICATION_REQUIRED");
+        }
         const facRes = await client.query<{
           id: string;
           ownerUserId: string | null;
@@ -488,16 +554,12 @@ export async function updateUserProfileRecord(
             "FACILITY_NOT_FOUND_OR_CROSS_COUNTRY",
           );
         }
-        const isPendingOnboarding =
-          currentUserState?.accountStatus === "PENDING_APPROVAL" ||
-          currentUserState?.credentialVerified === false;
         const canSelfAssign =
           role === "OPS_ADMIN" ||
           targetFacility.ownerUserId === userId ||
-          currentUserState?.facilityId === input.facilityId ||
-          isPendingOnboarding;
+          currentUserState?.facilityId === input.facilityId;
         if (!canSelfAssign) {
-          throw new RecoveryBadRequestError(
+          throw new RecoveryForbiddenError(
             "FACILITY_REASSIGNMENT_REQUIRES_ADMIN",
           );
         }

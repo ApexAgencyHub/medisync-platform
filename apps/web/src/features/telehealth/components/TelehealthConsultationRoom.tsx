@@ -438,7 +438,7 @@ export function TelehealthConsultationRoom({
   return (
     <div dir={isRtl ? "rtl" : "ltr"} className="space-y-5">
       {/* Top Clinical Telehealth Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D7E4F2] bg-white p-4 sm:px-6">
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/85 bg-white p-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <EntityAvatar
             name={peerDisplayName}
@@ -505,9 +505,9 @@ export function TelehealthConsultationRoom({
       </header>
 
       {rtc.phase.status === "left" ? (
-        <section className="mx-auto max-w-2xl rounded-2xl border border-[#D7E4F2] bg-white p-6 text-center shadow-xs sm:p-8">
-          <h2 className="font-editorial text-lg font-bold text-[#0F243E]">{copy.callEndedTitle}</h2>
-          <p className="mt-2 text-xs leading-relaxed text-[#556E89] sm:text-sm">
+        <section className="mx-auto max-w-2xl rounded-2xl border border-slate-200/85 bg-white p-6 text-center shadow-xs sm:p-8">
+          <h2 className="font-editorial text-lg font-bold text-[#0B192C]">{copy.callEndedTitle}</h2>
+          <p className="mt-2 text-xs leading-relaxed text-slate-500 sm:text-sm">
             {copy.callEndedBody}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2.5">
@@ -613,7 +613,7 @@ export function TelehealthConsultationRoom({
             ) : null}
 
             {/* Live Video Controls Dock */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D7E4F2] bg-white p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/85 bg-white p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <UiButton
                   type="button"
@@ -666,7 +666,7 @@ export function TelehealthConsultationRoom({
                     size="sm"
                     disabled={clinicalBusy}
                     onClick={() => void handleCompleteConsultation()}
-                    className="rounded-xl bg-[#0066CC] hover:bg-[#0052A3]"
+                    className="rounded-xl bg-[#0066CC] hover:bg-[#0B192C]"
                   >
                     <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                     <span>
@@ -706,7 +706,7 @@ export function TelehealthConsultationRoom({
                     ? "bg-emerald-50 text-emerald-950"
                     : clinicalBanner.tone === "error"
                       ? "bg-rose-50 text-rose-950"
-                      : "bg-[#E8F1FA] text-slate-900"
+                      : "bg-slate-100 text-slate-900"
                 }`}
               >
                 {clinicalBanner.text}
@@ -715,7 +715,7 @@ export function TelehealthConsultationRoom({
 
             {/* Patient Safety Alert (Blood Group + Allergies) */}
             {patientProfile ? (
-              <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5">
+              <section className="rounded-2xl border border-slate-200/85 bg-white p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
                     <FileHeart className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
@@ -742,7 +742,7 @@ export function TelehealthConsultationRoom({
 
             {selfRole === "DOCTOR" ? (
               <>
-                <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5 sm:p-6">
+                <section className="rounded-2xl border border-slate-200/85 bg-white p-5 sm:p-6">
                   <div className="border-b border-slate-200/70 pb-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
@@ -759,7 +759,7 @@ export function TelehealthConsultationRoom({
                             setAssessment("");
                             setPlan("");
                           }}
-                          className="text-[11px] font-semibold text-[#6B829D] hover:text-[#0F243E]"
+                          className="text-[11px] font-semibold text-slate-400 hover:text-[#0B192C]"
                         >
                           {locale === "fr"
                             ? "Effacer le brouillon"
@@ -782,7 +782,7 @@ export function TelehealthConsultationRoom({
                             setAssessment(tpl.a[locale]);
                             setPlan(tpl.p[locale]);
                           }}
-                          className="min-h-[28px] rounded-full border border-[#BFDBFE] bg-[#EBF4FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#0052A3] transition hover:bg-[#0066CC] hover:text-white active:scale-95"
+                          className="min-h-[28px] rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-[#0B192C] transition hover:bg-[#0066CC] hover:text-white active:scale-95"
                         >
                           {tpl.labels[locale]}
                         </button>
@@ -800,7 +800,7 @@ export function TelehealthConsultationRoom({
                             className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold transition active:scale-95 ${
                               active
                                 ? "border-[#0066CC] bg-[#0066CC] text-white"
-                                : "border-[#D7E4F2] bg-[#F3F8FD] text-[#2F4661] hover:border-[#0066CC]"
+                                : "border-slate-200/85 bg-[#FAFBFD] text-slate-700 hover:border-[#0066CC]"
                             }`}
                           >
                             <span dir="ltr" className="font-mono-tabular font-bold">
@@ -900,7 +900,7 @@ export function TelehealthConsultationRoom({
                   </form>
                 </section>
 
-                <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5 sm:p-6">
+                <section className="rounded-2xl border border-slate-200/85 bg-white p-5 sm:p-6">
                   <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
                     <Pill className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
                     <span>{copy.rxHeading}</span>
@@ -972,7 +972,7 @@ export function TelehealthConsultationRoom({
                           setRxFrequency(preset.frequency);
                           setRxDurationDays(String(preset.durationDays));
                         }}
-                        className="rounded-full border border-[#B2E5DC] bg-[#E6F7F4] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0B6B5C] transition hover:bg-[#0F9D88] hover:text-white"
+                        className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
                       >
                         {preset.label}
                       </button>
@@ -1032,7 +1032,7 @@ export function TelehealthConsultationRoom({
                             className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition ${
                               rxFrequency === fp.value
                                 ? "bg-[#0066CC] text-white"
-                                : "bg-[#F3F8FD] text-[#4A627D] hover:text-[#0066CC]"
+                                : "bg-[#FAFBFD] text-slate-600 hover:text-[#0066CC]"
                             }`}
                           >
                             {fp.label}
@@ -1053,7 +1053,7 @@ export function TelehealthConsultationRoom({
                             className={`h-8 min-w-[38px] rounded-lg border px-2 font-mono-tabular text-xs font-bold transition ${
                               rxDurationDays === String(d)
                                 ? "border-[#0066CC] bg-[#0066CC] text-white"
-                                : "border-[#D7E4F2] bg-[#F3F8FD] text-[#2F4661] hover:border-[#0066CC]"
+                                : "border-slate-200/85 bg-[#FAFBFD] text-slate-700 hover:border-[#0066CC]"
                             }`}
                           >
                             {formatRxDurationChip(d, locale)}
@@ -1068,7 +1068,7 @@ export function TelehealthConsultationRoom({
                           clinicalBusy ||
                           (allergyConflicts.length > 0 && !allergyOverrideConfirmed)
                         }
-                        className="w-full rounded-xl bg-[#0066CC] hover:bg-[#0052A3]"
+                        className="w-full rounded-xl bg-[#0066CC] hover:bg-[#0B192C]"
                       >
                         {copy.issueRxBtn}
                       </UiButton>

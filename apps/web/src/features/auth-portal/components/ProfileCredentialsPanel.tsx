@@ -214,7 +214,7 @@ export function ProfileCredentialsPanel({
         className="space-y-2.5 border-t border-slate-100 pt-3"
       >
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-[#0F243E]">
+          <p className="text-xs font-semibold text-[#0B192C]">
             {copy.aside.verifyPersonalCredentialsLabel}
           </p>
           <TactilePillGroup
@@ -230,7 +230,7 @@ export function ProfileCredentialsPanel({
                 label: getCredentialCategoryLabel(copy, cat),
                 icon:
                   existing?.reviewStatus === "APPROVED" ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[#0F9D88]" aria-hidden="true" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
                   ) : undefined,
                 badge: existing
                   ? existing.reviewStatus === "APPROVED"
@@ -309,7 +309,7 @@ export function ProfileCredentialsPanel({
       </form>
 
       {visibleDocuments.length > 0 ? (
-        <ul className="space-y-2 border-t border-[#D7E4F2] pt-3">
+        <ul className="space-y-2 border-t border-slate-200/85 pt-3">
           {visibleDocuments.slice(0, 10).map((doc) => {
             const statusTone =
               doc.reviewStatus === "APPROVED"
@@ -320,7 +320,7 @@ export function ProfileCredentialsPanel({
             return (
               <li
                 key={doc.id}
-                className="flex flex-col gap-1.5 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-3.5 py-2.5 text-xs"
+                className="flex flex-col gap-1.5 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3.5 py-2.5 text-xs"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
@@ -350,7 +350,7 @@ export function ProfileCredentialsPanel({
                           badge: getReviewStatusLabel(copy, doc.reviewStatus),
                         })
                       }
-                      className="inline-flex h-8 items-center gap-1 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] px-2.5 text-[11px] font-semibold text-slate-700 hover:text-[#0066CC]"
+                      className="inline-flex h-8 items-center gap-1 rounded-xl bg-[#FAFBFD] border border-slate-200/85 px-2.5 text-[11px] font-semibold text-slate-700 hover:text-[#0066CC]"
                     >
                       <Eye className="h-3 w-3" aria-hidden="true" />
                       <span>{copy.aside.viewBtn}</span>

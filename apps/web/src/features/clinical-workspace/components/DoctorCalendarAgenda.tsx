@@ -52,17 +52,23 @@ import {
   XCircle,
 } from "lucide-react";
 import {
+  CLINIC_TIMEZONE,
   addUtcDays,
   formatDayHeading,
   formatMinutesToHhMm,
   formatMonthHeading,
+  formatTimezoneShortLabel,
   formatWeekRangeHeading,
   getMonthGridCells,
+  getTimezoneOffsetMinutes,
   getWeekStartMondayIso,
+  localMinutesToUtc,
   packTimeIntervals,
   parseHhMmToMinutes,
   snapMinutes,
   toIsoDateOnly,
+  utcHhMmToLocalHhMm,
+  utcMinutesToLocal,
 } from "./calendar-layout";
 
 interface DoctorCalendarAgendaProps {
@@ -227,6 +233,16 @@ export function DoctorCalendarAgenda({
   const c = CLINICAL_COPY[locale] ?? CLINICAL_COPY.en;
   const a = c.agenda;
   const gc = GCAL_COPY[locale] ?? GCAL_COPY.en;
+  const tzOffsetMin = useMemo(
+    () => getTimezoneOffsetMinutes(CLINIC_TIMEZONE),
+    [],
+  );
+  const tzShortLabel = useMemo(
+    () => formatTimezoneShortLabel(CLINIC_TIMEZONE),
+    [],
+  );
+  const formatIsoClock = (iso: string) =>
+    utcHhMmToLocalHhMm(iso.slice(11, 16), tzOffsetMin);
 
   const todayIso = useMemo(() => toIsoDateOnly(new Date()), []);
   const [anchorDate, setAnchorDate] = useState<string>(todayIso);
@@ -484,15 +500,21 @@ export function DoctorCalendarAgenda({
         packTimeIntervals(
           col.appointments.map((appt) => ({
             id: appt.id,
-            startMin: parseHhMmToMinutes(appt.slotStartIso.slice(11, 16)),
-            endMin: parseHhMmToMinutes(appt.slotEndIso.slice(11, 16)),
+            startMin: utcMinutesToLocal(
+              parseHhMmToMinutes(appt.slotStartIso.slice(11, 16)),
+              tzOffsetMin,
+            ),
+            endMin: utcMinutesToLocal(
+              parseHhMmToMinutes(appt.slotEndIso.slice(11, 16)),
+              tzOffsetMin,
+            ),
             item: appt,
           })),
         ),
       );
     }
     return map;
-  }, [activeDayColumn, viewMode, weekColumns]);
+  }, [activeDayColumn, tzOffsetMin, viewMode, weekColumns]);
 
   const monthCells = useMemo(() => {
     const parsed = new Date(`${anchorDate}T00:00:00.000Z`);
@@ -597,8 +619,12 @@ export function DoctorCalendarAgenda({
     if (!active || !preview || !onUpdateSchedule) return;
     void onUpdateSchedule(active.id, {
       dayOfWeek: dow,
-      startTimeUtc: formatMinutesToHhMm(preview.startMin),
-      endTimeUtc: formatMinutesToHhMm(preview.endMin),
+      startTimeUtc: formatMinutesToHhMm(
+        localMinutesToUtc(preview.startMin, tzOffsetMin),
+      ),
+      endTimeUtc: formatMinutesToHhMm(
+        localMinutesToUtc(preview.endMin, tzOffsetMin),
+      ),
     });
   }
 
@@ -627,14 +653,14 @@ export function DoctorCalendarAgenda({
   function getEventClasses(appt: AppointmentSummary, isSelected: boolean): string {
     const base =
       appt.status === "COMPLETED"
-        ? "border-[#CBDDF0] bg-[#F1F5F9] text-[#4A627D] border-s-[#64748B] hover:border-[#94A3B8]"
+        ? "border-slate-200/85 bg-[#F1F5F9] text-slate-600 border-s-[#64748B] hover:border-[#94A3B8]"
         : appt.status === "CANCELLED" || appt.status === "NO_SHOW"
           ? "border-rose-200 bg-rose-50/90 text-rose-900 border-s-[#DC2626] opacity-80 hover:opacity-100"
           : appt.visitMode === "TELEHEALTH"
             ? "border-indigo-200 bg-indigo-50 text-indigo-950 border-s-indigo-600 hover:border-indigo-400"
             : appt.visitMode === "HOME_VISIT"
-              ? "border-[#B2E5DC] bg-[#E6F7F4] text-[#0B6B5C] border-s-[#0F9D88] hover:border-[#0F9D88]"
-              : "border-[#BFDBFE] bg-[#EBF4FF] text-[#0F243E] border-s-[#0066CC] hover:border-[#0066CC]";
+              ? "border-emerald-200 bg-emerald-50 text-emerald-700 border-s-[#059669] hover:border-[#059669]"
+              : "border-slate-200 bg-slate-100 text-[#0B192C] border-s-[#0066CC] hover:border-[#0066CC]";
     return `${base} ${
       isSelected
         ? "z-20 ring-2 ring-[#0066CC] shadow-sm"
@@ -646,7 +672,7 @@ export function DoctorCalendarAgenda({
     return (
       <>
         <div className="mb-2 flex items-center justify-between gap-1">
-          <span className="text-xs font-bold text-[#0F243E]">
+          <span className="text-xs font-bold text-[#0B192C]">
             {formatMonthHeading(anchorDate, locale)}
           </span>
           <div className="flex items-center gap-1">
@@ -659,7 +685,7 @@ export function DoctorCalendarAgenda({
                 setAnchorDate(toIsoDateOnly(d));
               }}
               aria-label="Previous month"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#4A627D] transition-colors hover:bg-[#F3F8FD] active:scale-95 xl:h-7 xl:w-7"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-[#FAFBFD] active:scale-95 xl:h-7 xl:w-7"
             >
               <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             </button>
@@ -672,14 +698,14 @@ export function DoctorCalendarAgenda({
                 setAnchorDate(toIsoDateOnly(d));
               }}
               aria-label="Next month"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#4A627D] transition-colors hover:bg-[#F3F8FD] active:scale-95 xl:h-7 xl:w-7"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-[#FAFBFD] active:scale-95 xl:h-7 xl:w-7"
             >
               <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-0.5 text-center text-[10px] font-bold text-[#6B829D]">
+        <div className="grid grid-cols-7 gap-0.5 text-center text-[10px] font-bold text-slate-400">
           {mondayFirstLabels.map((wd) => (
             <div key={wd} className="py-1">
               {wd.slice(0, 2)}
@@ -703,10 +729,10 @@ export function DoctorCalendarAgenda({
                   isSelected
                     ? "bg-[#0066CC] text-white"
                     : isToday
-                      ? "bg-[#EBF4FF] font-bold text-[#0066CC]"
+                      ? "bg-slate-100 font-bold text-[#0066CC]"
                       : cell.inCurrentMonth
-                        ? "text-[#0F243E] hover:bg-[#F3F8FD]"
-                        : "text-[#9BB0C4] hover:bg-[#F3F8FD]"
+                        ? "text-[#0B192C] hover:bg-[#FAFBFD]"
+                        : "text-[#9BB0C4] hover:bg-[#FAFBFD]"
                 }`}
               >
                 <span>{cell.dayNumber}</span>
@@ -727,7 +753,7 @@ export function DoctorCalendarAgenda({
 
   function renderMyCalendarsCheckboxes() {
     return (
-      <div className="space-y-1.5 text-xs font-semibold text-[#0F243E]">
+      <div className="space-y-1.5 text-xs font-semibold text-[#0B192C]">
         {(
           [
             {
@@ -743,7 +769,7 @@ export function DoctorCalendarAgenda({
             {
               mode: "HOME_VISIT" as const,
               label: gc.calHome,
-              dot: "bg-[#0F9D88]",
+              dot: "bg-emerald-600",
             },
           ] as const
         ).map((row) => {
@@ -762,8 +788,8 @@ export function DoctorCalendarAgenda({
               }
               className={`flex min-h-[34px] w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-1 text-start text-xs font-semibold transition-all active:scale-[0.98] xl:min-h-[30px] ${
                 active
-                  ? "border-[#BFDBFE] bg-[#EBF4FF] text-[#0F243E]"
-                  : "border-transparent bg-transparent text-[#6B829D] hover:bg-[#F3F8FD]"
+                  ? "border-slate-200 bg-slate-100 text-[#0B192C]"
+                  : "border-transparent bg-transparent text-slate-400 hover:bg-[#FAFBFD]"
               }`}
             >
               <span className="flex min-w-0 items-center gap-2">
@@ -777,7 +803,7 @@ export function DoctorCalendarAgenda({
               <span
                 aria-hidden="true"
                 className={`inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-                  active ? "bg-[#0066CC]" : "bg-[#CBDDF0]"
+                  active ? "bg-[#0066CC]" : "bg-[#CBD5E1]"
                 }`}
               >
                 <span
@@ -796,18 +822,18 @@ export function DoctorCalendarAgenda({
           onClick={() => setShowShiftBands((prev) => !prev)}
           className={`flex min-h-[34px] w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-1 text-start text-xs font-semibold transition-all active:scale-[0.98] xl:min-h-[30px] ${
             showShiftBands
-              ? "border-[#BFDBFE] bg-[#EBF4FF] text-[#0F243E]"
-              : "border-transparent bg-transparent text-[#6B829D] hover:bg-[#F3F8FD]"
+              ? "border-slate-200 bg-slate-100 text-[#0B192C]"
+              : "border-transparent bg-transparent text-slate-400 hover:bg-[#FAFBFD]"
           }`}
         >
           <span className="flex min-w-0 items-center gap-2">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-dashed border-[#0066CC] bg-[#EBF4FF]" />
+            <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-dashed border-[#0066CC] bg-slate-100" />
             <span className="truncate">{gc.calShifts}</span>
           </span>
           <span
             aria-hidden="true"
             className={`inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-              showShiftBands ? "bg-[#0066CC]" : "bg-[#CBDDF0]"
+              showShiftBands ? "bg-[#0066CC]" : "bg-[#CBD5E1]"
             }`}
           >
             <span
@@ -823,9 +849,9 @@ export function DoctorCalendarAgenda({
 
   function renderEhrSnapshotCard(compact = false) {
     return (
-      <section className="rounded-2xl border border-[#D7E4F2] bg-white p-3.5 shadow-[0_4px_16px_-10px_rgba(15,36,62,0.08)] sm:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-[#E8F1FA] pb-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-bold text-[#0F243E]">
+      <section className="rounded-2xl border border-slate-200/85 bg-white p-3.5 shadow-[0_4px_16px_-10px_rgba(15,36,62,0.08)] sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-100 pb-2">
+          <h3 className="flex items-center gap-1.5 text-xs font-bold text-[#0B192C]">
             <FileHeart className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
             <span>{a.ehrSnapshotTitle}</span>
           </h3>
@@ -837,14 +863,14 @@ export function DoctorCalendarAgenda({
         </div>
 
         {patientProfileLoading ? (
-          <p className="mt-2 text-xs text-[#6B829D]">{a.ehrLoading}</p>
+          <p className="mt-2 text-xs text-slate-400">{a.ehrLoading}</p>
         ) : !patientProfile ? (
-          <p className="mt-2 rounded-xl bg-[#F3F8FD] p-2.5 text-[11px] text-[#4A627D]">
+          <p className="mt-2 rounded-xl bg-[#FAFBFD] p-2.5 text-[11px] text-slate-600">
             {a.ehrEmpty}
           </p>
         ) : (
           <div className={`mt-2 ${compact ? "flex flex-wrap items-center gap-2 text-xs" : "space-y-2 text-[11.5px]"}`}>
-            <p className="font-bold text-[#0F243E]">
+            <p className="font-bold text-[#0B192C]">
               <bdi dir="auto">{patientProfile.fullName}</bdi>
             </p>
             {patientProfile.allergies.length > 0 ? (
@@ -862,21 +888,21 @@ export function DoctorCalendarAgenda({
                 </p>
               </div>
             ) : (
-              <p className="rounded-xl border border-[#B2E5DC] bg-[#E6F7F4]/70 px-2.5 py-1.5 font-medium text-[#0B6B5C]">
+              <p className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-2.5 py-1.5 font-medium text-emerald-700">
                 {a.noKnownAllergies}
               </p>
             )}
             {!compact && patientProfile.chronicConditions.length > 0 ? (
-              <p className="text-[#4A627D]">
-                <span className="font-semibold text-[#0F243E]">
+              <p className="text-slate-600">
+                <span className="font-semibold text-[#0B192C]">
                   {a.conditionsLabel}
                 </span>{" "}
                 {patientProfile.chronicConditions.join(", ")}
               </p>
             ) : null}
             {!compact && patientProfile.currentMedications.length > 0 ? (
-              <p className="text-[#4A627D]">
-                <span className="font-semibold text-[#0F243E]">
+              <p className="text-slate-600">
+                <span className="font-semibold text-[#0B192C]">
                   {a.activeMedsLabel}
                 </span>{" "}
                 {patientProfile.currentMedications.join(", ")}
@@ -894,19 +920,22 @@ export function DoctorCalendarAgenda({
   ) {
     const isSingleDay = columns.length === 1;
     return (
-      <div className="overflow-hidden rounded-2xl border border-[#D7E4F2] bg-white shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]">
+      <div className="overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]">
         <div className="overflow-x-auto overscroll-x-contain">
           <div className={isSingleDay ? "min-w-0" : "min-w-[660px]"}>
             {/* Sticky Day Headers */}
             <div
-              className={`grid border-b border-[#D7E4F2] bg-[#F8FBFE] ${
+              className={`grid border-b border-slate-200/85 bg-[#FAFBFD] ${
                 isSingleDay
                   ? "grid-cols-[54px_minmax(0,1fr)]"
                   : "grid-cols-[54px_repeat(7,minmax(0,1fr))]"
               }`}
             >
-              <div className="sticky start-0 z-20 flex items-center justify-center border-e border-[#E8F1FA] bg-[#F8FBFE] py-2.5 text-[10px] font-bold uppercase text-[#6B829D]">
-                UTC
+              <div
+                title={CLINIC_TIMEZONE}
+                className="sticky start-0 z-20 flex items-center justify-center border-e border-slate-100 bg-[#FAFBFD] py-2.5 text-[10px] font-bold uppercase text-slate-400"
+              >
+                {tzShortLabel}
               </div>
               {columns.map((col) => {
                 const isToday = col.iso === todayIso;
@@ -918,24 +947,24 @@ export function DoctorCalendarAgenda({
                       setAnchorDate(col.iso);
                       if (!isSingleDay) setViewMode("DAY");
                     }}
-                    className="flex min-h-[42px] items-center justify-between gap-1 border-e border-[#E8F1FA] px-2 py-2 text-start transition-colors hover:bg-[#EBF4FF]/50 active:scale-[0.98] last:border-e-0"
+                    className="flex min-h-[42px] items-center justify-between gap-1 border-e border-slate-100 px-2 py-2 text-start transition-colors hover:bg-slate-100/50 active:scale-[0.98] last:border-e-0"
                   >
                     <div className="flex items-center gap-1">
-                      <span className="text-[11px] font-bold uppercase text-[#556E89]">
+                      <span className="text-[11px] font-bold uppercase text-slate-500">
                         {col.label}
                       </span>
                       <span
                         className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-mono-tabular text-xs font-bold ${
                           isToday
                             ? "bg-[#0066CC] text-white"
-                            : "text-[#0F243E]"
+                            : "text-[#0B192C]"
                         }`}
                       >
                         {col.dayNumber}
                       </span>
                     </div>
                     {col.appointments.length > 0 ? (
-                      <span className="rounded-full bg-[#EBF4FF] px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-[#0052A3]">
+                      <span className="rounded-full bg-slate-100 px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-[#0B192C]">
                         {col.appointments.length}
                       </span>
                     ) : null}
@@ -958,7 +987,7 @@ export function DoctorCalendarAgenda({
                 style={{ height: `${TOTAL_GRID_HEIGHT}px` }}
               >
                 {/* Sticky Time Gutter so horizontal scrolling never loses hour labels */}
-                <div className="sticky start-0 z-20 relative border-e border-[#E8F1FA] bg-[#FBFDFF]">
+                <div className="sticky start-0 z-20 relative border-e border-slate-100 bg-[#FBFDFF]">
                   {GRID_HOURS.map((hour) => (
                     <div
                       key={hour}
@@ -966,7 +995,7 @@ export function DoctorCalendarAgenda({
                         top: `${(hour - START_HOUR) * HOUR_PX}px`,
                         height: `${HOUR_PX}px`,
                       }}
-                      className="absolute inset-x-0 border-t border-[#E8F1FA] pe-1.5 pt-1 text-end font-mono-tabular text-[10px] font-semibold text-[#6B829D] first:border-t-0"
+                      className="absolute inset-x-0 border-t border-slate-100 pe-1.5 pt-1 text-end font-mono-tabular text-[10px] font-semibold text-slate-400 first:border-t-0"
                     >
                       {String(hour).padStart(2, "0")}:00
                     </div>
@@ -1011,8 +1040,8 @@ export function DoctorCalendarAgenda({
                       key={col.iso}
                       onDragOver={(e) => handleDayColDragOver(e, col.dow)}
                       onDrop={(e) => handleDayColDrop(e, col.dow)}
-                      className={`relative border-e border-[#E8F1FA] transition-colors last:border-e-0 ${
-                        isDropDay ? "bg-[#EBF4FF]/35" : "bg-white"
+                      className={`relative border-e border-slate-100 transition-colors last:border-e-0 ${
+                        isDropDay ? "bg-slate-100/35" : "bg-white"
                       }`}
                     >
                       {/* Hour Lines */}
@@ -1035,8 +1064,16 @@ export function DoctorCalendarAgenda({
                       {/* Background Draggable Shift Availability Bands */}
                       {showShiftBands
                         ? col.shifts.map((shift) => {
-                            const sMin = parseHhMmToMinutes(shift.startTimeUtc);
-                            const eMin = parseHhMmToMinutes(shift.endTimeUtc);
+                            const sMin = utcMinutesToLocal(
+                              parseHhMmToMinutes(shift.startTimeUtc),
+                              tzOffsetMin,
+                            );
+                            const eMin = utcMinutesToLocal(
+                              parseHhMmToMinutes(shift.endTimeUtc),
+                              tzOffsetMin,
+                            );
+                            const localShiftStart = formatMinutesToHhMm(sMin);
+                            const localShiftEnd = formatMinutesToHhMm(eMin);
                             const topPx =
                               ((Math.max(START_HOUR * 60, sMin) - START_HOUR * 60) /
                                 60) *
@@ -1064,18 +1101,18 @@ export function DoctorCalendarAgenda({
                                   setDropPreview(null);
                                   colRectCacheRef.current.clear();
                                 }}
-                                title={`${shift.startTimeUtc}–${shift.endTimeUtc} · ${shift.facilityName} (${gc.shiftBandHint})`}
+                                title={`${localShiftStart}–${localShiftEnd} · ${shift.facilityName} (${gc.shiftBandHint})`}
                                 style={{
                                   top: `${topPx}px`,
                                   height: `${heightPx}px`,
                                 }}
-                                className={`absolute inset-x-0.5 z-0 overflow-hidden rounded-lg border border-dashed border-[#BFDBFE]/80 bg-[#F3F8FD]/75 px-1 py-0.5 ${
+                                className={`absolute inset-x-0.5 z-0 overflow-hidden rounded-lg border border-dashed border-slate-200/80 bg-[#FAFBFD]/75 px-1 py-0.5 ${
                                   onUpdateSchedule && !isLockedPendingVerification
                                     ? "cursor-grab active:cursor-grabbing"
                                     : ""
                                 }`}
                               >
-                                <span className="flex items-center gap-0.5 truncate text-[9.5px] font-semibold text-[#556E89]">
+                                <span className="flex items-center gap-0.5 truncate text-[9.5px] font-semibold text-slate-500">
                                   {onUpdateSchedule ? (
                                     <GripVertical
                                       className="hidden h-2.5 w-2.5 shrink-0 opacity-60 sm:inline"
@@ -1083,7 +1120,7 @@ export function DoctorCalendarAgenda({
                                     />
                                   ) : null}
                                   <span dir="ltr" className="truncate">
-                                    {shift.startTimeUtc}–{shift.endTimeUtc}
+                                    {localShiftStart}–{localShiftEnd}
                                   </span>
                                 </span>
                               </div>
@@ -1102,7 +1139,7 @@ export function DoctorCalendarAgenda({
                                 HOUR_PX,
                             )}px`,
                           }}
-                          className="pointer-events-none absolute inset-x-1 z-30 flex items-center justify-center rounded-xl border-2 border-dashed border-[#0066CC] bg-[#EBF4FF]/90 px-1 text-center font-mono-tabular text-[10px] font-bold text-[#0052A3]"
+                          className="pointer-events-none absolute inset-x-1 z-30 flex items-center justify-center rounded-xl border-2 border-dashed border-[#0066CC] bg-slate-100/90 px-1 text-center font-mono-tabular text-[10px] font-bold text-[#0B192C]"
                         >
                           {formatMinutesToHhMm(dropPreview.startMin)}–
                           {formatMinutesToHhMm(dropPreview.endMin)}
@@ -1148,7 +1185,7 @@ export function DoctorCalendarAgenda({
                                 dir="ltr"
                                 className="me-1 font-mono-tabular text-[9.5px] opacity-80"
                               >
-                                {appt.slotStartIso.slice(11, 16)}
+                                {formatIsoClock(appt.slotStartIso)}
                               </span>
                               <bdi dir="auto">{appt.patientName}</bdi>
                             </span>
@@ -1170,8 +1207,9 @@ export function DoctorCalendarAgenda({
                             ((bucketStartMin - START_HOUR * 60) / 60) * HOUR_PX,
                           );
                           const allAtBucket = col.appointments.filter((ap) => {
-                            const m = parseHhMmToMinutes(
-                              ap.slotStartIso.slice(11, 16),
+                            const m = utcMinutesToLocal(
+                              parseHhMmToMinutes(ap.slotStartIso.slice(11, 16)),
+                              tzOffsetMin,
                             );
                             return m >= bucketStartMin && m < bucketStartMin + 60;
                           });
@@ -1196,7 +1234,7 @@ export function DoctorCalendarAgenda({
                                 left: `calc(${leftPct}% + 2px)`,
                                 width: `calc(${widthPct}% - 4px)`,
                               }}
-                              className="absolute z-20 flex items-center justify-center whitespace-nowrap rounded-lg bg-[#0F243E] px-1.5 text-[10px] font-bold text-white shadow-xs transition-transform duration-100 hover:bg-[#0066CC] active:scale-95"
+                              className="absolute z-20 flex items-center justify-center whitespace-nowrap rounded-lg bg-[#0B192C] px-1.5 text-[10px] font-bold text-white shadow-xs transition-transform duration-100 hover:bg-[#0066CC] active:scale-95"
                             >
                               {isSingleDay
                                 ? gc.moreLabel(bucket.hidden.length)
@@ -1219,9 +1257,9 @@ export function DoctorCalendarAgenda({
   return (
     <div dir={isRtl ? "rtl" : "ltr"} className="space-y-3.5">
       {/* 1. Clean Compact Briefing & Smart Reminders Bar */}
-      <section className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#D7E4F2] bg-white px-3.5 py-2.5 shadow-[0_4px_18px_-10px_rgba(15,36,62,0.08)] sm:px-4">
+      <section className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200/85 bg-white px-3.5 py-2.5 shadow-[0_4px_18px_-10px_rgba(15,36,62,0.08)] sm:px-4">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EBF4FF] text-[#0066CC]">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#0066CC]">
             <BellRing className="h-4 w-4" aria-hidden="true" />
           </span>
           {nextActiveAppointment ? (
@@ -1231,22 +1269,22 @@ export function DoctorCalendarAgenda({
                 setAnchorDate(nextActiveAppointment.slotStartIso.slice(0, 10));
                 handleSelectAppointment(nextActiveAppointment);
               }}
-              className="flex min-w-0 flex-wrap items-center gap-1.5 rounded-xl px-1.5 py-0.5 text-start text-xs transition-colors hover:bg-[#F3F8FD]"
+              className="flex min-w-0 flex-wrap items-center gap-1.5 rounded-xl px-1.5 py-0.5 text-start text-xs transition-colors hover:bg-[#FAFBFD]"
             >
-              <span className="font-bold text-[#0052A3]">{gc.nextUpPrefix}</span>
-              <span className="truncate font-bold text-[#0F243E]">
+              <span className="font-bold text-[#0B192C]">{gc.nextUpPrefix}</span>
+              <span className="truncate font-bold text-[#0B192C]">
                 <bdi dir="auto">{nextActiveAppointment.patientName}</bdi>
               </span>
               <span
                 dir="ltr"
-                className="whitespace-nowrap rounded-full bg-[#F3F8FD] px-2 py-0.5 font-mono-tabular text-[11px] font-semibold text-[#4A627D]"
+                className="whitespace-nowrap rounded-full bg-[#FAFBFD] px-2 py-0.5 font-mono-tabular text-[11px] font-semibold text-slate-600"
               >
                 {nextActiveAppointment.slotStartIso.slice(0, 10)} ·{" "}
-                {nextActiveAppointment.slotStartIso.slice(11, 16)}
+                {formatIsoClock(nextActiveAppointment.slotStartIso)}
               </span>
             </button>
           ) : (
-            <span className="text-xs font-semibold text-[#4A627D]">
+            <span className="text-xs font-semibold text-slate-600">
               {gc.allClearChip}
             </span>
           )}
@@ -1275,7 +1313,7 @@ export function DoctorCalendarAgenda({
               className={`inline-flex min-h-[32px] items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition-[background-color,color,transform] duration-150 active:scale-95 ${
                 statusFilter === "CONFIRMED"
                   ? "bg-[#0066CC] text-white"
-                  : "border border-[#BFDBFE] bg-[#EBF4FF] text-[#0052A3] hover:bg-[#DCEBFE]"
+                  : "border border-slate-200 bg-slate-100 text-[#0B192C] hover:bg-[#DCEBFE]"
               }`}
             >
               <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1293,8 +1331,8 @@ export function DoctorCalendarAgenda({
               }
               className={`inline-flex min-h-[32px] items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition-[background-color,color,transform] duration-150 active:scale-95 ${
                 statusFilter === "CHECKED_IN"
-                  ? "bg-[#0F9D88] text-white"
-                  : "border border-[#B2E5DC] bg-[#E6F7F4] text-[#0B6B5C]"
+                  ? "bg-emerald-600 text-white"
+                  : "border border-emerald-200 bg-emerald-50 text-emerald-700"
               }`}
             >
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1323,7 +1361,7 @@ export function DoctorCalendarAgenda({
       </section>
 
       {/* 2. Responsive Google Calendar Toolbar (2 crisp aligned rows) */}
-      <section className="space-y-2.5 rounded-2xl border border-[#D7E4F2] bg-white p-3.5 shadow-[0_4px_18px_-10px_rgba(15,36,62,0.08)] sm:px-4 sm:py-3">
+      <section className="space-y-2.5 rounded-2xl border border-slate-200/85 bg-white p-3.5 shadow-[0_4px_18px_-10px_rgba(15,36,62,0.08)] sm:px-4 sm:py-3">
         {/* Row 1: Date navigation + Today + View Switcher */}
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-start">
@@ -1340,7 +1378,7 @@ export function DoctorCalendarAgenda({
                   type="button"
                   aria-label={a.prev7Aria}
                   onClick={() => navigatePeriod(-1)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D7E4F2] bg-white text-[#2F4661] transition-[border-color,color,transform] duration-150 hover:border-[#0066CC] hover:text-[#0066CC] active:scale-95"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/85 bg-white text-slate-700 transition-[border-color,color,transform] duration-150 hover:border-[#0066CC] hover:text-[#0066CC] active:scale-95"
                 >
                   <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                 </button>
@@ -1348,20 +1386,20 @@ export function DoctorCalendarAgenda({
                   type="button"
                   aria-label={a.next7Aria}
                   onClick={() => navigatePeriod(1)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D7E4F2] bg-white text-[#2F4661] transition-[border-color,color,transform] duration-150 hover:border-[#0066CC] hover:text-[#0066CC] active:scale-95"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/85 bg-white text-slate-700 transition-[border-color,color,transform] duration-150 hover:border-[#0066CC] hover:text-[#0066CC] active:scale-95"
                 >
                   <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            <h2 className="font-editorial text-sm font-bold text-[#0F243E] sm:text-base">
+            <h2 className="font-editorial text-sm font-bold text-[#0B192C] sm:text-base">
               {headingLabel}
             </h2>
           </div>
 
           {/* Day / Week / Month / Agenda Switcher (comfortable 36px touch targets) */}
-          <div className="inline-flex w-full shrink-0 justify-between rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-1 sm:w-auto">
+          <div className="inline-flex w-full shrink-0 justify-between rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-1 sm:w-auto">
             {(
               [
                 { id: "DAY", label: gc.viewDay, icon: Clock },
@@ -1381,7 +1419,7 @@ export function DoctorCalendarAgenda({
                   className={`inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-lg px-2.5 text-[11.5px] font-semibold transition-transform duration-100 active:scale-[0.97] sm:flex-none ${
                     active
                       ? "bg-[#0066CC] text-white shadow-2xs"
-                      : "text-[#4A627D] hover:text-[#0F243E]"
+                      : "text-slate-600 hover:text-[#0B192C]"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1393,10 +1431,10 @@ export function DoctorCalendarAgenda({
         </div>
 
         {/* Row 2: Search (flex-1) + Filters + Shifts */}
-        <div className="flex flex-col gap-2 border-t border-[#E8F1FA] pt-2.5 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 border-t border-slate-100 pt-2.5 sm:flex-row sm:items-center">
           <div className="relative flex min-w-0 flex-1 items-center">
             <Search
-              className="pointer-events-none absolute start-3 h-3.5 w-3.5 text-[#6B829D]"
+              className="pointer-events-none absolute start-3 h-3.5 w-3.5 text-slate-400"
               aria-hidden="true"
             />
             <input
@@ -1404,7 +1442,7 @@ export function DoctorCalendarAgenda({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={gc.searchPlaceholder}
-              className="h-9 w-full rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] pe-3 ps-8.5 text-xs text-[#0F243E] placeholder:text-[#87A0BC] transition-colors focus:border-[#0066CC] focus:bg-white focus:outline-none"
+              className="h-9 w-full rounded-xl border border-slate-200/85 bg-[#FAFBFD] pe-3 ps-8.5 text-xs text-[#0B192C] placeholder:text-[#87A0BC] transition-colors focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
             />
           </div>
 
@@ -1429,7 +1467,7 @@ export function DoctorCalendarAgenda({
       </section>
 
       {/* Mobile/Tablet Compact 7-Day Horizontal Date Strip (<xl only — instant 1-tap day jump above the fold!) */}
-      <div className="grid grid-cols-7 gap-1 rounded-2xl border border-[#D7E4F2] bg-white p-1.5 shadow-2xs xl:hidden">
+      <div className="grid grid-cols-7 gap-1 rounded-2xl border border-slate-200/85 bg-white p-1.5 shadow-2xs xl:hidden">
         {weekColumns.map((col) => {
           const isAnchor = col.iso === anchorDate;
           const isToday = col.iso === todayIso;
@@ -1443,8 +1481,8 @@ export function DoctorCalendarAgenda({
                 isAnchor
                   ? "bg-[#0066CC] text-white shadow-xs"
                   : isToday
-                    ? "bg-[#EBF4FF] text-[#0052A3]"
-                    : "text-[#2F4661] hover:bg-[#F3F8FD]"
+                    ? "bg-slate-100 text-[#0B192C]"
+                    : "text-slate-700 hover:bg-[#FAFBFD]"
               }`}
             >
               <span className="text-[10px] font-bold uppercase opacity-80">
@@ -1471,12 +1509,12 @@ export function DoctorCalendarAgenda({
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
         {/* Desktop Persistent Left Rail (hidden below xl so mobile/tablet jump straight to calendar!) */}
         <aside className="hidden w-[240px] shrink-0 space-y-3.5 xl:block">
-          <section className="rounded-2xl border border-[#D7E4F2] bg-white p-3.5 shadow-[0_4px_16px_-10px_rgba(15,36,62,0.08)]">
+          <section className="rounded-2xl border border-slate-200/85 bg-white p-3.5 shadow-[0_4px_16px_-10px_rgba(15,36,62,0.08)]">
             {renderMiniCalendarContent()}
           </section>
 
-          <section className="rounded-2xl border border-[#D7E4F2] bg-white p-3.5 shadow-[0_4px_16px_-10px_rgba(15,36,62,0.08)]">
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-[#556E89]">
+          <section className="rounded-2xl border border-slate-200/85 bg-white p-3.5 shadow-[0_4px_16px_-10px_rgba(15,36,62,0.08)]">
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
               {gc.myCalendars}
             </h3>
             {renderMyCalendarsCheckboxes()}
@@ -1489,7 +1527,7 @@ export function DoctorCalendarAgenda({
         <div className="min-w-0 flex-1 space-y-3.5">
           {/* Focused Patient Visit Action Card */}
           {focusedAppointment ? (
-            <section className="flex flex-col gap-3 rounded-2xl border border-[#BFDBFE] bg-gradient-to-r from-[#EBF4FF]/80 via-white to-white p-3.5 shadow-[0_6px_20px_-12px_rgba(0,102,204,0.16)] sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+            <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-gradient-to-r from-[#F1F5F9]/80 via-white to-white p-3.5 shadow-[0_6px_20px_-12px_rgba(0,102,204,0.16)] sm:p-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex min-w-0 items-center gap-3">
                 <EntityAvatar
                   name={focusedAppointment.patientName}
@@ -1498,7 +1536,7 @@ export function DoctorCalendarAgenda({
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <h3 className="text-sm font-bold text-[#0F243E]">
+                    <h3 className="text-sm font-bold text-[#0B192C]">
                       <bdi dir="auto">{focusedAppointment.patientName}</bdi>
                     </h3>
                     <UiBadge tone={APPT_BADGE_TONE[focusedAppointment.status]}>
@@ -1507,21 +1545,21 @@ export function DoctorCalendarAgenda({
                     </UiBadge>
                     <span
                       dir="ltr"
-                      className="whitespace-nowrap rounded-full bg-[#F3F8FD] px-2 py-0.5 font-mono-tabular text-[11px] font-bold text-[#0052A3]"
+                      className="whitespace-nowrap rounded-full bg-[#FAFBFD] px-2 py-0.5 font-mono-tabular text-[11px] font-bold text-[#0B192C]"
                     >
                       {focusedAppointment.slotStartIso.slice(0, 10)} ·{" "}
-                      {focusedAppointment.slotStartIso.slice(11, 16)}–
-                      {focusedAppointment.slotEndIso.slice(11, 16)}
+                      {formatIsoClock(focusedAppointment.slotStartIso)}–
+                      {formatIsoClock(focusedAppointment.slotEndIso)}
                     </span>
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-[#4A627D]">
+                  <p className="mt-0.5 truncate text-xs text-slate-600">
                     {formatVisitMode(focusedAppointment.visitMode, locale)} ·{" "}
                     <bdi dir="auto">{focusedAppointment.facilityName}</bdi>
                     {focusedAppointment.reason ? (
                       <>
                         {" "}
                         ·{" "}
-                        <strong className="font-semibold text-[#0F243E]">
+                        <strong className="font-semibold text-[#0B192C]">
                           <bdi dir="auto">{focusedAppointment.reason}</bdi>
                         </strong>
                       </>
@@ -1537,7 +1575,7 @@ export function DoctorCalendarAgenda({
                 !isLockedPendingVerification ? (
                   <Link
                     href={`/consultation/${encodeURIComponent(focusedAppointment.id)}`}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#0066CC] px-3.5 text-xs font-semibold text-white shadow-xs transition-[background-color,transform] duration-150 hover:bg-[#0052A3] active:scale-[0.97]"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#0066CC] px-3.5 text-xs font-semibold text-white shadow-xs transition-[background-color,transform] duration-150 hover:bg-[#0B192C] active:scale-[0.97]"
                   >
                     <Video className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{a.joinVideoBtn}</span>
@@ -1631,7 +1669,7 @@ export function DoctorCalendarAgenda({
                     href={`tel:${focusedAppointment.patientPhone}`}
                     dir="ltr"
                     aria-label={focusedAppointment.patientPhone}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#CBDDF0] bg-white text-[#0066CC] transition-colors hover:border-[#0066CC] active:scale-95"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/85 bg-white text-[#0066CC] transition-colors hover:border-[#0066CC] active:scale-95"
                   >
                     <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
@@ -1639,8 +1677,8 @@ export function DoctorCalendarAgenda({
               </div>
             </section>
           ) : (
-            <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-[#CBDDF0] bg-white px-4 py-3 text-xs text-[#4A627D]">
-              <p className="font-bold text-[#0F243E]">{gc.noActiveVisitTitle}</p>
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-slate-200/85 bg-white px-4 py-3 text-xs text-slate-600">
+              <p className="font-bold text-[#0B192C]">{gc.noActiveVisitTitle}</p>
               {statusFilter !== "ALL" || searchQuery ? (
                 <UiButton
                   size="sm"
@@ -1662,15 +1700,15 @@ export function DoctorCalendarAgenda({
             : viewMode === "DAY"
               ? renderTimeGridColumns([activeDayColumn], 4)
               : viewMode === "MONTH" ? (
-                <section className="overflow-hidden rounded-2xl border border-[#D7E4F2] bg-white shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]">
-                  <div className="grid grid-cols-7 border-b border-[#D7E4F2] bg-[#F8FBFE] text-center text-[11px] font-bold text-[#556E89]">
+                <section className="overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]">
+                  <div className="grid grid-cols-7 border-b border-slate-200/85 bg-[#FAFBFD] text-center text-[11px] font-bold text-slate-500">
                     {mondayFirstLabels.map((wd) => (
                       <div key={wd} className="py-2.5">
                         {wd}
                       </div>
                     ))}
                   </div>
-                  <div className="grid grid-cols-7 divide-x divide-y divide-[#E8F1FA]">
+                  <div className="grid grid-cols-7 divide-x divide-y divide-slate-100">
                     {monthCells.map((cell) => {
                       const dayAppts = appointmentsByDate.get(cell.iso) ?? [];
                       const hasShift = activeShiftDowSet.has(cell.dayOfWeek);
@@ -1682,10 +1720,10 @@ export function DoctorCalendarAgenda({
                           key={cell.iso}
                           className={`flex min-h-[72px] min-w-0 flex-col justify-between overflow-hidden p-1 transition-colors sm:min-h-[104px] sm:p-1.5 ${
                             isAnchor
-                              ? "bg-[#EBF4FF]/45"
+                              ? "bg-slate-100/45"
                               : cell.inCurrentMonth
                                 ? "bg-white"
-                                : "bg-[#F8FBFE]"
+                                : "bg-[#FAFBFD]"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-0.5">
@@ -1709,7 +1747,7 @@ export function DoctorCalendarAgenda({
                                 isToday
                                   ? "bg-[#0066CC] text-white"
                                   : cell.inCurrentMonth
-                                    ? "text-[#0F243E] hover:bg-[#EBF4FF]"
+                                    ? "text-[#0B192C] hover:bg-slate-100"
                                     : "text-[#9BB0C4]"
                               }`}
                             >
@@ -1718,7 +1756,7 @@ export function DoctorCalendarAgenda({
                             {hasShift ? (
                               <span
                                 title={gc.calShifts}
-                                className="h-1.5 w-1.5 rounded-full bg-[#0F9D88] sm:h-2 sm:w-2"
+                                className="h-1.5 w-1.5 rounded-full bg-emerald-600 sm:h-2 sm:w-2"
                               />
                             ) : null}
                           </div>
@@ -1746,7 +1784,7 @@ export function DoctorCalendarAgenda({
                                     ap.visitMode === "TELEHEALTH"
                                       ? "bg-indigo-600"
                                       : ap.visitMode === "HOME_VISIT"
-                                        ? "bg-[#0F9D88]"
+                                        ? "bg-emerald-600"
                                         : "bg-[#0066CC]"
                                   }`}
                                 />
@@ -1772,7 +1810,7 @@ export function DoctorCalendarAgenda({
                                 )}`}
                               >
                                 <span dir="ltr" className="font-mono-tabular">
-                                  {appt.slotStartIso.slice(11, 16)}
+                                  {formatIsoClock(appt.slotStartIso)}
                                 </span>{" "}
                                 <bdi dir="auto">{appt.patientName}</bdi>
                               </button>
@@ -1789,7 +1827,7 @@ export function DoctorCalendarAgenda({
                                     items: dayAppts,
                                   })
                                 }
-                                className="block w-full rounded-md px-1.5 py-0.5 text-start text-[10px] font-bold text-[#0066CC] hover:bg-[#EBF4FF]"
+                                className="block w-full rounded-md px-1.5 py-0.5 text-start text-[10px] font-bold text-[#0066CC] hover:bg-slate-100"
                               >
                                 {gc.moreLabel(dayAppts.length - 2)}
                               </button>
@@ -1802,23 +1840,23 @@ export function DoctorCalendarAgenda({
                 </section>
               ) : (
                 /* High-Volume Paginated Agenda List View */
-                <section className="rounded-2xl border border-[#D7E4F2] bg-white p-3.5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-4">
+                <section className="rounded-2xl border border-slate-200/85 bg-white p-3.5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-4">
                   {agendaGroups.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#CBDDF0] bg-[#F3F8FD] p-8 text-center text-xs text-[#4A627D]">
+                    <div className="rounded-xl border border-dashed border-slate-200/85 bg-[#FAFBFD] p-8 text-center text-xs text-slate-600">
                       <Calendar className="mx-auto mb-2 h-6 w-6 text-[#87A0BC]" aria-hidden="true" />
-                      <p className="font-bold text-[#0F243E]">{a.emptyVisitsTitle}</p>
+                      <p className="font-bold text-[#0B192C]">{a.emptyVisitsTitle}</p>
                     </div>
                   ) : (
                     <div className="max-h-[clamp(380px,calc(100dvh-310px),680px)] space-y-4 overflow-y-auto overscroll-y-contain pe-1">
                       {agendaGroups.map((group) => (
                         <div key={group.date} className="space-y-1.5">
-                          <div className="sticky top-0 z-10 flex items-center justify-between rounded-lg bg-[#F3F8FD] px-3 py-1.5 text-xs font-bold text-[#0F243E]">
+                          <div className="sticky top-0 z-10 flex items-center justify-between rounded-lg bg-[#FAFBFD] px-3 py-1.5 text-xs font-bold text-[#0B192C]">
                             <span>{formatDayHeading(group.date, locale)}</span>
                             <span className="font-mono-tabular text-[11px] text-[#0066CC]">
                               {group.items.length}
                             </span>
                           </div>
-                          <ul className="divide-y divide-[#E8F1FA]">
+                          <ul className="divide-y divide-slate-100">
                             {group.items.map((appt) => {
                               const isSelected = focusedAppointment?.id === appt.id;
                               const ModeIcon =
@@ -1834,8 +1872,8 @@ export function DoctorCalendarAgenda({
                                     onClick={() => handleSelectAppointment(appt)}
                                     className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-start text-xs transition-colors active:scale-[0.99] ${
                                       isSelected
-                                        ? "bg-[#EBF4FF] ring-1 ring-[#0066CC]"
-                                        : "hover:bg-[#F8FBFE]"
+                                        ? "bg-slate-100 ring-1 ring-[#0066CC]"
+                                        : "hover:bg-[#FAFBFD]"
                                     }`}
                                   >
                                     <div className="flex min-w-0 items-center gap-3">
@@ -1843,8 +1881,8 @@ export function DoctorCalendarAgenda({
                                         dir="ltr"
                                         className="w-24 shrink-0 font-mono-tabular font-bold text-[#0066CC]"
                                       >
-                                        {appt.slotStartIso.slice(11, 16)}–
-                                        {appt.slotEndIso.slice(11, 16)}
+                                        {formatIsoClock(appt.slotStartIso)}–
+                                        {formatIsoClock(appt.slotEndIso)}
                                       </span>
                                       <EntityAvatar
                                         name={appt.patientName}
@@ -1852,17 +1890,17 @@ export function DoctorCalendarAgenda({
                                         size="xs"
                                       />
                                       <div className="min-w-0">
-                                        <p className="truncate font-bold text-[#0F243E]">
+                                        <p className="truncate font-bold text-[#0B192C]">
                                           <bdi dir="auto">{appt.patientName}</bdi>
                                         </p>
-                                        <p className="truncate text-[11px] text-[#556E89]">
+                                        <p className="truncate text-[11px] text-slate-500">
                                           <bdi dir="auto">{appt.facilityName}</bdi>
                                           {appt.reason ? ` · ${appt.reason}` : ""}
                                         </p>
                                       </div>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F3F8FD] px-2 py-0.5 text-[10.5px] font-semibold text-[#4A627D]">
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FAFBFD] px-2 py-0.5 text-[10.5px] font-semibold text-slate-600">
                                         <ModeIcon
                                           className="h-3 w-3 text-[#0066CC]"
                                           aria-hidden="true"
@@ -1913,29 +1951,29 @@ export function DoctorCalendarAgenda({
           role="dialog"
           aria-modal="true"
           aria-label={gc.myCalendars}
-          className="ms-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#0F243E]/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4 xl:hidden"
+          className="ms-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#0B192C]/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4 xl:hidden"
           onClick={() => setMobileFiltersOpen(false)}
         >
           <div
-            className="ms-modal-in max-h-[86dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-[#D7E4F2] bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl"
+            className="ms-modal-in max-h-[86dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-slate-200/85 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-3 flex items-center justify-between border-b border-[#E8F1FA] pb-3">
-              <h3 className="font-editorial text-base font-bold text-[#0F243E]">
+            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="font-editorial text-base font-bold text-[#0B192C]">
                 {gc.myCalendars}
               </h3>
               <button
                 type="button"
                 aria-label={gc.closeLabel}
                 onClick={() => setMobileFiltersOpen(false)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D7E4F2] text-[#4A627D] hover:bg-[#F3F8FD] active:scale-95"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/85 text-slate-600 hover:bg-[#FAFBFD] active:scale-95"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
             <div className="space-y-4">
               {renderMiniCalendarContent()}
-              <div className="border-t border-[#E8F1FA] pt-3">
+              <div className="border-t border-slate-100 pt-3">
                 {renderMyCalendarsCheckboxes()}
               </div>
             </div>
@@ -1949,27 +1987,27 @@ export function DoctorCalendarAgenda({
           role="dialog"
           aria-modal="true"
           aria-label={overflowModal.title}
-          className="ms-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#0F243E]/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+          className="ms-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#0B192C]/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
           onClick={() => setOverflowModal(null)}
         >
           <div
-            className="ms-modal-in max-h-[86dvh] w-full max-w-lg overflow-hidden rounded-t-2xl border border-[#D7E4F2] bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl sm:rounded-2xl"
+            className="ms-modal-in max-h-[86dvh] w-full max-w-lg overflow-hidden rounded-t-2xl border border-slate-200/85 bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-2 border-b border-[#E8F1FA] px-5 py-3.5">
-              <h3 className="font-editorial text-base font-bold text-[#0F243E]">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
+              <h3 className="font-editorial text-base font-bold text-[#0B192C]">
                 {overflowModal.title}
               </h3>
               <button
                 type="button"
                 aria-label={gc.closeLabel}
                 onClick={() => setOverflowModal(null)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D7E4F2] text-[#4A627D] hover:bg-[#F3F8FD] active:scale-95"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/85 text-slate-600 hover:bg-[#FAFBFD] active:scale-95"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            <ul className="max-h-[65dvh] divide-y divide-[#E8F1FA] overflow-y-auto overscroll-y-contain p-3">
+            <ul className="max-h-[65dvh] divide-y divide-slate-100 overflow-y-auto overscroll-y-contain p-3">
               {overflowModal.items.map((appt) => (
                 <li key={appt.id}>
                   <button
@@ -1978,19 +2016,19 @@ export function DoctorCalendarAgenda({
                       handleSelectAppointment(appt);
                       setOverflowModal(null);
                     }}
-                    className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-start text-xs transition-colors hover:bg-[#F3F8FD] active:scale-[0.99]"
+                    className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-start text-xs transition-colors hover:bg-[#FAFBFD] active:scale-[0.99]"
                   >
                     <div className="min-w-0">
-                      <p className="font-bold text-[#0F243E]">
+                      <p className="font-bold text-[#0B192C]">
                         <span
                           dir="ltr"
                           className="me-2 font-mono-tabular text-[#0066CC]"
                         >
-                          {appt.slotStartIso.slice(11, 16)}
+                          {formatIsoClock(appt.slotStartIso)}
                         </span>
                         <bdi dir="auto">{appt.patientName}</bdi>
                       </p>
-                      <p className="truncate text-[11px] text-[#556E89]">
+                      <p className="truncate text-[11px] text-slate-500">
                         {formatVisitMode(appt.visitMode, locale)} ·{" "}
                         <bdi dir="auto">{appt.facilityName}</bdi>
                       </p>

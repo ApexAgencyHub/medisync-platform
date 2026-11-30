@@ -1548,12 +1548,13 @@ export async function seedRealisticWorld(
   const opsSpec = SEED_USERS[0]!;
   const opsRes = await pool.query<{ id: string }>(
     `INSERT INTO users (
-       email, password_hash, full_name, role, country_code, account_status, credential_verified
+       email, password_hash, full_name, role, country_code, account_status, credential_verified, email_verified
      )
-     VALUES ($1, $2, $3, $4, $5, 'ACTIVE', TRUE)
+     VALUES ($1, $2, $3, $4, $5, 'ACTIVE', TRUE, TRUE)
      ON CONFLICT (email) DO UPDATE SET
        full_name = EXCLUDED.full_name,
-       credential_verified = TRUE
+       credential_verified = TRUE,
+       email_verified = TRUE
      RETURNING id`,
     [
       opsSpec.email,
@@ -1632,14 +1633,15 @@ export async function seedRealisticWorld(
     const uRes = await pool.query<{ id: string }>(
       `INSERT INTO users (
          email, password_hash, full_name, role, country_code, facility_id,
-         account_status, credential_verified
+         account_status, credential_verified, email_verified
        )
-       VALUES ($1, $2, $3, $4, $5, $6, 'ACTIVE', $7)
+       VALUES ($1, $2, $3, $4, $5, $6, 'ACTIVE', $7, TRUE)
        ON CONFLICT (email) DO UPDATE SET
          full_name = EXCLUDED.full_name,
          role = EXCLUDED.role,
          facility_id = COALESCE(users.facility_id, EXCLUDED.facility_id),
-         credential_verified = EXCLUDED.credential_verified
+         credential_verified = EXCLUDED.credential_verified,
+         email_verified = TRUE
        RETURNING id`,
       [
         spec.email,

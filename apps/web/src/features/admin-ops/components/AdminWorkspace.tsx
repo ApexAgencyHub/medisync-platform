@@ -117,7 +117,7 @@ const AdminDocumentsValidationPanel = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-64 w-full animate-pulse rounded-2xl border border-[#D7E4F2] bg-white" />
+      <div className="h-64 w-full animate-pulse rounded-2xl border border-slate-200/85 bg-white" />
     ),
   },
 );
@@ -137,7 +137,7 @@ const DynamicAdminOperationsTrackerPanel = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-64 w-full animate-pulse rounded-2xl border border-[#D7E4F2] bg-white" />
+      <div className="h-64 w-full animate-pulse rounded-2xl border border-slate-200/85 bg-white" />
     ),
   },
 );
@@ -1277,7 +1277,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                   <div
                     role="radiogroup"
                     aria-label={a.header.jurisdictionAria}
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-1"
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-1"
                   >
                     <button
                       type="button"
@@ -1287,7 +1287,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                       className={`h-8 rounded-lg px-2.5 text-xs font-semibold transition ${
                         selectedScope === defaultCode
                           ? "bg-[#0066CC] text-white shadow-2xs"
-                          : "text-[#4A627D] hover:bg-white hover:text-[#0F243E]"
+                          : "text-slate-600 hover:bg-white hover:text-[#0B192C]"
                       }`}
                     >
                       {formatCountryDisplayName(
@@ -1305,7 +1305,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                       className={`h-8 rounded-lg px-2.5 text-xs font-semibold transition ${
                         selectedScope === "ALL"
                           ? "bg-[#0066CC] text-white shadow-2xs"
-                          : "text-[#4A627D] hover:bg-white hover:text-[#0F243E]"
+                          : "text-slate-600 hover:bg-white hover:text-[#0B192C]"
                       }`}
                     >
                       {a.header.allRegionsOption}
@@ -1329,7 +1329,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                       selectedScope,
                     )
                   }
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] px-4 text-xs font-semibold text-slate-700 transition hover:bg-[#E1EBF2] hover:text-[#0066CC] disabled:opacity-50"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#FAFBFD] border border-slate-200/85 px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-[#0066CC] disabled:opacity-50"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">{a.header.refreshBtn}</span>
@@ -1339,7 +1339,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
               <button
                 type="button"
                 onClick={() => setSignInModalOpen(true)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#0066CC] px-4 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#0052A3]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#0066CC] px-4 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#0B192C]"
               >
                 <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{a.header.signInBtn}</span>
@@ -1393,10 +1393,10 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
           {activeTab === "overview" ? (
             <div className="space-y-4">
               {pendingDocsCount > 0 ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D7E4F2] bg-white px-4 py-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/85 bg-white px-4 py-3 text-xs">
                   <div className="flex items-center gap-2.5">
                     <FileCheck2 className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
-                    <p className="font-semibold text-[#0F243E]">
+                    <p className="font-semibold text-[#0B192C]">
                       {locale === "fr"
                         ? `${pendingDocsCount} pièce(s) en attente de validation`
                         : locale === "ar"
@@ -1407,7 +1407,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                   <button
                     type="button"
                     onClick={() => setActiveTab("documents")}
-                    className="inline-flex h-8 items-center rounded-lg bg-[#0066CC] px-3.5 text-xs font-semibold text-white hover:bg-[#0052A3]"
+                    className="inline-flex h-8 items-center rounded-lg bg-[#0066CC] px-3.5 text-xs font-semibold text-white hover:bg-[#0B192C]"
                   >
                     {docsTabLabel}
                   </button>
@@ -1505,7 +1505,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                                     true,
                                   )
                                 }
-                                className="min-h-[38px] rounded-lg bg-[#0066CC] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0052A3] disabled:opacity-50"
+                                className="min-h-[38px] rounded-lg bg-[#0066CC] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0B192C] disabled:opacity-50"
                               >
                                 {a.overview.verifyActivateBtn}
                               </button>
@@ -1518,7 +1518,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                 </div>
               ) : null}
 
-              <div className="space-y-4 rounded-2xl border border-[#D7E4F2] bg-white p-5">
+              <div className="space-y-4 rounded-2xl border border-slate-200/85 bg-white p-5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Activity className="h-4 w-4 text-[#0066CC]" />
@@ -1536,7 +1536,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                   {overview.recentAuditLogs.map((log) => (
                     <article
                       key={log.eventId}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-4 py-3 text-xs "
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-4 py-3 text-xs "
                     >
                       <div className="space-y-0.5">
                         <p className="font-mono-tabular font-semibold text-slate-900">
@@ -1592,7 +1592,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
           ) : null}
 
           {activeTab === "facilities" ? (
-            <div className="space-y-4 rounded-2xl border border-[#D7E4F2] bg-white p-5">
+            <div className="space-y-4 rounded-2xl border border-slate-200/85 bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Building2 className="h-4 w-4 text-[#0066CC]" />
@@ -1607,7 +1607,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
 
               <div className="space-y-2.5">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <div className="flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3.5 focus-within:border-[#0066CC] focus-within:bg-white">
+                  <div className="flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3.5 focus-within:border-[#0066CC] focus-within:bg-white">
                     <Search className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
                     <input
                       type="search"
@@ -1647,7 +1647,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                           className={`h-8 rounded-full border px-3 text-[11px] font-semibold transition ${
                             facilityStatusFilter === st
                               ? "border-[#0066CC] bg-[#0066CC] text-white"
-                              : "border-[#D7E4F2] bg-white text-slate-700 hover:border-[#0066CC] hover:text-[#0066CC]"
+                              : "border-slate-200/85 bg-white text-slate-700 hover:border-[#0066CC] hover:text-[#0066CC]"
                           }`}
                         >
                           {st === "ALL"
@@ -1691,7 +1691,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                     return (
                       <article
                         key={fac.id}
-                        className="space-y-3 rounded-2xl border border-[#D7E4F2] bg-[#F3F8FD] p-4 "
+                        className="space-y-3 rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-4 "
                       >
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                           <div className="space-y-1">
@@ -1734,7 +1734,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                                 onClick={() =>
                                   void handleFacilityStatus(fac.id, "VERIFIED")
                                 }
-                                className="min-h-[36px] rounded-xl bg-[#0066CC] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0052A3] disabled:opacity-45"
+                                className="min-h-[36px] rounded-xl bg-[#0066CC] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0B192C] disabled:opacity-45"
                               >
                                 {a.facilities.verifyBtn}
                               </button>
@@ -1821,7 +1821,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                                             "APPROVED",
                                           )
                                         }
-                                        className="min-h-[30px] rounded bg-[#0066CC] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#0052A3] disabled:opacity-45"
+                                        className="min-h-[30px] rounded bg-[#0066CC] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#0B192C] disabled:opacity-45"
                                       >
                                         {a.facilities.approveBtn}
                                       </button>
@@ -1858,7 +1858,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
           ) : null}
 
           {activeTab === "users" ? (
-            <div className="space-y-4 rounded-2xl border border-[#D7E4F2] bg-white p-5">
+            <div className="space-y-4 rounded-2xl border border-slate-200/85 bg-white p-5">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-2">
                   <Users className="h-4 w-4 text-[#0066CC]" />
@@ -1874,12 +1874,12 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                       onChange={(e) => setRoleReason(e.target.value)}
                       aria-label={a.users.roleReasonAria}
                       placeholder={a.users.roleReasonPlaceholder}
-                      className="h-9 rounded-xl border border-[#CBDDF0] bg-white px-3.5 py-1.5 text-xs text-slate-800 shadow-2xs focus:border-[#0066CC] focus:outline-none"
+                      className="h-9 rounded-xl border border-slate-200/85 bg-white px-3.5 py-1.5 text-xs text-slate-800 shadow-2xs focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                     />
                     <button
                       type="button"
                       onClick={() => setProvisionModalOpen(true)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0066CC] px-4 text-xs font-semibold text-white transition hover:bg-[#0052A3] active:scale-[0.98]"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0066CC] px-4 text-xs font-semibold text-white transition hover:bg-[#0B192C] active:scale-[0.98]"
                     >
                       <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{a.users.provisionBtn}</span>
@@ -1890,7 +1890,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
 
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex h-9 min-w-[200px] flex-1 items-center gap-1.5 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] px-3.5 focus-within:border-[#0066CC] focus-within:bg-white">
+                  <div className="flex h-9 min-w-[200px] flex-1 items-center gap-1.5 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3.5 focus-within:border-[#0066CC] focus-within:bg-white">
                     <Search className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
                     <input
                       type="search"
@@ -1911,7 +1911,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                           className={`h-8 rounded-full border px-3 text-[11px] font-semibold transition ${
                             userStatusFilter === st
                               ? "border-[#0066CC] bg-[#0066CC] text-white"
-                              : "border-[#D7E4F2] bg-white text-slate-700 hover:border-[#0066CC] hover:text-[#0066CC]"
+                              : "border-slate-200/85 bg-white text-slate-700 hover:border-[#0066CC] hover:text-[#0066CC]"
                           }`}
                         >
                           {st === "ALL"
@@ -1926,7 +1926,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                     )}
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#E8F1FA] bg-[#F8FBFE] p-2">
+                <div className="rounded-xl border border-slate-100 bg-[#FAFBFD] p-2">
                   <TactilePillGroup
                     ariaLabel={a.users.roleFilterAria}
                     size="xs"
@@ -1964,7 +1964,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                     return (
                       <article
                         key={user.id}
-                        className="flex flex-col gap-3 rounded-2xl border border-[#D7E4F2] bg-[#F3F8FD] p-4 "
+                        className="flex flex-col gap-3 rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-4 "
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -2115,8 +2115,8 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                                 }
                                 className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-semibold transition ${
                                   isEditingThisUser
-                                    ? "border-[#0066CC] bg-[#EBF4FF] text-[#0052A3]"
-                                    : "border-[#D7E4F2] bg-white text-[#2F4661] hover:border-[#0066CC]"
+                                    ? "border-[#0066CC] bg-slate-100 text-[#0B192C]"
+                                    : "border-slate-200/85 bg-white text-slate-700 hover:border-[#0066CC]"
                                 }`}
                               >
                                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2145,7 +2145,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                                     onClick={() =>
                                       void handleUpdateUserStatus(user, "ACTIVE", true)
                                     }
-                                    className="min-h-[34px] rounded-xl bg-[#0066CC] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#0052A3] disabled:opacity-45"
+                                    className="min-h-[34px] rounded-xl bg-[#0066CC] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#0B192C] disabled:opacity-45"
                                   >
                                     {a.users.verifyActivateBtn}
                                   </button>
@@ -2173,9 +2173,9 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                             </div>
 
                             {isEditingThisUser ? (
-                              <div className="space-y-3 rounded-xl border border-[#BFDBFE] bg-white p-3.5">
+                              <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5">
                                 <div className="space-y-1.5">
-                                  <p className="text-[11px] font-semibold text-[#556E89]">
+                                  <p className="text-[11px] font-semibold text-slate-500">
                                     {a.users.roleSelectAria(user.fullName)}
                                   </p>
                                   <TactilePillGroup
@@ -2226,7 +2226,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                                       const saved = await handleSaveUserRoleAndWorkplace(user);
                                       if (saved) setEditingUserId(null);
                                     }}
-                                    className="min-h-[36px] rounded-xl bg-[#0066CC] px-4 py-1 text-xs font-semibold text-white hover:bg-[#0052A3] disabled:opacity-45"
+                                    className="min-h-[36px] rounded-xl bg-[#0066CC] px-4 py-1 text-xs font-semibold text-white hover:bg-[#0B192C] disabled:opacity-45"
                                   >
                                     {isSelfOpsGuard
                                       ? a.users.selfDemotionBlocked
@@ -2246,7 +2246,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
           ) : null}
 
           {activeTab === "dispatches" ? (
-            <div className="space-y-4 rounded-2xl border border-[#D7E4F2] bg-white p-5">
+            <div className="space-y-4 rounded-2xl border border-slate-200/85 bg-white p-5">
               <div className="flex items-center gap-2">
                 <Navigation className="h-4 w-4 text-[#0066CC]" />
                 <h2 className="text-base font-semibold text-slate-950">
@@ -2255,7 +2255,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
               </div>
 
               {dispatches.length === 0 ? (
-                <p className="rounded-2xl border border-[#D7E4F2] bg-[#F3F8FD] p-6 text-center text-sm text-slate-500 ">
+                <p className="rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-6 text-center text-sm text-slate-500 ">
                   {a.dispatches.empty}
                 </p>
               ) : (
@@ -2269,7 +2269,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                     return (
                       <article
                         key={disp.id}
-                        className="space-y-3 rounded-2xl border border-[#D7E4F2] bg-[#F3F8FD] p-4 "
+                        className="space-y-3 rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-4 "
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
@@ -2304,8 +2304,8 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                                 }
                                 className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition ${
                                   editingDispatchId === disp.id
-                                    ? "border-[#0066CC] bg-[#EBF4FF] text-[#0052A3]"
-                                    : "border-[#D7E4F2] bg-white text-[#2F4661] hover:border-[#0066CC]"
+                                    ? "border-[#0066CC] bg-slate-100 text-[#0B192C]"
+                                    : "border-slate-200/85 bg-white text-slate-700 hover:border-[#0066CC]"
                                 }`}
                               >
                                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2322,7 +2322,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                             </div>
 
                             {editingDispatchId === disp.id ? (
-                              <div className="space-y-3 rounded-xl border border-[#BFDBFE] bg-white p-3.5">
+                              <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5">
                                 <TactilePillGroup
                                   ariaLabel={a.dispatches.statusSelectAria(disp.id)}
                                   size="xs"
@@ -2376,7 +2376,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                                           [disp.id]: chip,
                                         }))
                                       }
-                                      className="rounded-full border border-[#D7E4F2] bg-[#F3F8FD] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0052A3] hover:border-[#0066CC]"
+                                      className="rounded-full border border-slate-200/85 bg-[#FAFBFD] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0B192C] hover:border-[#0066CC]"
                                     >
                                       {chip}
                                     </button>
@@ -2394,7 +2394,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                                       }))
                                     }
                                     placeholder={a.dispatches.overridePlaceholder}
-                                    className="min-h-[36px] min-w-[180px] flex-1 rounded-xl border border-[#CBDDF0] bg-white px-3 py-1 text-xs text-slate-900"
+                                    className="min-h-[36px] min-w-[180px] flex-1 rounded-xl border border-slate-200/85 bg-white px-3 py-1 text-xs text-slate-900"
                                   />
                                   <button
                                     type="button"
@@ -2403,7 +2403,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                                       const saved = await handleOverrideDispatch(disp);
                                       if (saved) setEditingDispatchId(null);
                                     }}
-                                    className="min-h-[36px] rounded-xl bg-[#0066CC] px-4 py-1 text-xs font-semibold text-white hover:bg-[#0052A3] disabled:opacity-50"
+                                    className="min-h-[36px] rounded-xl bg-[#0066CC] px-4 py-1 text-xs font-semibold text-white hover:bg-[#0B192C] disabled:opacity-50"
                                   >
                                     {a.dispatches.commitBtn}
                                   </button>
@@ -2428,7 +2428,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                   const ok = await handleSubmitDispute(e);
                   if (ok) setDisputeComposerOpen(false);
                 }}
-                className="space-y-3 rounded-2xl border border-[#BFDBFE] bg-[#F8FBFE] p-5"
+                className="space-y-3 rounded-2xl border border-slate-200 bg-[#FAFBFD] p-5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -2447,7 +2447,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                           ? "إغلاق نموذج النزاع"
                           : "Close dispute form"
                     }
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#D7E4F2] bg-white text-slate-500 hover:text-slate-900"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/85 bg-white text-slate-500 hover:text-slate-900"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -2488,7 +2488,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                     value={disputeSubject}
                     onChange={(e) => setDisputeSubject(e.target.value)}
                     placeholder={a.disputes.subjectPlaceholder}
-                    className="w-full rounded-xl border border-[#CBDDF0] bg-white px-3 py-2 text-sm text-slate-900"
+                    className="w-full rounded-xl border border-slate-200/85 bg-white px-3 py-2 text-sm text-slate-900"
                   />
                 </label>
 
@@ -2501,21 +2501,21 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                     value={disputeDescription}
                     onChange={(e) => setDisputeDescription(e.target.value)}
                     placeholder={a.disputes.descriptionPlaceholder}
-                    className="w-full rounded-xl border border-[#CBDDF0] bg-white px-3 py-2 text-sm text-slate-900"
+                    className="w-full rounded-xl border border-slate-200/85 bg-white px-3 py-2 text-sm text-slate-900"
                   />
                 </label>
 
                 <button
                   type="submit"
                   disabled={busy || !sessionToken}
-                  className="min-h-[40px] rounded-xl bg-[#0066CC] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0052A3] disabled:opacity-50"
+                  className="min-h-[40px] rounded-xl bg-[#0066CC] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0B192C] disabled:opacity-50"
                 >
                   {a.disputes.submitBtn}
                 </button>
               </form>
               ) : null}
 
-              <div className="space-y-3 rounded-2xl border border-[#D7E4F2] bg-white p-5">
+              <div className="space-y-3 rounded-2xl border border-slate-200/85 bg-white p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4 text-[#0066CC]" />
@@ -2527,7 +2527,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                     <button
                       type="button"
                       onClick={() => setDisputeComposerOpen((prev) => !prev)}
-                      className="inline-flex h-8 items-center gap-1 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white transition hover:bg-[#0052A3]"
+                      className="inline-flex h-8 items-center gap-1 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white transition hover:bg-[#0B192C]"
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{a.disputes.formHeading}</span>
@@ -2631,7 +2631,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                               onClick={() =>
                                 void handleResolveDispute(ticket.id, "RESOLVED")
                               }
-                              className="min-h-[36px] rounded-xl bg-[#0066CC] px-4 py-1 text-xs font-semibold text-white hover:bg-[#0052A3] disabled:opacity-50"
+                              className="min-h-[36px] rounded-xl bg-[#0066CC] px-4 py-1 text-xs font-semibold text-white hover:bg-[#0B192C] disabled:opacity-50"
                             >
                               {a.disputes.resolveBtn}
                             </button>
@@ -2656,7 +2656,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
           ) : null}
 
           {activeTab === "audit" ? (
-            <div className="space-y-4 rounded-2xl border border-[#D7E4F2] bg-white p-5">
+            <div className="space-y-4 rounded-2xl border border-slate-200/85 bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <FileCheck2 className="h-4 w-4 text-[#0066CC]" />
@@ -2675,9 +2675,9 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                 </button>
               </div>
 
-              <div className="space-y-2.5 rounded-xl border border-[#E8F1FA] bg-[#F8FBFE] p-3.5">
+              <div className="space-y-2.5 rounded-xl border border-slate-100 bg-[#FAFBFD] p-3.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="me-1 text-[10.5px] font-bold uppercase tracking-wider text-[#556E89]">
+                  <span className="me-1 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                     {locale === "ar"
                       ? "الإجراء"
                       : locale === "fr"
@@ -2706,7 +2706,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                       className={`h-7 rounded-full border px-2.5 font-mono-tabular text-[11px] font-semibold transition disabled:opacity-50 ${
                         auditActionFilter === act
                           ? "border-[#0066CC] bg-[#0066CC] text-white"
-                          : "border-[#D7E4F2] bg-white text-slate-700 hover:border-[#0066CC] hover:text-[#0066CC]"
+                          : "border-slate-200/85 bg-white text-slate-700 hover:border-[#0066CC] hover:text-[#0066CC]"
                       }`}
                     >
                       {act || a.audit.allActionsBtn}
@@ -2714,9 +2714,9 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E8F1FA] pt-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="me-1 text-[10.5px] font-bold uppercase tracking-wider text-[#556E89]">
+                    <span className="me-1 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                       {locale === "ar"
                         ? "المورد"
                         : locale === "fr"
@@ -2742,8 +2742,8 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                         }}
                         className={`h-7 rounded-full border px-2.5 font-mono-tabular text-[11px] font-semibold transition disabled:opacity-50 ${
                           auditResourceFilter === resType
-                            ? "border-[#0F9D88] bg-[#0F9D88] text-white"
-                            : "border-[#D7E4F2] bg-white text-[#2F4661] hover:border-[#0066CC] hover:text-[#0066CC]"
+                            ? "border-[#059669] bg-emerald-600 text-white"
+                            : "border-slate-200/85 bg-white text-slate-700 hover:border-[#0066CC] hover:text-[#0066CC]"
                         }`}
                       >
                         {resType ||
@@ -2765,7 +2765,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
                         auditResourceFilter,
                       )
                     }
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0052A3] disabled:opacity-50"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0B192C] disabled:opacity-50"
                   >
                     <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{a.audit.applyFilterBtn}</span>
@@ -2894,7 +2894,7 @@ export function AdminWorkspace({ packs, apiBaseUrl }: AdminWorkspaceProps) {
               <button
                 type="submit"
                 disabled={busy}
-                className="h-10 rounded-xl bg-[#0066CC] px-5 text-xs font-semibold text-white hover:bg-[#0052A3] disabled:opacity-60"
+                className="h-10 rounded-xl bg-[#0066CC] px-5 text-xs font-semibold text-white hover:bg-[#0B192C] disabled:opacity-60"
               >
                 {busy ? a.signInModal.verifyingBtn : a.signInModal.submitBtn}
               </button>

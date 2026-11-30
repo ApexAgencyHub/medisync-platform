@@ -155,13 +155,13 @@ export function PatientSafetySection({
       id="patient-safety-profile"
       className="grid grid-cols-1 gap-4 lg:grid-cols-2"
     >
-      <div className="space-y-3 rounded-2xl border border-[#D7E4F2] bg-white p-5">
+      <div className="space-y-3 rounded-2xl border border-slate-200/85 bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-2 pb-1">
           <div className="flex items-start gap-2.5">
             <img
               src="/media/icons/icon-ehr.webp"
               alt=""
-              className="h-10 w-10 shrink-0 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] object-contain p-1.5 "
+              className="h-10 w-10 shrink-0 rounded-xl border border-slate-200/85 bg-[#FAFBFD] object-contain p-1.5 "
             />
             <div>
               <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-950">
@@ -271,8 +271,8 @@ export function PatientSafetySection({
                 onClick={() => setProfileBloodType("UNKNOWN")}
                 className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
                   profileBloodType === "UNKNOWN"
-                    ? "border-[#0F243E] bg-[#0F243E] text-white"
-                    : "border-[#D7E4F2] bg-white text-[#556E89] hover:border-[#0066CC]"
+                    ? "border-[#0B192C] bg-[#0B192C] text-white"
+                    : "border-slate-200/85 bg-white text-slate-500 hover:border-[#0066CC]"
                 }`}
               >
                 {formatPlainBloodType("UNKNOWN", locale)}
@@ -295,7 +295,7 @@ export function PatientSafetySection({
                     className={`min-h-[34px] rounded-xl border font-mono-tabular text-xs font-bold transition-colors active:scale-95 ${
                       selected
                         ? "border-[#0066CC] bg-[#0066CC] text-white shadow-xs"
-                        : "border-[#D7E4F2] bg-[#F3F8FD] text-[#0F243E] hover:border-[#0066CC] hover:bg-[#EBF4FF]"
+                        : "border-slate-200/85 bg-[#FAFBFD] text-[#0B192C] hover:border-[#0066CC] hover:bg-slate-100"
                     }`}
                   >
                     {bt}
@@ -341,7 +341,7 @@ export function PatientSafetySection({
             </div>
           </div>
 
-          <div className="space-y-2.5 rounded-2xl border border-[#D7E4F2] bg-[#F3F8FD] p-3.5">
+          <div className="space-y-2.5 rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold text-slate-800">
                 {copy.allergiesHeading}{" "}
@@ -372,7 +372,7 @@ export function PatientSafetySection({
                       className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold transition-colors ${
                         alreadyAdded
                           ? "border-rose-200 bg-rose-50 text-rose-700 opacity-65"
-                          : "border-[#D7E4F2] bg-white text-[#0052A3] hover:border-[#0066CC] hover:bg-[#EBF4FF]"
+                          : "border-slate-200/85 bg-white text-[#0B192C] hover:border-[#0066CC] hover:bg-slate-100"
                       }`}
                     >
                       + {chipLabel}
@@ -437,7 +437,7 @@ export function PatientSafetySection({
                       className={`min-h-[30px] rounded-full border px-2.5 text-[11px] font-semibold transition active:scale-95 ${
                         selected
                           ? activeTone
-                          : "border-[#D7E4F2] bg-white text-[#2F4661] hover:border-[#0066CC]"
+                          : "border-slate-200/85 bg-white text-slate-700 hover:border-[#0066CC]"
                       }`}
                     >
                       {formatAllergySeverity(sev, locale)}
@@ -517,7 +517,7 @@ export function PatientSafetySection({
                     className={`min-h-[28px] rounded-full border px-2.5 text-[11px] font-semibold transition active:scale-95 ${
                       selected
                         ? "border-[#0066CC] bg-[#0066CC] text-white"
-                        : "border-[#D7E4F2] bg-[#F3F8FD] text-[#2F4661] hover:border-[#0066CC] hover:bg-white"
+                        : "border-slate-200/85 bg-[#FAFBFD] text-slate-700 hover:border-[#0066CC] hover:bg-white"
                     }`}
                   >
                     {selected ? "✓ " : "+ "}
@@ -548,10 +548,10 @@ export function PatientSafetySection({
         </form>
       </div>
 
-      <div className="space-y-3 rounded-2xl border border-[#D7E4F2] bg-white p-5">
+      <div className="space-y-3 rounded-2xl border border-slate-200/85 bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-2 pb-1">
           <div className="flex items-start gap-2.5">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] text-[#0066CC] ">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/85 bg-[#FAFBFD] text-[#0066CC] ">
               <CreditCard className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
@@ -576,7 +576,7 @@ export function PatientSafetySection({
             {insurancePolicies.map((pol) => (
               <li
                 key={pol.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] p-3 text-xs "
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-3 text-xs "
               >
                 <div className="min-w-0">
                   <p className="truncate font-bold text-slate-900">
@@ -693,7 +693,7 @@ export function PatientSafetySection({
                     className={`rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition active:scale-95 ${
                       selected
                         ? "border-[#0066CC] bg-[#0066CC] text-white"
-                        : "border-[#D7E4F2] bg-[#F3F8FD] text-[#0052A3] hover:border-[#0066CC] hover:bg-white"
+                        : "border-slate-200/85 bg-[#FAFBFD] text-[#0B192C] hover:border-[#0066CC] hover:bg-white"
                     }`}
                   >
                     {preset.labels[locale]}
@@ -756,8 +756,8 @@ export function PatientSafetySection({
                   onClick={() => setInsPct(pct)}
                   className={`h-8 rounded-lg border px-2.5 font-mono-tabular text-[11px] font-bold transition ${
                     insPct === pct
-                      ? "border-[#0F9D88] bg-[#0F9D88] text-white"
-                      : "border-[#D7E4F2] bg-[#F3F8FD] text-[#2F4661] hover:border-[#0066CC]"
+                      ? "border-[#059669] bg-emerald-600 text-white"
+                      : "border-slate-200/85 bg-[#FAFBFD] text-slate-700 hover:border-[#0066CC]"
                   }`}
                 >
                   {pct}%

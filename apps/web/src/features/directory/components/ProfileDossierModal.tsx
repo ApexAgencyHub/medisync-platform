@@ -355,7 +355,7 @@ export function ProfileDossierModal({
                 </div>
 
                 {target.facility ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F3F8FD] border border-[#D7E4F2] px-4 py-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAFBFD] border border-slate-200/85 px-4 py-3 text-xs">
                     <div className="flex min-w-0 items-center gap-2 text-slate-700">
                       <MapPin className="h-4 w-4 shrink-0 text-[#0066CC]" aria-hidden="true" />
                       <span className="truncate">
@@ -375,7 +375,7 @@ export function ProfileDossierModal({
                   </div>
                 ) : null}
 
-                <div className="space-y-2 rounded-2xl bg-[#F3F8FD] border border-[#D7E4F2] p-4">
+                <div className="space-y-2 rounded-2xl bg-[#FAFBFD] border border-slate-200/85 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
                       <CalendarClock className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
@@ -398,7 +398,7 @@ export function ProfileDossierModal({
                         <Link
                           key={`${slot.scheduleId}-${slot.slotStartIso}`}
                           href={bookingHref}
-                          className="flex items-center justify-between gap-1 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-3 py-2 text-xs font-semibold text-emerald-800  transition hover:bg-emerald-50 active:scale-[0.98]"
+                          className="flex items-center justify-between gap-1 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 py-2 text-xs font-semibold text-emerald-800  transition hover:bg-emerald-50 active:scale-[0.98]"
                         >
                           <span className="flex items-center gap-1 font-mono-tabular">
                             <Clock className="h-3 w-3 text-[#0066CC]" aria-hidden="true" />
@@ -433,7 +433,7 @@ export function ProfileDossierModal({
                   {isNurse ? (
                     <Link
                       href={bookingHref}
-                      className="inline-flex h-10 items-center rounded-xl bg-[#0066CC] px-5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0052A3] active:scale-[0.98]"
+                      className="inline-flex h-10 items-center rounded-xl bg-[#0066CC] px-5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0B192C] active:scale-[0.98]"
                     >
                       {copy.requestHomeVisitBtn}
                     </Link>
@@ -441,7 +441,7 @@ export function ProfileDossierModal({
                     <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`${bookingHref}&mode=IN_PERSON`}
-                          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#0066CC] px-4 text-xs font-bold text-white shadow-xs transition hover:bg-[#0052A3] active:scale-[0.98]"
+                          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#0066CC] px-4 text-xs font-bold text-white shadow-xs transition hover:bg-[#0B192C] active:scale-[0.98]"
                         >
                           <Stethoscope className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{copy.visitWorkplaceBtn}</span>
@@ -636,7 +636,7 @@ export function ProfileDossierModal({
                       target.teamDoctors.length + target.teamNurses.length;
 
                     return (
-                      <div className="space-y-2.5 rounded-2xl border border-[#D7E4F2] bg-[#F3F8FD] p-4">
+                      <div className="space-y-2.5 rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-4">
                         <p className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
                           <Building2
                             className="h-4 w-4 text-[#0066CC]"
@@ -660,7 +660,7 @@ export function ProfileDossierModal({
                                 key={doc.id}
                                 type="button"
                                 onClick={() => onInspectDoctor?.(doc)}
-                                className={`flex items-center justify-between gap-2 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-3 py-2 text-start text-xs transition hover:ring-2 hover:ring-emerald-600/30 active:scale-[0.98] ${
+                                className={`flex items-center justify-between gap-2 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 py-2 text-start text-xs transition hover:ring-2 hover:ring-emerald-600/30 active:scale-[0.98] ${
                                   spanLast ? "sm:col-span-2" : ""
                                 }`}
                               >
@@ -690,7 +690,7 @@ export function ProfileDossierModal({
                                 key={nurse.id}
                                 type="button"
                                 onClick={() => onInspectDoctor?.(nurse)}
-                                className={`flex items-center justify-between gap-2 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-3 py-2 text-start text-xs transition hover:ring-2 hover:ring-emerald-600/30 active:scale-[0.98] ${
+                                className={`flex items-center justify-between gap-2 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 py-2 text-start text-xs transition hover:ring-2 hover:ring-emerald-600/30 active:scale-[0.98] ${
                                   spanLast ? "sm:col-span-2" : ""
                                 }`}
                               >
@@ -724,7 +724,7 @@ export function ProfileDossierModal({
                                 key={drv.id}
                                 type="button"
                                 onClick={() => onInspectDriver?.(drv)}
-                                className={`flex items-center justify-between gap-2 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-3 py-2 text-start text-xs transition hover:ring-2 hover:ring-rose-500/30 active:scale-[0.98] ${
+                                className={`flex items-center justify-between gap-2 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 py-2 text-start text-xs transition hover:ring-2 hover:ring-rose-500/30 active:scale-[0.98] ${
                                   spanLast ? "sm:col-span-2" : ""
                                 }`}
                               >
@@ -772,7 +772,7 @@ export function ProfileDossierModal({
                   />
                   <Link
                     href={targetHref}
-                    className="inline-flex h-10 items-center rounded-xl bg-[#0066CC] px-5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0052A3] active:scale-[0.98]"
+                    className="inline-flex h-10 items-center rounded-xl bg-[#0066CC] px-5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0B192C] active:scale-[0.98]"
                   >
                     {ctaLabel}
                   </Link>

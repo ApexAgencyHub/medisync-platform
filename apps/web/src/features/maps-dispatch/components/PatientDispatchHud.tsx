@@ -36,12 +36,18 @@ interface PatientDispatchHudProps {
   selectedFastBookFacility: ViewportFacilityItem | null;
   autoClosestFacility: { facility: ViewportFacilityItem; distanceKm: number } | null;
   fastBookOpen: boolean;
+  requiresGuestContact?: boolean | undefined;
+  guestFullName?: string | undefined;
+  guestPhone?: string | undefined;
+  guestContactError?: string | null | undefined;
   busy: boolean;
   detailsDrawerOpen?: boolean;
   onOpenFastBook: () => void;
   onCloseFastBook: () => void;
   onRedetectPickup: () => void;
   onClearSelectedFacility: () => void;
+  onGuestFullNameChange?: ((value: string) => void) | undefined;
+  onGuestPhoneChange?: ((value: string) => void) | undefined;
   onSubmitFastBook: (event: FormEvent<HTMLFormElement>) => void;
   onCancelDispatch: (dispatchId: string) => void;
 }
@@ -58,12 +64,18 @@ export function PatientDispatchHud({
   selectedFastBookFacility,
   autoClosestFacility,
   fastBookOpen,
+  requiresGuestContact = false,
+  guestFullName = "",
+  guestPhone = "",
+  guestContactError = null,
   busy,
   detailsDrawerOpen = false,
   onOpenFastBook,
   onCloseFastBook,
   onRedetectPickup,
   onClearSelectedFacility,
+  onGuestFullNameChange,
+  onGuestPhoneChange,
   onSubmitFastBook,
   onCancelDispatch,
 }: PatientDispatchHudProps) {
@@ -82,6 +94,20 @@ export function PatientDispatchHud({
     trackedDispatch && destinationFacility ? destinationFacility.lat : null,
     trackedDispatch && destinationFacility ? destinationFacility.lng : null,
   );
+  const fastBookTarget =
+    selectedFastBookFacility ?? autoClosestFacility?.facility ?? null;
+  const fastBookPreviewRoute = useRoadRoute(
+    fastBookOpen && !trackedDispatch && fastBookTarget ? autoPickup.lat : null,
+    fastBookOpen && !trackedDispatch && fastBookTarget ? autoPickup.lng : null,
+    fastBookOpen && !trackedDispatch && fastBookTarget ? fastBookTarget.lat : null,
+    fastBookOpen && !trackedDispatch && fastBookTarget ? fastBookTarget.lng : null,
+  );
+  const fastBookRoadKm =
+    fastBookPreviewRoute && fastBookPreviewRoute.distanceMeters > 0
+      ? (fastBookPreviewRoute.distanceMeters / 1000).toFixed(1)
+      : autoClosestFacility
+        ? autoClosestFacility.distanceKm.toFixed(1)
+        : null;
 
   if (!trackedDispatch && !fastBookOpen) {
     return (
@@ -307,9 +333,11 @@ export function PatientDispatchHud({
                   </p>
                   <p className="truncate font-medium text-[#0B192C]">
                     {selectedFastBookFacility
-                      ? selectedFastBookFacility.name
+                      ? fastBookRoadKm
+                        ? `${selectedFastBookFacility.name} (${fastBookRoadKm} ${copy.kmShort})`
+                        : selectedFastBookFacility.name
                       : autoClosestFacility
-                        ? `${autoClosestFacility.facility.name} (~${autoClosestFacility.distanceKm.toFixed(1)} km)`
+                        ? `${autoClosestFacility.facility.name} (${fastBookRoadKm ?? autoClosestFacility.distanceKm.toFixed(1)} ${copy.kmShort})`
                         : copy.nearestOpenClinicHospital}
                   </p>
                   {!selectedFastBookFacility ? (
@@ -329,6 +357,57 @@ export function PatientDispatchHud({
                 </button>
               ) : null}
             </div>
+
+            {requiresGuestContact ? (
+              <div className="space-y-1.5 rounded-xl bg-slate-50/90 p-2.5">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    autoComplete="name"
+                    aria-label={
+                      locale === "fr"
+                        ? "Nom complet du patient"
+                        : locale === "ar"
+                          ? "الاسم الكامل للمريض"
+                          : "Patient full name"
+                    }
+                    placeholder={
+                      locale === "fr"
+                        ? "Nom complet *"
+                        : locale === "ar"
+                          ? "الاسم الكامل *"
+                          : "Full name *"
+                    }
+                    value={guestFullName}
+                    onChange={(e) => onGuestFullNameChange?.(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-slate-200/85 bg-white px-2.5 text-xs text-[#0B192C] placeholder:text-slate-400 focus:border-[#0066CC] focus:outline-none"
+                  />
+                  <input
+                    type="tel"
+                    required
+                    autoComplete="tel"
+                    aria-label={
+                      locale === "fr"
+                        ? "Téléphone d'urgence"
+                        : locale === "ar"
+                          ? "رقم الهاتف للاستعجال"
+                          : "Callback phone number"
+                    }
+                    placeholder="+212 612 345 678 *"
+                    value={guestPhone}
+                    onChange={(e) => onGuestPhoneChange?.(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-slate-200/85 bg-white px-2.5 text-xs text-[#0B192C] placeholder:text-slate-400 focus:border-[#0066CC] focus:outline-none"
+                  />
+                </div>
+                {guestContactError ? (
+                  <p role="alert" className="text-[11px] font-medium text-rose-700">
+                    {guestContactError}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
             <button
               type="submit"

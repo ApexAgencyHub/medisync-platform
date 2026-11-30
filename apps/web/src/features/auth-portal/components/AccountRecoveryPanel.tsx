@@ -171,7 +171,7 @@ export function AccountRecoveryPanel({
           className={`rounded-xl px-3 py-2.5 text-xs font-semibold transition-colors ${
             recoveryPurpose === "VERIFY_EMAIL"
               ? "bg-emerald-50 text-emerald-800 ring-2 ring-emerald-700"
-              : "bg-[#F3F8FD] border border-[#D7E4F2] text-slate-700 hover:bg-[#E8F1FA]"
+              : "bg-[#FAFBFD] border border-slate-200/85 text-slate-700 hover:bg-slate-100"
           }`}
         >
           {copy.recovery.verifyEmailBtn}
@@ -182,7 +182,7 @@ export function AccountRecoveryPanel({
           className={`rounded-xl px-3 py-2.5 text-xs font-semibold transition-colors ${
             recoveryPurpose === "VERIFY_PHONE"
               ? "bg-emerald-50 text-emerald-800 ring-2 ring-emerald-700"
-              : "bg-[#F3F8FD] border border-[#D7E4F2] text-slate-700 hover:bg-[#E8F1FA]"
+              : "bg-[#FAFBFD] border border-slate-200/85 text-slate-700 hover:bg-slate-100"
           }`}
         >
           {copy.recovery.verifyPhoneBtn}
@@ -193,7 +193,7 @@ export function AccountRecoveryPanel({
           className={`rounded-xl px-3 py-2.5 text-xs font-semibold transition-colors ${
             recoveryPurpose === "RESET_PASSWORD"
               ? "bg-emerald-50 text-emerald-800 ring-2 ring-emerald-700"
-              : "bg-[#F3F8FD] border border-[#D7E4F2] text-slate-700 hover:bg-[#E8F1FA]"
+              : "bg-[#FAFBFD] border border-slate-200/85 text-slate-700 hover:bg-slate-100"
           }`}
         >
           {copy.recovery.resetPasswordBtn}
@@ -306,7 +306,7 @@ export function AccountRecoveryPanel({
       <button
         type="submit"
         disabled={busy}
-        className="min-h-[44px] w-full rounded-xl bg-[#0066CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0052A3] disabled:opacity-60"
+        className="min-h-[44px] w-full rounded-xl bg-[#0066CC] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0B192C] disabled:opacity-60"
       >
         {recoveryPurpose === "RESET_PASSWORD"
           ? copy.recovery.submitResetBtn

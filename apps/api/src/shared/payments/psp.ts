@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { readOptionalEnvBool } from "../env.js";
+import { isTestRuntime, readOptionalEnvBool } from "../env.js";
 
 /**
  * Normalizes a payment webhook payload HMAC-SHA256 verification and timing-safe check.
@@ -29,8 +29,8 @@ export function verifyPaymentWebhookSignature(
  */
 export function isSimulatedCardAllowed(overrideFlag?: boolean): boolean {
   if (overrideFlag !== undefined) return overrideFlag;
-  return (
-    readOptionalEnvBool("ALLOW_SIMULATED_PAYMENTS") ??
-    process.env.NODE_ENV !== "production"
-  );
+  if (process.env.NODE_ENV === "production") return false;
+  const flag = readOptionalEnvBool("ALLOW_SIMULATED_PAYMENTS");
+  if (flag !== undefined) return flag;
+  return isTestRuntime();
 }

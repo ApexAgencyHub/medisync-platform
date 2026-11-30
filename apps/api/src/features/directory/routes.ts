@@ -6,6 +6,7 @@ import {
   type UserRole,
 } from "@medisync/contracts";
 import { authenticateRequest } from "../foundation/index.js";
+import { isDevSeedAllowed } from "../../shared/env.js";
 import {
   DIRECTORY_CACHE_GEN_KEY,
   withGenerationCache,
@@ -138,11 +139,7 @@ export async function registerDirectoryRoutes(
   });
 
   app.get("/v1/directory/demo-personas", async (_request, reply) => {
-    if (
-      process.env.NODE_ENV === "production" &&
-      process.env.ALLOW_DEV_SEED !== "true" &&
-      process.env.ENABLE_DEMO_SEED !== "true"
-    ) {
+    if (!isDevSeedAllowed()) {
       return { personas: [] };
     }
     const personas = await withGenerationCache(

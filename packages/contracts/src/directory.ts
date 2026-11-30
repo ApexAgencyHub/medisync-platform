@@ -49,7 +49,7 @@ export type DirectoryPatientsResponse = z.infer<
 export const DirectoryDoctorSummarySchema = z.object({
   id: z.string().uuid(),
   fullName: z.string(),
-  email: z.string().email(),
+  email: z.string().email().nullable().optional(),
   role: z.enum(["DOCTOR", "NURSE"]).default("DOCTOR"),
   countryCode: z.string().regex(/^[A-Z]{2,4}$/),
   specialty: z.string(),
@@ -131,7 +131,7 @@ export type VehicleType = z.infer<typeof VehicleTypeSchema>;
 export const DirectoryDriverSummarySchema = z.object({
   id: z.string().uuid(),
   fullName: z.string(),
-  email: z.string().email(),
+  email: z.string().email().nullable().optional(),
   countryCode: z.string().regex(/^[A-Z]{2,4}$/),
   facilityId: z.string().uuid().nullable(),
   facilityName: z.string().nullable(),

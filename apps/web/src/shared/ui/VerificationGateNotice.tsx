@@ -74,7 +74,7 @@ export function VerificationGateNotice({
 
       <Link
         href="/pro"
-        className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0066CC] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0052A3] active:scale-[0.98]"
+        className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0066CC] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0B192C] active:scale-[0.98]"
       >
         <span>{copy.cta}</span>
         <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />

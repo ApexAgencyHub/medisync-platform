@@ -355,10 +355,9 @@ export function HospitalReceptionWorkspace({
       return;
     }
 
-    const streamUrl = `${apiBaseUrl}/v1/dispatch/stream?token=${encodeURIComponent(
-      sessionToken,
-    )}`;
-    const es = new EventSource(streamUrl);
+    const es = new EventSource(`${apiBaseUrl}/v1/dispatch/stream`, {
+      withCredentials: true,
+    });
     let active = true;
     let hasConnectedOnce = false;
 
@@ -711,6 +710,7 @@ export function HospitalReceptionWorkspace({
         }
         user={currentUser}
         guestLabel={h.header.guestLabel}
+        portalHref="/pro"
         onSignOut={() => {
           revokeClientSession(apiBaseUrl);
           setSessionToken(null);
@@ -771,11 +771,11 @@ export function HospitalReceptionWorkspace({
 
       <div className="space-y-4">
           {/* 1. Facility Operational Readiness */}
-          <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D7E4F2] pb-3">
+          <section className="rounded-2xl border border-slate-200/85 bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/85 pb-3">
               <div className="flex items-center gap-2">
                 <Building2 className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
-                <h2 className="text-sm font-bold text-[#0F243E]">
+                <h2 className="text-sm font-bold text-[#0B192C]">
                   {h.readiness.title}
                 </h2>
               </div>
@@ -811,8 +811,8 @@ export function HospitalReceptionWorkspace({
                     }))}
                   />
 
-                  <div className="rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-4 py-3 text-xs">
-                    <p className="font-semibold text-[#0F243E]">
+                  <div className="rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-4 py-3 text-xs">
+                    <p className="font-semibold text-[#0B192C]">
                       {selectedFacility.name}
                     </p>
                     <p className="mt-0.5 font-mono-tabular text-slate-600">
@@ -840,11 +840,11 @@ export function HospitalReceptionWorkspace({
                         className={`flex min-h-[40px] items-center justify-center gap-2 rounded-lg border px-4 py-2 text-xs font-bold transition disabled:opacity-50 ${
                           active
                             ? statusOption === "OPEN"
-                              ? "border-[#0052A3] bg-[#0066CC] text-white"
+                              ? "border-[#0B192C] bg-[#0066CC] text-white"
                               : statusOption === "BUSY"
                                 ? "border-amber-700 bg-amber-600 text-white"
                                 : "border-rose-800 bg-rose-700 text-white"
-                            : "border-[#CBDDF0] bg-[#F3F8FD] text-slate-700 hover:bg-white hover:text-[#0066CC]"
+                            : "border-slate-200/85 bg-[#FAFBFD] text-slate-700 hover:bg-white hover:text-[#0066CC]"
                         }`}
                       >
                         <Clock className="h-4 w-4" aria-hidden="true" />
@@ -869,7 +869,7 @@ export function HospitalReceptionWorkspace({
                     className={`flex min-h-[42px] items-center justify-between rounded-lg border px-4 py-2 text-xs font-semibold transition disabled:opacity-50 ${
                       selectedFacility.is24_7
                         ? "border-emerald-300 bg-emerald-50/90 text-emerald-950"
-                        : "border-[#CBDDF0] bg-[#F3F8FD] text-slate-700 hover:bg-white"
+                        : "border-slate-200/85 bg-[#FAFBFD] text-slate-700 hover:bg-white"
                     }`}
                   >
                     <span className="inline-flex items-center gap-2">
@@ -894,7 +894,7 @@ export function HospitalReceptionWorkspace({
                     className={`flex min-h-[42px] items-center justify-between rounded-lg border px-4 py-2 text-xs font-semibold transition disabled:opacity-50 ${
                       selectedFacility.acceptsEmergency
                         ? "border-rose-300 bg-rose-50/90 text-rose-950"
-                        : "border-[#CBDDF0] bg-[#F3F8FD] text-slate-700 hover:bg-rose-50/50"
+                        : "border-slate-200/85 bg-[#FAFBFD] text-slate-700 hover:bg-rose-50/50"
                     }`}
                   >
                     <span className="inline-flex items-center gap-2">
@@ -917,18 +917,18 @@ export function HospitalReceptionWorkspace({
           </section>
 
           {/* 2. Reception Patient Flow Kanban & Queue */}
-          <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8F1FA] pb-3">
+          <section className="rounded-2xl border border-slate-200/85 bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <UserCheck className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
-                <h2 className="font-editorial text-sm font-bold text-[#0F243E]">
+                <h2 className="font-editorial text-sm font-bold text-[#0B192C]">
                   {h.queue.title(visibleAppointments.length)}
                 </h2>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex h-8 items-center gap-1.5 rounded-xl border border-[#CBDDF0] bg-[#F8FBFE] px-2.5 focus-within:border-[#0066CC] focus-within:bg-white">
-                  <Search className="h-3.5 w-3.5 text-[#556E89]" aria-hidden="true" />
+                <div className="flex h-8 items-center gap-1.5 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-2.5 focus-within:border-[#0066CC] focus-within:bg-white">
+                  <Search className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                   <input
                     type="search"
                     value={apptSearch}
@@ -941,14 +941,14 @@ export function HospitalReceptionWorkspace({
                           : "Search patient, doctor, reason..."
                     }
                     aria-label="Search reception queue"
-                    className="w-36 bg-transparent text-xs text-[#0F243E] placeholder:text-[#7D95B0] focus:outline-none sm:w-48"
+                    className="w-36 bg-transparent text-xs text-[#0B192C] placeholder:text-[#7D95B0] focus:outline-none sm:w-48"
                   />
                 </div>
 
                 <div
                   role="group"
                   aria-label="Queue layout switcher"
-                  className="inline-flex rounded-xl border border-[#CBDDF0] bg-[#F3F8FD] p-0.5"
+                  className="inline-flex rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-0.5"
                 >
                   <button
                     type="button"
@@ -959,7 +959,7 @@ export function HospitalReceptionWorkspace({
                     className={`inline-flex h-7 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition ${
                       apptViewMode === "board"
                         ? "bg-[#0066CC] text-white shadow-2xs"
-                        : "text-[#4A627D] hover:text-[#0F243E]"
+                        : "text-slate-600 hover:text-[#0B192C]"
                     }`}
                   >
                     <Kanban className="h-3.5 w-3.5" aria-hidden="true" />
@@ -973,7 +973,7 @@ export function HospitalReceptionWorkspace({
                     className={`inline-flex h-7 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition ${
                       apptViewMode === "list"
                         ? "bg-[#0066CC] text-white shadow-2xs"
-                        : "text-[#4A627D] hover:text-[#0F243E]"
+                        : "text-slate-600 hover:text-[#0B192C]"
                     }`}
                   >
                     <List className="h-3.5 w-3.5" aria-hidden="true" />
@@ -986,7 +986,7 @@ export function HospitalReceptionWorkspace({
                 <button
                   type="button"
                   onClick={() => setShowAllFacilityAppointments((prev) => !prev)}
-                  className="min-h-[32px] rounded-xl border border-[#CBDDF0] bg-[#F3F8FD] px-3 py-1 text-xs font-semibold text-[#0F243E] hover:bg-white"
+                  className="min-h-[32px] rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 py-1 text-xs font-semibold text-[#0B192C] hover:bg-white"
                 >
                   {showAllFacilityAppointments
                     ? h.queue.showSelectedOnly
@@ -1006,8 +1006,8 @@ export function HospitalReceptionWorkspace({
                     onClick={() => setApptFilter(statusKey)}
                     className={`min-h-[32px] rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
                       apptFilter === statusKey
-                        ? "border-[#0052A3] bg-[#0066CC] text-white"
-                        : "border-[#CBDDF0] bg-[#F3F8FD] text-[#4A627D] hover:bg-white hover:text-[#0F243E]"
+                        ? "border-[#0B192C] bg-[#0066CC] text-white"
+                        : "border-slate-200/85 bg-[#FAFBFD] text-slate-600 hover:bg-white hover:text-[#0B192C]"
                     }`}
                   >
                     {statusKey === "ALL"
@@ -1021,7 +1021,7 @@ export function HospitalReceptionWorkspace({
             ) : null}
 
             {visibleAppointments.length === 0 ? (
-              <p className="mt-4 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] p-4 text-xs text-slate-600">
+              <p className="mt-4 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-4 text-xs text-slate-600">
                 {h.queue.emptyPrefix}
               </p>
             ) : apptViewMode === "board" ? (
@@ -1034,7 +1034,7 @@ export function HospitalReceptionWorkspace({
                         locale === "en"
                           ? "Confirmed"
                           : h.enums.appointmentStatus.CONFIRMED ?? "Confirmed",
-                      accent: "border-[#BFDBFE] bg-[#EBF4FF] text-[#0052A3]",
+                      accent: "border-slate-200 bg-slate-100 text-[#0B192C]",
                       items: visibleAppointments.filter(
                         (a) => a.status === "CONFIRMED",
                       ),
@@ -1045,7 +1045,7 @@ export function HospitalReceptionWorkspace({
                         locale === "en"
                           ? "Checked In"
                           : h.enums.appointmentStatus.CHECKED_IN ?? "Checked In",
-                      accent: "border-[#B2E5DC] bg-[#E6F7F4] text-[#0A6E5E]",
+                      accent: "border-emerald-200 bg-emerald-50 text-emerald-700",
                       items: visibleAppointments.filter(
                         (a) => a.status === "CHECKED_IN",
                       ),
@@ -1056,7 +1056,7 @@ export function HospitalReceptionWorkspace({
                         locale === "en"
                           ? "Completed"
                           : h.enums.appointmentStatus.COMPLETED ?? "Completed",
-                      accent: "border-[#CBDDF0] bg-[#F3F8FD] text-[#2F4661]",
+                      accent: "border-slate-200/85 bg-[#FAFBFD] text-slate-700",
                       items: visibleAppointments.filter(
                         (a) =>
                           a.status === "COMPLETED" ||
@@ -1083,8 +1083,8 @@ export function HospitalReceptionWorkspace({
                       }}
                       className={`flex min-h-[220px] flex-col rounded-2xl border p-3 transition ${
                         isOver
-                          ? "border-[#0066CC] bg-[#EBF4FF]/70 ring-2 ring-[#0066CC]/25"
-                          : "border-[#D7E4F2] bg-[#F8FBFE]"
+                          ? "border-[#0066CC] bg-slate-100/70 ring-2 ring-[#0066CC]/25"
+                          : "border-slate-200/85 bg-[#FAFBFD]"
                       }`}
                     >
                       <div className="mb-2.5 flex items-center justify-between gap-2">
@@ -1093,14 +1093,14 @@ export function HospitalReceptionWorkspace({
                         >
                           {col.title}
                         </span>
-                        <span className="font-mono-tabular text-xs font-bold text-[#556E89]">
+                        <span className="font-mono-tabular text-xs font-bold text-slate-500">
                           {col.items.length}
                         </span>
                       </div>
 
                       <div className="max-h-[420px] flex-1 space-y-2.5 overflow-y-auto pe-0.5 [scrollbar-width:thin]">
                         {col.items.length === 0 ? (
-                          <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-[#CBDDF0] text-[11px] text-[#7D95B0]">
+                          <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-slate-200/85 text-[11px] text-[#7D95B0]">
                             —
                           </div>
                         ) : (
@@ -1122,7 +1122,7 @@ export function HospitalReceptionWorkspace({
                                 className={`space-y-2 rounded-xl border bg-white p-3 text-xs shadow-2xs transition ${
                                   draggingApptId === appt.id
                                     ? "opacity-55 border-[#0066CC]"
-                                    : "border-[#D7E4F2] hover:border-[#93C5FD]"
+                                    : "border-slate-200/85 hover:border-[#93C5FD]"
                                 } ${canDrag ? "cursor-grab active:cursor-grabbing" : ""}`}
                               >
                                 <div className="flex items-start justify-between gap-1.5">
@@ -1133,16 +1133,16 @@ export function HospitalReceptionWorkspace({
                                         aria-hidden="true"
                                       />
                                     ) : null}
-                                    <span className="truncate font-bold text-[#0F243E]">
+                                    <span className="truncate font-bold text-[#0B192C]">
                                       <bdi dir="auto">{appt.patientName}</bdi>
                                     </span>
                                   </div>
-                                  <span className="shrink-0 rounded-full bg-[#F3F8FD] px-2 py-0.5 font-mono-tabular text-[10px] font-semibold text-[#4A627D]">
+                                  <span className="shrink-0 rounded-full bg-[#FAFBFD] px-2 py-0.5 font-mono-tabular text-[10px] font-semibold text-slate-600">
                                     {formatVisitMode(appt.visitMode, locale)}
                                   </span>
                                 </div>
 
-                                <p className="truncate text-[11px] text-[#4A627D]">
+                                <p className="truncate text-[11px] text-slate-600">
                                   {formatPractitionerDisplayName(
                                     appt.doctorName,
                                     appt.specialty,
@@ -1150,7 +1150,7 @@ export function HospitalReceptionWorkspace({
                                   · {formatSpecialtyLabel(appt.specialty, locale)}
                                 </p>
 
-                                <div className="flex flex-wrap items-center justify-between gap-1.5 font-mono-tabular text-[10.5px] text-[#556E89]">
+                                <div className="flex flex-wrap items-center justify-between gap-1.5 font-mono-tabular text-[10.5px] text-slate-500">
                                   <span dir="ltr">
                                     {new Date(appt.slotStartIso).toLocaleTimeString(
                                       locale === "ar"
@@ -1165,7 +1165,7 @@ export function HospitalReceptionWorkspace({
                                     <a
                                       href={`tel:${appt.patientPhone}`}
                                       dir="ltr"
-                                      className="inline-flex items-center gap-1 rounded-full border border-[#D7E4F2] bg-[#F3F8FD] px-2 py-0.5 text-[10px] font-semibold text-[#0066CC] hover:bg-[#EBF4FF]"
+                                      className="inline-flex items-center gap-1 rounded-full border border-slate-200/85 bg-[#FAFBFD] px-2 py-0.5 text-[10px] font-semibold text-[#0066CC] hover:bg-slate-100"
                                     >
                                       <Phone className="h-2.5 w-2.5" aria-hidden="true" />
                                       <span>{appt.patientPhone}</span>
@@ -1174,12 +1174,12 @@ export function HospitalReceptionWorkspace({
                                 </div>
 
                                 {appt.reason ? (
-                                  <p className="truncate text-[11px] text-[#556E89]">
+                                  <p className="truncate text-[11px] text-slate-500">
                                     &ldquo;<bdi dir="auto">{appt.reason}</bdi>&rdquo;
                                   </p>
                                 ) : null}
 
-                                <div className="flex flex-wrap items-center gap-1.5 border-t border-[#EDF4FB] pt-2">
+                                <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2">
                                   {appt.status === "CONFIRMED" ? (
                                     <>
                                       <UiButton
@@ -1260,18 +1260,18 @@ export function HospitalReceptionWorkspace({
                 {visibleAppointments.map((appt) => (
                   <li
                     key={appt.id}
-                    className="flex flex-col gap-3 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] p-4 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-3 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-4 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0 space-y-1 text-xs">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-[#0F243E]">
+                        <span className="text-sm font-bold text-[#0B192C]">
                           <bdi dir="auto">{appt.patientName}</bdi>
                         </span>
                         {appt.patientPhone ? (
                           <a
                             href={`tel:${appt.patientPhone}`}
                             dir="ltr"
-                            className="inline-flex items-center gap-1 rounded-full border border-[#D7E4F2] bg-white px-2.5 py-0.5 font-mono-tabular text-[11px] font-semibold text-[#0066CC] hover:bg-[#EBF4FF]"
+                            className="inline-flex items-center gap-1 rounded-full border border-slate-200/85 bg-white px-2.5 py-0.5 font-mono-tabular text-[11px] font-semibold text-[#0066CC] hover:bg-slate-100"
                           >
                             <Phone className="h-3 w-3" aria-hidden="true" />
                             <span>{appt.patientPhone}</span>
@@ -1379,11 +1379,11 @@ export function HospitalReceptionWorkspace({
           </section>
 
           {/* 3. Incoming Ambulance & Transfer Board + Shared Expandable Map */}
-          <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8F1FA] pb-3">
+          <section className="rounded-2xl border border-slate-200/85 bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)] sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <Ambulance className="h-4 w-4 text-rose-700" aria-hidden="true" />
-                <h2 className="font-editorial text-sm font-bold text-[#0F243E]">
+                <h2 className="font-editorial text-sm font-bold text-[#0B192C]">
                   {h.ems.title(sortedDispatches.length)}
                 </h2>
               </div>
@@ -1391,7 +1391,7 @@ export function HospitalReceptionWorkspace({
               <button
                 type="button"
                 onClick={() => setShowLiveMap((prev) => !prev)}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#CBDDF0] bg-[#F3F8FD] px-3.5 py-1.5 text-xs font-semibold text-[#0F243E] hover:bg-white"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3.5 py-1.5 text-xs font-semibold text-[#0B192C] hover:bg-white"
               >
                 <MapIcon className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
                 <span>{showLiveMap ? h.ems.hideMapBtn : h.ems.openMapBtn}</span>
@@ -1399,8 +1399,8 @@ export function HospitalReceptionWorkspace({
             </div>
 
             {showLiveMap ? (
-              <div className="mt-4 rounded-2xl border border-[#D7E4F2] bg-white shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-[#E8F1FA] bg-[#F8FBFE] px-3.5 py-2">
+              <div className="mt-4 rounded-2xl border border-slate-200/85 bg-white shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-slate-100 bg-[#FAFBFD] px-3.5 py-2">
                   <MoroccanPlacePicker
                     value={mapCity}
                     {...(mapPlaceLabel ? { displayLabel: mapPlaceLabel } : {})}
@@ -1428,7 +1428,7 @@ export function HospitalReceptionWorkspace({
                       void refreshViewportFacilities(nextBox);
                     }}
                   />
-                  <span className="font-mono-tabular text-[11px] font-medium text-[#556E89]">
+                  <span className="font-mono-tabular text-[11px] font-medium text-slate-500">
                     {facilities.length} · {countryDisplayName}
                   </span>
                 </div>
@@ -1464,7 +1464,7 @@ export function HospitalReceptionWorkspace({
 
             <form
               onSubmit={(e) => void handleRequestTransfer(e)}
-              className="mt-4 space-y-3 rounded-2xl border border-[#D7E4F2] bg-[#F8FBFE] p-4"
+              className="mt-4 space-y-3 rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-4"
             >
               <div className="space-y-2">
                 <div
@@ -1487,8 +1487,8 @@ export function HospitalReceptionWorkspace({
                               ? "border-rose-700 bg-rose-600 text-white"
                               : urg === "URGENT"
                                 ? "border-amber-600 bg-amber-500 text-white"
-                                : "border-[#0052A3] bg-[#0066CC] text-white"
-                            : "border-[#CBDDF0] bg-white text-[#4A627D] hover:border-[#0066CC]"
+                                : "border-[#0B192C] bg-[#0066CC] text-white"
+                            : "border-slate-200/85 bg-white text-slate-600 hover:border-[#0066CC]"
                         }`}
                       >
                         {h.enums.urgencyOption[urg]}
@@ -1507,8 +1507,8 @@ export function HospitalReceptionWorkspace({
                         onClick={() => setTransferNotes(chip)}
                         className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
                           active
-                            ? "border-[#0066CC] bg-[#EBF4FF] text-[#0052A3]"
-                            : "border-[#D7E4F2] bg-white text-[#556E89] hover:border-[#0066CC] hover:text-[#0066CC]"
+                            ? "border-[#0066CC] bg-slate-100 text-[#0B192C]"
+                            : "border-slate-200/85 bg-white text-slate-500 hover:border-[#0066CC] hover:text-[#0066CC]"
                         }`}
                       >
                         {chip}
@@ -1527,7 +1527,7 @@ export function HospitalReceptionWorkspace({
                     placeholder={h.ems.defaultTransferNote}
                     value={transferNotes}
                     onChange={(e) => setTransferNotes(e.target.value)}
-                    className="min-h-[42px] w-full rounded-xl border border-[#CBDDF0] bg-white px-3.5 py-2 text-xs text-[#0F243E] focus:border-[#0066CC] focus:outline-none"
+                    className="min-h-[42px] w-full rounded-xl border border-slate-200/85 bg-white px-3.5 py-2 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
                   />
                 </div>
                 <div className="sm:col-span-4">
@@ -1549,7 +1549,7 @@ export function HospitalReceptionWorkspace({
             </form>
 
             {sortedDispatches.length === 0 ? (
-              <p className="mt-4 rounded-xl border border-[#D7E4F2] bg-[#F8FBFE] p-4 text-xs text-slate-600">
+              <p className="mt-4 rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-4 text-xs text-slate-600">
                 {h.ems.noActiveTransfers(countryDisplayName)}
               </p>
             ) : (
@@ -1562,13 +1562,13 @@ export function HospitalReceptionWorkspace({
                       key={item.id}
                       className={`flex flex-col gap-2.5 rounded-xl border p-3.5 text-xs shadow-2xs sm:flex-row sm:items-center sm:justify-between ${
                         targetsSelected
-                          ? "border-[#B2E5DC] bg-[#E6F7F4]/70"
-                          : "border-[#D7E4F2] bg-white"
+                          ? "border-emerald-200 bg-emerald-50/70"
+                          : "border-slate-200/85 bg-white"
                       }`}
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold text-[#0F243E]">
+                          <span className="font-bold text-[#0B192C]">
                             {item.pickupAddress}
                           </span>
                           <UiBadge tone={DISPATCH_STATUS_TONE[item.status]}>

@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Redis } from "ioredis";
 import type { Pool } from "pg";
 import {
@@ -20,7 +20,10 @@ import type { S3PresignConfig } from "../../shared/storage/s3-presign.js";
 import {
   authenticateRequest,
   clearSessionCookie,
+  SESSION_COOKIE_NAME,
   setSessionCookie,
+  verifyLiveSessionToken,
+  type AuthTokenClaims,
 } from "../foundation/index.js";
 import {
   anonymizeAndDeleteAccount,
@@ -34,11 +37,37 @@ import {
   changeUserPasswordRecord,
   confirmAccountVerificationCode,
   RecoveryBadRequestError,
+  RecoveryDeliveryError,
+  RecoveryForbiddenError,
   RecoveryRateLimitError,
   requestAccountVerificationCode,
   resetUserPasswordWithCode,
   updateUserProfileRecord,
 } from "./pg-store.js";
+
+async function resolveOptionalAuthClaims(
+  request: FastifyRequest,
+  deps: { pool: Pool; redis: Redis; authSecret: string },
+): Promise<AuthTokenClaims | null> {
+  const authHeader = request.headers.authorization;
+  const cookieToken =
+    request.cookies && typeof request.cookies[SESSION_COOKIE_NAME] === "string"
+      ? request.cookies[SESSION_COOKIE_NAME]
+      : undefined;
+  let token = "";
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    token = authHeader.slice("Bearer ".length).trim();
+  } else if (cookieToken && cookieToken.trim().length > 0) {
+    token = cookieToken.trim();
+  }
+  if (!token) return null;
+  const verdict = await verifyLiveSessionToken(token, {
+    authSecret: deps.authSecret,
+    pool: deps.pool,
+    redis: deps.redis,
+  });
+  return verdict.ok ? verdict.claims : null;
+}
 
 export async function registerUserRecoveryRoutes(
   app: FastifyInstance,
@@ -59,6 +88,7 @@ export async function registerUserRecoveryRoutes(
     }
 
     try {
+      const actor = await resolveOptionalAuthClaims(request, deps);
       const payload = {
         email: parsed.data.email,
         purpose: parsed.data.purpose,
@@ -69,11 +99,18 @@ export async function registerUserRecoveryRoutes(
         deps.redis,
         deps.authSecret,
         payload,
+        actor,
       );
       return reply.status(200).send(result);
     } catch (err) {
       if (err instanceof RecoveryRateLimitError) {
         return reply.status(429).send({ error: err.message });
+      }
+      if (err instanceof RecoveryDeliveryError) {
+        return reply.status(503).send({ error: err.message });
+      }
+      if (err instanceof RecoveryForbiddenError) {
+        return reply.status(403).send({ error: err.message });
       }
       if (err instanceof RecoveryBadRequestError) {
         return reply.status(400).send({ error: err.message });
@@ -92,16 +129,24 @@ export async function registerUserRecoveryRoutes(
     }
 
     try {
+      const actor = await resolveOptionalAuthClaims(request, deps);
       const user = await confirmAccountVerificationCode(
         deps.pool,
         deps.authSecret,
         parsed.data,
         deps.s3Config,
+        actor,
       );
       return reply.status(200).send({ user });
     } catch (err) {
       if (err instanceof RecoveryRateLimitError) {
         return reply.status(429).send({ error: err.message });
+      }
+      if (err instanceof RecoveryDeliveryError) {
+        return reply.status(503).send({ error: err.message });
+      }
+      if (err instanceof RecoveryForbiddenError) {
+        return reply.status(403).send({ error: err.message });
       }
       if (err instanceof RecoveryBadRequestError) {
         return reply.status(400).send({ error: err.message });
@@ -130,6 +175,9 @@ export async function registerUserRecoveryRoutes(
     } catch (err) {
       if (err instanceof RecoveryRateLimitError) {
         return reply.status(429).send({ error: err.message });
+      }
+      if (err instanceof RecoveryDeliveryError) {
+        return reply.status(503).send({ error: err.message });
       }
       if (err instanceof RecoveryBadRequestError) {
         return reply.status(400).send({ error: err.message });
@@ -170,6 +218,9 @@ export async function registerUserRecoveryRoutes(
       ]);
       return reply.status(200).send({ user });
     } catch (err) {
+      if (err instanceof RecoveryForbiddenError) {
+        return reply.status(403).send({ error: err.message });
+      }
       if (err instanceof RecoveryBadRequestError) {
         return reply.status(400).send({ error: err.message });
       }

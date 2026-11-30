@@ -9,13 +9,15 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type {
+import {
   CountryPack,
   DirectoryDoctorSummary,
   DirectoryDriverSummary,
+  DispatchStreamEventSchema,
   FacilityKind,
   LiveDriverMarker,
   ViewportFacilityItem,
+  WsDriversSnapshotSchema,
 } from "@medisync/contracts";
 import {
   Ambulance,
@@ -94,151 +96,6 @@ type SelectedPreviewEntity =
       lat: number;
       lng: number;
     };
-
-const FALLBACK_CASABLANCA_FACILITIES: readonly ViewportFacilityItem[] = [
-  {
-    id: "05ec546f-2ded-4f98-a812-5cc6b5694049",
-    name: "CHU Ibn Rochd Emergency Hub",
-    kind: "HOSPITAL",
-    countryCode: "MA",
-    licenseNumber: "MA-HOSP-CAS-001",
-    verificationStatus: "VERIFIED",
-    lat: 33.5835,
-    lng: -7.6212,
-    address: "1 Rue des Hôpitaux, Casablanca",
-    ownerUserId: "00000000-0000-0000-0000-000000000001",
-    createdAtIso: "2026-01-01T00:00:00.000Z",
-    openStatus: "OPEN",
-    is24_7: true,
-    acceptsEmergency: true,
-    specialties: ["Emergency", "Trauma", "Cardiology"],
-    phone: "+212 522 48 20 20",
-    distanceMeters: 640,
-  },
-  {
-    id: "d023c641-b740-4725-8af3-535bd87df176",
-    name: "Clinique Anfa Cardiology & Care",
-    kind: "CLINIC",
-    countryCode: "MA",
-    licenseNumber: "MA-CLIN-CAS-002",
-    verificationStatus: "VERIFIED",
-    lat: 33.5912,
-    lng: -7.641,
-    address: "240 Boulevard d'Anfa, Casablanca",
-    ownerUserId: "00000000-0000-0000-0000-000000000002",
-    createdAtIso: "2026-01-01T00:00:00.000Z",
-    openStatus: "OPEN",
-    is24_7: false,
-    acceptsEmergency: true,
-    specialties: ["Cardiology", "Internal Medicine", "Telehealth"],
-    phone: "+212 522 36 80 10",
-    distanceMeters: 920,
-  },
-  {
-    id: "c3219022-b90c-49cd-b1b6-f0df1d43c888",
-    name: "Pharmacie Maarif 24/7",
-    kind: "PHARMACY",
-    countryCode: "MA",
-    licenseNumber: "MA-PHARM-CAS-003",
-    verificationStatus: "VERIFIED",
-    lat: 33.5818,
-    lng: -7.6348,
-    address: "45 Boulevard Bir Anzarane, Casablanca",
-    ownerUserId: "00000000-0000-0000-0000-000000000003",
-    createdAtIso: "2026-01-01T00:00:00.000Z",
-    openStatus: "OPEN",
-    is24_7: true,
-    acceptsEmergency: false,
-    specialties: ["24/7 Duty Pharmacy", "QR Rx Fulfillment"],
-    phone: "+212 522 98 44 12",
-    distanceMeters: 780,
-  },
-  {
-    id: "1368f0ab-e7b0-4e21-8a20-726ec2d42822",
-    name: "Labo BioCasablanca Imagerie",
-    kind: "DIAGNOSTIC_LAB",
-    countryCode: "MA",
-    licenseNumber: "MA-LAB-CAS-004",
-    verificationStatus: "VERIFIED",
-    lat: 33.575,
-    lng: -7.612,
-    address: "18 Boulevard Abdelmoumen, Casablanca",
-    ownerUserId: "00000000-0000-0000-0000-000000000004",
-    createdAtIso: "2026-01-01T00:00:00.000Z",
-    openStatus: "OPEN",
-    is24_7: false,
-    acceptsEmergency: false,
-    specialties: ["Blood Panel", "MRI & Radiology"],
-    phone: "+212 522 25 60 90",
-    distanceMeters: 1120,
-  },
-];
-
-const FALLBACK_CASABLANCA_DOCTORS: readonly DirectoryDoctorSummary[] = [
-  {
-    id: "70a3d70c-4385-4fac-b60c-226c86d64ee5",
-    fullName: "Dr. Salma Benali",
-    email: "doctor@medisync.ma",
-    role: "DOCTOR",
-    countryCode: "MA",
-    specialty: "Cardiology",
-    facilityId: "d023c641-b740-4725-8af3-535bd87df176",
-    facilityName: "Clinique Anfa Cardiology & Care",
-    consultationFeeMinor: 40000,
-    languagesSpoken: ["ar", "fr", "en"],
-    acceptedInsurances: ["AMO", "CNOPS", "CNSS"],
-    telehealthEnabled: true,
-    homeVisitEnabled: false,
-    credentialVerified: true,
-    avatarUrl: null,
-  },
-  {
-    id: "b247b180-c18f-45d8-be7a-1d313c45cc99",
-    fullName: "Rachid Amrani",
-    email: "nurse@medisync.ma",
-    role: "NURSE",
-    countryCode: "MA",
-    specialty: "Home Nursing & Infirmiers",
-    facilityId: "05ec546f-2ded-4f98-a812-5cc6b5694049",
-    facilityName: "CHU Ibn Rochd Emergency Hub",
-    consultationFeeMinor: 25000,
-    languagesSpoken: ["ar", "fr"],
-    acceptedInsurances: ["AMO", "CNSS"],
-    telehealthEnabled: false,
-    homeVisitEnabled: true,
-    credentialVerified: true,
-    avatarUrl: null,
-  },
-];
-
-const FALLBACK_CASABLANCA_DRIVERS: readonly DirectoryDriverSummary[] = [
-  {
-    id: "c3e34ae3-e04d-4426-96d8-5ced269aa208",
-    fullName: "Hassan Chraibi",
-    email: "driver@medisync.ma",
-    countryCode: "MA",
-    facilityId: "05ec546f-2ded-4f98-a812-5cc6b5694049",
-    facilityName: "CHU Ibn Rochd Emergency Hub",
-    vehicleType: "AMBULANCE",
-    vehicleLabel: "EMS Ambulance 141 · ICU Kit",
-    serviceZone: "Casablanca Emergency District",
-    liveStatus: "AVAILABLE",
-    avatarUrl: null,
-  },
-  {
-    id: "ea425368-2412-493d-a0c3-d438e90142e2",
-    fullName: "Karim Tazi",
-    email: "shuttle@medisync.ma",
-    countryCode: "MA",
-    facilityId: "d023c641-b740-4725-8af3-535bd87df176",
-    facilityName: "Clinique Anfa Cardiology & Care",
-    vehicleType: "MEDICAL_SHUTTLE",
-    vehicleLabel: "Medical Transport Shuttle",
-    serviceZone: "Anfa & Maarif Patient Transfers",
-    liveStatus: "AVAILABLE",
-    avatarUrl: null,
-  },
-];
 
 const HERO_COPY = {
   en: {
@@ -438,15 +295,12 @@ export function HomeCareLaunchpad({
   const [activeLayer, setActiveLayer] = useState<HomeMapLayer>("ALL");
   const [apiOnline, setApiOnline] = useState(false);
 
-  const [facilities, setFacilities] = useState<readonly ViewportFacilityItem[]>(
-    FALLBACK_CASABLANCA_FACILITIES,
-  );
-  const [doctors, setDoctors] = useState<readonly DirectoryDoctorSummary[]>(
-    FALLBACK_CASABLANCA_DOCTORS,
-  );
+  const [facilities, setFacilities] = useState<readonly ViewportFacilityItem[]>([]);
+  const [doctors, setDoctors] = useState<readonly DirectoryDoctorSummary[]>([]);
   const [directoryDrivers, setDirectoryDrivers] = useState<
     readonly DirectoryDriverSummary[]
-  >(FALLBACK_CASABLANCA_DRIVERS);
+  >([]);
+  const [liveDrivers, setLiveDrivers] = useState<readonly LiveDriverMarker[]>([]);
 
   const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(
     null,
@@ -512,6 +366,81 @@ export function HomeCareLaunchpad({
   const viewportRef = useRef(viewport);
   viewportRef.current = viewport;
   const viewportQueryKey = `${viewport.minLat.toFixed(3)},${viewport.minLng.toFixed(3)},${viewport.maxLat.toFixed(3)},${viewport.maxLng.toFixed(3)}`;
+  const wsHomeRef = useRef<WebSocket | null>(null);
+  const [wsHomeReadySeq, setWsHomeReadySeq] = useState(0);
+
+  useEffect(() => {
+    if (!apiOnline || typeof WebSocket === "undefined") return;
+    let active = true;
+    const base = resolvedApiBase.trim().replace(/\/+$/, "");
+    const wsBase = base.startsWith("https://")
+      ? `wss://${base.slice("https://".length)}`
+      : base.startsWith("http://")
+        ? `ws://${base.slice("http://".length)}`
+        : typeof window !== "undefined"
+          ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}${base}`
+          : "ws://127.0.0.1:4000";
+
+    const ws = new WebSocket(`${wsBase}/v1/dispatch/ws`);
+    wsHomeRef.current = ws;
+
+    ws.onopen = () => {
+      if (!active) {
+        ws.close();
+        return;
+      }
+      setWsHomeReadySeq((s) => s + 1);
+    };
+
+    ws.onmessage = (event) => {
+      if (!active || typeof event.data !== "string") return;
+      try {
+        const raw: unknown = JSON.parse(event.data);
+        const snap = WsDriversSnapshotSchema.safeParse(raw);
+        if (snap.success) {
+          setLiveDrivers(snap.data.drivers);
+          return;
+        }
+        const ev = DispatchStreamEventSchema.safeParse(raw);
+        if (ev.success && ev.data.type === "driver.location") {
+          const incoming = ev.data.driver;
+          setLiveDrivers((prev) => [
+            incoming,
+            ...prev.filter((d) => d.driverId !== incoming.driverId),
+          ]);
+        }
+      } catch {
+        // Ignore non-JSON frame
+      }
+    };
+
+    return () => {
+      active = false;
+      ws.close();
+      if (wsHomeRef.current === ws) wsHomeRef.current = null;
+    };
+  }, [apiOnline, resolvedApiBase]);
+
+  useEffect(() => {
+    if (!apiOnline || wsHomeReadySeq === 0) return;
+    const timer = window.setTimeout(() => {
+      const ws = wsHomeRef.current;
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      const center = getViewportCenter(viewportRef.current);
+      ws.send(
+        JSON.stringify({
+          type: "subscribe",
+          countryCode,
+          lat: center.lat,
+          lng: center.lng,
+          radiusKm: 25,
+        }),
+      );
+    }, 150);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [apiOnline, countryCode, viewportQueryKey, wsHomeReadySeq]);
 
   useEffect(() => {
     if (!apiOnline) return;
@@ -522,10 +451,10 @@ export function HomeCareLaunchpad({
         countryCode,
         viewportRef.current,
         {},
-      ).then((res) => {
+      ).then((facRes) => {
         if (cancelled) return;
-        if (res.ok) {
-          setFacilities(res.data.facilities);
+        if (facRes.ok) {
+          setFacilities(facRes.data.facilities);
         }
       });
     }, 180);
@@ -567,26 +496,6 @@ export function HomeCareLaunchpad({
       };
     });
   }, [doctors, facilities, countryCode, viewport]);
-
-  const liveDrivers = useMemo<LiveDriverMarker[]>(() => {
-    const facMap = new Map(facilities.map((f) => [f.id, f]));
-    const center = getViewportCenter(viewport);
-    return directoryDrivers.map((drv, idx) => {
-      const matched = drv.facilityId ? facMap.get(drv.facilityId) : undefined;
-      const offsetLat = idx % 2 === 0 ? -0.0038 : 0.0044;
-      const offsetLng = idx % 2 === 0 ? 0.0056 : -0.0048;
-      return {
-        driverId: drv.id,
-        countryCode: drv.countryCode,
-        lat: Number(((matched?.lat ?? center.lat) + offsetLat).toFixed(5)),
-        lng: Number(((matched?.lng ?? center.lng) + offsetLng).toFixed(5)),
-        headingDeg: idx % 2 === 0 ? 45 : 210,
-        status: drv.liveStatus ?? "AVAILABLE",
-        distanceKm: idx === 0 ? 1.2 : 1.9,
-        recordedAtIso: "2026-01-01T00:00:00.000Z",
-      };
-    });
-  }, [directoryDrivers, facilities, viewport]);
 
   const driverLabels = useMemo<Record<string, string>>(() => {
     const labels: Record<string, string> = {};
@@ -1104,7 +1013,7 @@ export function HomeCareLaunchpad({
                           title={formatOpenStatus(selectedEntity.facility.openStatus, locale)}
                           className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700"
                         >
-                          <span className="h-2 w-2 rounded-full bg-[#0F9D88]" aria-hidden="true" />
+                          <span className="h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true" />
                           <span>{formatFacilityKind(selectedEntity.facility.kind, locale)}</span>
                         </span>
                         <button
@@ -1133,7 +1042,7 @@ export function HomeCareLaunchpad({
                             ? "/profiles?category=DIAGNOSTIC_LAB"
                             : "/booking",
                       )}
-                      className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0052A3]"
+                      className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0B192C]"
                     >
                       <span>
                         {selectedEntity.facility.kind === "PHARMACY"
@@ -1195,7 +1104,7 @@ export function HomeCareLaunchpad({
                       href={withCountry(
                         `/booking?specialty=${encodeURIComponent(selectedEntity.doctor.specialty)}`,
                       )}
-                      className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0052A3]"
+                      className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0B192C]"
                     >
                       <span>{copy.bookVisit}</span>
                       <ArrowUpRight className="h-3.5 w-3.5 rtl:scale-x-[-1]" aria-hidden="true" />
@@ -1219,7 +1128,7 @@ export function HomeCareLaunchpad({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1.5">
                         <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
-                          <span className="h-2 w-2 rounded-full bg-[#0F9D88]" aria-hidden="true" />
+                          <span className="h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true" />
                           <span>{formatDriverStatus(selectedEntity.status, locale)}</span>
                         </span>
                         <button

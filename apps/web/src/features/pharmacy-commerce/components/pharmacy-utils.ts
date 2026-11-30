@@ -60,6 +60,7 @@ export const FULFILLMENT_LABELS: Record<FulfillmentMode, string> = {
 };
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  PSP_CARD: "Verified Card Checkout",
   CARD_SIMULATED: "Online Card / Instant Receipt",
   INSURANCE_COPAY: "Insurance / Mutuelle Co-Pay",
   CASH_ON_DELIVERY: "Cash / Counter Payment",

@@ -117,4 +117,43 @@ describe("api slice 9 system-ops: health metrics, mobile telemetry & Redis rate 
     });
     expect(health.statusCode).toBe(200);
   });
+
+  it("protects /metrics and /v1/metrics with METRICS_SCRAPE_TOKEN when configured", async () => {
+    const databaseUrl = process.env.DATABASE_URL ?? DEFAULT_TEST_DB_URL;
+    const redisUrl = process.env.REDIS_URL ?? DEFAULT_TEST_REDIS_URL;
+    const protectedToken = `metrics-scrape-${crypto.randomBytes(8).toString("hex")}`;
+    const protectedApp = await buildApiServer({
+      databaseUrl,
+      redisUrl,
+      authSecret: TEST_AUTH_SECRET,
+      pool,
+      redis,
+      runDbMigrations: false,
+      metricsScrapeToken: protectedToken,
+    });
+
+    try {
+      const deniedJson = await protectedApp.inject({
+        method: "GET",
+        url: "/v1/metrics",
+      });
+      expect(deniedJson.statusCode).toBe(401);
+
+      const deniedProm = await protectedApp.inject({
+        method: "GET",
+        url: "/metrics",
+      });
+      expect(deniedProm.statusCode).toBe(401);
+
+      const okProm = await protectedApp.inject({
+        method: "GET",
+        url: "/metrics",
+        headers: { authorization: `Bearer ${protectedToken}` },
+      });
+      expect(okProm.statusCode).toBe(200);
+      expect(okProm.body).toContain("medisync_http_requests_total");
+    } finally {
+      await protectedApp.close();
+    }
+  });
 });

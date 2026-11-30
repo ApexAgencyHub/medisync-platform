@@ -253,10 +253,10 @@ export function ComplianceRightsCard({
   ];
 
   return (
-    <section className="rounded-2xl border border-[#D7E4F2] bg-white p-5 sm:p-6">
+    <section className="rounded-2xl border border-slate-200/85 bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-bold text-[#0F243E]">
+          <h2 className="flex items-center gap-2 text-base font-bold text-[#0B192C]">
             <ShieldCheck className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
             <span>{copy.title}</span>
           </h2>
@@ -291,7 +291,7 @@ export function ComplianceRightsCard({
           return (
             <div
               key={row.type}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-4 py-3 text-xs "
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-4 py-3 text-xs "
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 {granted ? (

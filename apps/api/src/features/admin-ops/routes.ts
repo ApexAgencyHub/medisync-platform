@@ -99,7 +99,7 @@ export async function registerAdminOpsRoutes(
   },
 ): Promise<void> {
   const verifiedAdminOptions = {
-    requireVerifiedProvider: Boolean(deps.requireProviderVerification),
+    requireVerifiedProvider: true,
   };
 
   app.get("/v1/admin/overview", async (request, reply) => {

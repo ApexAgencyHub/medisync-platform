@@ -129,14 +129,14 @@ export function AdminProvisionUserModal({
       <form
         onSubmit={(e) => void handleSubmit(e)}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-3xl border border-[#D7E4F2] bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6"
+        className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-3xl border border-slate-200/85 bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6"
       >
         <div className="mx-auto h-1 w-10 rounded-full bg-slate-200 sm:hidden" />
 
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <UserPlus className="h-4 w-4 text-[#0066CC]" aria-hidden="true" />
-            <h2 className="font-editorial text-base font-bold text-[#0F243E]">
+            <h2 className="font-editorial text-base font-bold text-[#0B192C]">
               {pm.title}
             </h2>
           </div>
@@ -160,7 +160,7 @@ export function AdminProvisionUserModal({
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Dr. Karim Benjelloun"
-              className="w-full rounded-xl border border-[#CBDDF0] bg-white px-3 py-2 text-sm text-[#0F243E]"
+              className="w-full rounded-xl border border-slate-200/85 bg-white px-3 py-2 text-sm text-[#0B192C]"
             />
           </label>
           <label className="block space-y-1 text-xs font-semibold text-slate-700">
@@ -172,17 +172,17 @@ export function AdminProvisionUserModal({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="karim.clinic@medisync.ma"
-              className="w-full rounded-xl border border-[#CBDDF0] bg-white px-3 py-2 text-sm text-[#0F243E]"
+              className="w-full rounded-xl border border-slate-200/85 bg-white px-3 py-2 text-sm text-[#0B192C]"
             />
           </label>
         </div>
 
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#0F243E]">
+            <span className="text-xs font-semibold text-[#0B192C]">
               {pm.accountRoleLabel}
             </span>
-            <span className="inline-flex items-center rounded-full border border-[#BFDBFE] bg-[#EBF4FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#0052A3]">
+            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-[#0B192C]">
               {formatCountryDisplayName(
                 countryCode,
                 activePack?.name ?? countryCode,
@@ -213,7 +213,7 @@ export function AdminProvisionUserModal({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={pm.tempPasswordPlaceholder}
-              className="w-full rounded-xl border border-[#CBDDF0] bg-white px-3 py-2 text-sm text-[#0F243E]"
+              className="w-full rounded-xl border border-slate-200/85 bg-white px-3 py-2 text-sm text-[#0B192C]"
             />
           </label>
           <label className="block space-y-1 text-xs font-semibold text-slate-700">
@@ -224,7 +224,7 @@ export function AdminProvisionUserModal({
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+212661234567"
-              className="w-full rounded-xl border border-[#CBDDF0] bg-white px-3 py-2 font-mono-tabular text-sm text-[#0F243E]"
+              className="w-full rounded-xl border border-slate-200/85 bg-white px-3 py-2 font-mono-tabular text-sm text-[#0B192C]"
             />
           </label>
         </div>
@@ -258,14 +258,14 @@ export function AdminProvisionUserModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-10 rounded-xl border border-[#D7E4F2] bg-[#F3F8FD] px-4 text-xs font-semibold text-[#0F243E] hover:bg-white"
+            className="h-10 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-4 text-xs font-semibold text-[#0B192C] hover:bg-white"
           >
             {pm.cancelBtn}
           </button>
           <button
             type="submit"
             disabled={busy}
-            className="h-10 rounded-xl bg-[#0066CC] px-5 text-xs font-semibold text-white hover:bg-[#0052A3] active:scale-[0.98] disabled:opacity-60"
+            className="h-10 rounded-xl bg-[#0066CC] px-5 text-xs font-semibold text-white hover:bg-[#0B192C] active:scale-[0.98] disabled:opacity-60"
           >
             {busy ? pm.submittingBtn : pm.submitBtn}
           </button>

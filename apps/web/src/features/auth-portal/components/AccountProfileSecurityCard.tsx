@@ -308,7 +308,7 @@ export function AccountProfileSecurityCard({
           {!hidePrimaryLink ? (
             <Link
               href={primaryWorkspace.href}
-              className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#0066CC] px-3.5 text-xs font-semibold text-white transition hover:bg-[#0052A3] active:scale-[0.98]"
+              className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#0066CC] px-3.5 text-xs font-semibold text-white transition hover:bg-[#0B192C] active:scale-[0.98]"
             >
               <span>{primaryWorkspace.label}</span>
               <span aria-hidden="true" className="inline-block rtl:rotate-180">→</span>
@@ -317,7 +317,7 @@ export function AccountProfileSecurityCard({
           <button
             type="button"
             onClick={onOpenSwitchAccount}
-            className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#CBDDF0] bg-[#F3F8FD] px-3 text-xs font-semibold text-[#0F243E] transition hover:border-[#0E1114] hover:bg-white active:scale-[0.98]"
+            className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 text-xs font-semibold text-[#0B192C] transition hover:border-[#0E1114] hover:bg-white active:scale-[0.98]"
           >
             <Users className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{pc.switchAccountBtn}</span>
@@ -328,21 +328,21 @@ export function AccountProfileSecurityCard({
       {/* Section 1: Personal Identity & Facility Assignment */}
       <form
         onSubmit={(e) => void handleSaveProfile(e)}
-        className="space-y-3 rounded-2xl border border-[#D7E4F2] bg-white p-5"
+        className="space-y-3 rounded-2xl border border-slate-200/85 bg-white p-5"
       >
-        <div className="flex items-center justify-between gap-2 border-b border-[#E5EAEE] pb-2.5">
-          <h3 className="font-mono-tabular text-[11px] font-semibold uppercase tracking-[0.1em] text-[#46515E]">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+          <h3 className="font-mono-tabular text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-600">
             {pc.identitySectionTitle}
           </h3>
           {user.lastLoginAtIso ? (
-            <span className="font-mono-tabular text-[11px] text-[#707D8C]">
+            <span className="font-mono-tabular text-[11px] text-slate-400">
               {pc.lastLoginPrefix} {user.lastLoginAtIso.slice(0, 16).replace("T", " ")} UTC
             </span>
           ) : null}
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block space-y-1 text-xs font-semibold text-[#0F243E]">
+          <label className="block space-y-1 text-xs font-semibold text-[#0B192C]">
             <span>{pc.fullNameLabel}</span>
             <input
               type="text"
@@ -350,11 +350,11 @@ export function AccountProfileSecurityCard({
               minLength={2}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[#CBDDF0] bg-white px-3 text-sm text-[#0F243E] focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20"
+              className="h-10 w-full rounded-xl border border-slate-200/85 bg-white px-3 text-sm text-[#0B192C] focus:border-[#0B192C]/40 focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
             />
           </label>
 
-          <label className="block space-y-1 text-xs font-semibold text-[#0F243E]">
+          <label className="block space-y-1 text-xs font-semibold text-[#0B192C]">
             <span>{pc.mobileE164Label}</span>
             <input
               type="tel"
@@ -362,7 +362,7 @@ export function AccountProfileSecurityCard({
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+212661234567"
-              className="h-10 w-full rounded-xl border border-[#CBDDF0] bg-white px-3 font-mono-tabular text-sm text-[#0F243E] focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20"
+              className="h-10 w-full rounded-xl border border-slate-200/85 bg-white px-3 font-mono-tabular text-sm text-[#0B192C] focus:border-[#0B192C]/40 focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
             />
           </label>
         </div>
@@ -425,7 +425,7 @@ export function AccountProfileSecurityCard({
           <button
             type="submit"
             disabled={profileBusy}
-            className="inline-flex h-9 items-center rounded-xl bg-[#0066CC] px-4 text-xs font-bold text-white transition hover:bg-[#0052A3] active:scale-[0.98] disabled:opacity-60"
+            className="inline-flex h-9 items-center rounded-xl bg-[#0066CC] px-4 text-xs font-bold text-white transition hover:bg-[#0B192C] active:scale-[0.98] disabled:opacity-60"
           >
             {profileBusy ? pc.savingBtn : pc.saveProfileBtn}
           </button>
@@ -436,7 +436,7 @@ export function AccountProfileSecurityCard({
       {verifyPurpose ? (
         <form
           onSubmit={(e) => void handleConfirmContactOtp(e)}
-          className="flex flex-wrap items-center gap-2 rounded-xl bg-[#E8F1FA] p-3.5 text-xs"
+          className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-100 p-3.5 text-xs"
         >
           <span className="font-semibold text-emerald-950">
             {pc.enterOtpPrompt(
@@ -457,7 +457,7 @@ export function AccountProfileSecurityCard({
           <button
             type="submit"
             disabled={verifyBusy || verifyCode.trim().length !== 6}
-            className="h-9 rounded-xl bg-[#0066CC] px-3.5 text-xs font-semibold text-white hover:bg-[#0052A3] disabled:opacity-50"
+            className="h-9 rounded-xl bg-[#0066CC] px-3.5 text-xs font-semibold text-white hover:bg-[#0B192C] disabled:opacity-50"
           >
             {pc.confirmCodeBtn}
           </button>
@@ -472,7 +472,7 @@ export function AccountProfileSecurityCard({
       ) : null}
 
       {/* Section 2: Password Rotation & Multi-Device Session Security */}
-      <div className="space-y-3 rounded-2xl border border-[#D7E4F2] bg-white p-5">
+      <div className="space-y-3 rounded-2xl border border-slate-200/85 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
             <KeyRound className="h-3.5 w-3.5 text-[#0066CC]" aria-hidden="true" />
@@ -503,7 +503,7 @@ export function AccountProfileSecurityCard({
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             placeholder={pc.currentPasswordPlaceholder}
-            className="h-10 rounded-xl border border-[#CBDDF0] bg-white px-3.5 text-xs text-[#0F243E] focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/18"
+            className="h-10 rounded-xl border border-slate-200/85 bg-white px-3.5 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
           />
           <input
             type={showPasswords ? "text" : "password"}
@@ -513,12 +513,12 @@ export function AccountProfileSecurityCard({
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder={pc.newPasswordPlaceholder}
-            className="h-10 rounded-xl border border-[#CBDDF0] bg-white px-3.5 text-xs text-[#0F243E] focus:border-[#0066CC] focus:outline-none focus:ring-2 focus:ring-[#0066CC]/18"
+            className="h-10 rounded-xl border border-slate-200/85 bg-white px-3.5 text-xs text-[#0B192C] focus:border-[#0B192C]/40 focus:outline-none focus:ring-2 focus:ring-slate-900/[0.06]"
           />
           <button
             type="submit"
             disabled={securityBusy}
-            className="h-10 rounded-xl bg-[#0066CC] px-4 text-xs font-semibold text-white transition hover:bg-[#0052A3] active:scale-[0.98] disabled:opacity-50"
+            className="h-10 rounded-xl bg-[#0066CC] px-4 text-xs font-semibold text-white transition hover:bg-[#0B192C] active:scale-[0.98] disabled:opacity-50"
           >
             {securityBusy ? pc.updatingBtn : pc.updatePasswordBtn}
           </button>

@@ -236,7 +236,7 @@ function projectRoadLeg(
     badgeClass:
       id === "pickup"
         ? "border-rose-200 bg-white/98 text-rose-950"
-        : "border-[#BFDBFE] bg-white/98 text-[#0F243E]",
+        : "border-slate-200 bg-white/98 text-[#0B192C]",
     dotClass: id === "pickup" ? "bg-[#DC2626]" : "bg-[#0066CC]",
     chains,
     hasVisibleGeometry: chains.length > 0,
@@ -369,37 +369,195 @@ const FACILITY_PIN_THEME: Record<
   HOSPITAL: {
     badgeBg: "bg-[#DC2626]",
     border: "border-rose-200",
-    accent: "text-[#0F243E]",
+    accent: "text-[#0B192C]",
     icon: Hospital,
   },
   CLINIC: {
     badgeBg: "bg-[#0066CC]",
-    border: "border-[#BFDBFE]",
-    accent: "text-[#0F243E]",
+    border: "border-slate-200",
+    accent: "text-[#0B192C]",
     icon: Stethoscope,
   },
   PHARMACY: {
-    badgeBg: "bg-[#0F9D88]",
-    border: "border-[#B2E5DC]",
-    accent: "text-[#0F243E]",
+    badgeBg: "bg-emerald-600",
+    border: "border-emerald-200",
+    accent: "text-[#0B192C]",
     icon: Pill,
   },
   DIAGNOSTIC_LAB: {
     badgeBg: "bg-[#0284C7]",
     border: "border-sky-200",
-    accent: "text-[#0F243E]",
+    accent: "text-[#0B192C]",
     icon: FlaskConical,
   },
 };
 
 const EMPTY_DOCTOR_PINS: readonly LiveDoctorPin[] = [];
 const EMPTY_CLIENT_PINS: readonly ClientDispatchPin[] = [];
+const DRIVER_SMOOTH_DURATION_MS = 800;
+
+interface DriverTweenState {
+  fromLat: number;
+  fromLng: number;
+  toLat: number;
+  toLng: number;
+  curLat: number;
+  curLng: number;
+  startMs: number;
+  marker: LiveDriverMarker;
+}
+
+/**
+ * Smooths ambulance & driver coordinate updates at up to 60fps when movement
+ * is under ~5km, snapping immediately on initial load or cross-city jumps
+ * and scheduling zero frames while stationary.
+ */
+function useSmoothedDriverMarkers(
+  rawDrivers: readonly LiveDriverMarker[],
+): readonly LiveDriverMarker[] {
+  const tweensRef = useRef<Map<string, DriverTweenState>>(new Map());
+  const rafRef = useRef<number | null>(null);
+  const [renderedDrivers, setRenderedDrivers] =
+    useState<readonly LiveDriverMarker[]>(rawDrivers);
+
+  useEffect(() => {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const prevTweens = tweensRef.current;
+    const nextTweens = new Map<string, DriverTweenState>();
+    let hasActiveTween = false;
+
+    for (const marker of rawDrivers) {
+      const prev = prevTweens.get(marker.driverId);
+      if (!prev) {
+        nextTweens.set(marker.driverId, {
+          fromLat: marker.lat,
+          fromLng: marker.lng,
+          toLat: marker.lat,
+          toLng: marker.lng,
+          curLat: marker.lat,
+          curLng: marker.lng,
+          startMs: now,
+          marker,
+        });
+        continue;
+      }
+
+      const movedTiny =
+        Math.abs(marker.lat - prev.toLat) < 1e-6 &&
+        Math.abs(marker.lng - prev.toLng) < 1e-6;
+      const movedCityJump =
+        Math.abs(marker.lat - prev.curLat) > 0.05 ||
+        Math.abs(marker.lng - prev.curLng) > 0.05;
+
+      if (movedTiny) {
+        const stillInFlight =
+          Math.abs(prev.curLat - marker.lat) > 1e-6 ||
+          Math.abs(prev.curLng - marker.lng) > 1e-6;
+        if (stillInFlight) hasActiveTween = true;
+        nextTweens.set(marker.driverId, {
+          ...prev,
+          marker,
+        });
+      } else if (movedCityJump) {
+        nextTweens.set(marker.driverId, {
+          fromLat: marker.lat,
+          fromLng: marker.lng,
+          toLat: marker.lat,
+          toLng: marker.lng,
+          curLat: marker.lat,
+          curLng: marker.lng,
+          startMs: now,
+          marker,
+        });
+      } else {
+        hasActiveTween = true;
+        nextTweens.set(marker.driverId, {
+          fromLat: prev.curLat,
+          fromLng: prev.curLng,
+          toLat: marker.lat,
+          toLng: marker.lng,
+          curLat: prev.curLat,
+          curLng: prev.curLng,
+          startMs: now,
+          marker,
+        });
+      }
+    }
+
+    tweensRef.current = nextTweens;
+
+    if (rafRef.current !== null && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+
+    const buildSnapshot = (tNow: number): { list: LiveDriverMarker[]; active: boolean } => {
+      let anyRunning = false;
+      const list: LiveDriverMarker[] = [];
+      for (const state of tweensRef.current.values()) {
+        const isDone =
+          Math.abs(state.toLat - state.fromLat) < 1e-6 &&
+          Math.abs(state.toLng - state.fromLng) < 1e-6;
+        if (isDone) {
+          state.curLat = state.toLat;
+          state.curLng = state.toLng;
+          list.push(state.marker);
+          continue;
+        }
+        const elapsed = Math.max(0, tNow - state.startMs);
+        const rawProgress = Math.min(1, elapsed / DRIVER_SMOOTH_DURATION_MS);
+        const eased = 1 - Math.pow(1 - rawProgress, 3);
+        const lat = state.fromLat + (state.toLat - state.fromLat) * eased;
+        const lng = state.fromLng + (state.toLng - state.fromLng) * eased;
+        state.curLat = lat;
+        state.curLng = lng;
+        if (rawProgress < 1) {
+          anyRunning = true;
+        }
+        list.push({
+          ...state.marker,
+          lat,
+          lng,
+        });
+      }
+      return { list, active: anyRunning };
+    };
+
+    const initial = buildSnapshot(now);
+    setRenderedDrivers(initial.list);
+
+    if (
+      (hasActiveTween || initial.active) &&
+      typeof requestAnimationFrame === "function"
+    ) {
+      const tick = (frameNow: number) => {
+        const snap = buildSnapshot(frameNow);
+        setRenderedDrivers(snap.list);
+        if (snap.active) {
+          rafRef.current = requestAnimationFrame(tick);
+        } else {
+          rafRef.current = null;
+        }
+      };
+      rafRef.current = requestAnimationFrame(tick);
+    }
+
+    return () => {
+      if (rafRef.current !== null && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [rawDrivers]);
+
+  return renderedDrivers;
+}
 
 function ViewportVectorMapInner({
   countryCode,
   viewport,
   facilities,
-  drivers,
+  drivers: rawDrivers,
   doctorPins = EMPTY_DOCTOR_PINS,
   clientPins = EMPTY_CLIENT_PINS,
   driverLabels,
@@ -433,6 +591,7 @@ function ViewportVectorMapInner({
   previewDestination = null,
   onPickLocation,
 }: ViewportVectorMapProps) {
+  const drivers = useSmoothedDriverMarkers(rawDrivers);
   const { locale, isRtl, t } = useLocale();
   const copy = MAPS_COPY[locale];
   const fullScreenWrapperRef = useRef<HTMLDivElement | null>(null);

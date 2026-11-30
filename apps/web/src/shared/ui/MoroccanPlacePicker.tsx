@@ -189,13 +189,13 @@ export function MoroccanPlacePicker({
       : variant === "pill"
         ? `inline-flex h-8 shrink-0 items-center justify-between gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
             isSelected
-              ? "border-[#BFDBFE] bg-[#EBF4FF] text-[#0052A3]"
-              : "border-[#D7E4F2] bg-[#F3F8FD] text-[#0F243E] hover:border-[#0066CC]"
+              ? "border-[#0B192C]/25 bg-slate-100/90 text-[#0B192C]"
+              : "border-slate-200/85 bg-[#FAFBFD] text-[#0B192C] hover:border-slate-300 hover:bg-white"
           }`
         : `inline-flex h-9 shrink-0 items-center justify-between gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors active:scale-[0.98] ${
             isSelected
-              ? "border-[#0066CC] bg-[#EBF4FF] text-[#0052A3]"
-              : "border-[#D7E4F2] bg-white text-[#0F243E] hover:border-[#0066CC]"
+              ? "border-[#0B192C]/25 bg-slate-100/90 text-[#0B192C]"
+              : "border-slate-200/85 bg-[#FAFBFD] text-[#0B192C] hover:border-slate-300 hover:bg-white"
           }`;
 
   return (
@@ -213,13 +213,11 @@ export function MoroccanPlacePicker({
         className={`${triggerBase} max-w-[190px]`}
       >
         {variant !== "minimal" ? (
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0066CC]" aria-hidden="true" />
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
         ) : null}
         <span className="truncate">{triggerText}</span>
         <ChevronDown
-          className={`h-3.5 w-3.5 shrink-0 transition-transform ${
-            variant === "minimal" ? "text-slate-400" : "text-[#6B829D]"
-          } ${open ? "rotate-180" : ""}`}
+          className={`h-3.5 w-3.5 shrink-0 transition-transform text-slate-400 ${open ? "rotate-180" : ""}`}
           aria-hidden="true"
         />
       </button>

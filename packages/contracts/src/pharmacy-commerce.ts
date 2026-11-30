@@ -124,6 +124,7 @@ export const PharmacyOrderStatusSchema = z.enum([
 export type PharmacyOrderStatus = z.infer<typeof PharmacyOrderStatusSchema>;
 
 export const PaymentMethodSchema = z.enum([
+  "PSP_CARD",
   "CARD_SIMULATED",
   "CASH_ON_DELIVERY",
   "INSURANCE_COPAY",
@@ -153,7 +154,7 @@ export type CreatePharmacyOrderInput = z.infer<
 >;
 
 export const ConfirmOrderPaymentSchema = z.object({
-  paymentMethod: PaymentMethodSchema.default("CARD_SIMULATED"),
+  paymentMethod: PaymentMethodSchema.default("CASH_ON_DELIVERY"),
   paymentReference: z.string().trim().max(120).optional(),
 });
 export type ConfirmOrderPaymentInput = z.infer<

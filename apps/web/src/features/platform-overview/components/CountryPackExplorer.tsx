@@ -32,14 +32,14 @@ export function CountryPackExplorer({ packs }: CountryPackExplorerProps) {
     <footer
       dir={isRtl ? "rtl" : "ltr"}
       aria-label={t("country.eyebrow")}
-      className="border-t border-[#D7E4F2] bg-white text-[#0F243E]"
+      className="border-t border-slate-200/85 bg-white text-[#0B192C]"
     >
       <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-8 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 text-xs">
-          <span className="inline-flex items-center gap-2 font-semibold text-[#0F243E]">
+          <span className="inline-flex items-center gap-2 font-semibold text-[#0B192C]">
             <span
               aria-hidden="true"
-              className="h-2 w-2 rounded-full bg-[#0F9D88]"
+              className="h-2 w-2 rounded-full bg-emerald-600"
             />
             <span>
               {t("country.activePrefix")}: {countryDisplayName}
@@ -71,10 +71,10 @@ export function CountryPackExplorer({ packs }: CountryPackExplorerProps) {
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-[#4A627D]">
+        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
           <Link
             href="/pro"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0066CC] px-3.5 py-2 font-semibold text-white shadow-xs transition hover:bg-[#0052A3] active:scale-[0.98]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0066CC] px-3.5 py-2 font-semibold text-white shadow-xs transition hover:bg-[#0B192C] active:scale-[0.98]"
           >
             <span>{partnerCtaLabel}</span>
             <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />

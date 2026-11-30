@@ -357,23 +357,23 @@ export function UiSelect({
   const toneClasses =
     variant === "chassis"
       ? open
-        ? "border-[#0066CC] bg-white text-[#0F243E] ring-2 ring-[#0066CC]/18"
-        : "border-[#D7E4F2] bg-[#F3F8FD] text-[#0F243E] hover:border-[#0066CC] focus-visible:border-[#0066CC] focus-visible:ring-[#0066CC]/20"
+        ? "border-[#0B192C]/40 bg-white text-[#0B192C] ring-2 ring-slate-900/[0.06]"
+        : "border-slate-200/85 bg-[#FAFBFD] text-[#0B192C] hover:border-slate-300 hover:bg-white focus-visible:border-[#0B192C]/40 focus-visible:ring-slate-900/[0.06]"
       : variant === "ghost"
         ? open
-          ? "border-transparent bg-[#E8F1FA] text-[#0F243E]"
-          : "border-transparent bg-transparent text-[#4A627D] hover:bg-[#F3F8FD] hover:text-[#0F243E] focus-visible:ring-[#0066CC]/25"
+          ? "border-transparent bg-slate-100 text-[#0B192C]"
+          : "border-transparent bg-transparent text-slate-600 hover:bg-slate-100/80 hover:text-[#0B192C] focus-visible:ring-slate-900/[0.08]"
         : variant === "soft"
           ? open
-            ? "border-transparent bg-[#DCE9F7] text-[#0F243E] ring-2 ring-[#0066CC]/20"
-            : "border-transparent bg-[#E8F1FA] text-[#0F243E] hover:bg-[#DCE9F7] focus-visible:ring-[#0066CC]/25"
+            ? "border-transparent bg-slate-200/80 text-[#0B192C] ring-2 ring-slate-900/[0.06]"
+            : "border-transparent bg-slate-100/90 text-[#0B192C] hover:bg-slate-200/70 focus-visible:ring-slate-900/[0.08]"
           : tone === "amber"
             ? open
-              ? "border-amber-500 bg-amber-50 text-[#0F243E] ring-2 ring-amber-500/20"
-              : "border-amber-300 bg-amber-50 text-[#0F243E] hover:border-amber-400 focus-visible:border-amber-600 focus-visible:ring-amber-500/20"
+              ? "border-amber-500 bg-amber-50 text-[#0B192C] ring-2 ring-amber-500/20"
+              : "border-amber-300 bg-amber-50 text-[#0B192C] hover:border-amber-400 focus-visible:border-amber-600 focus-visible:ring-amber-500/20"
             : open
-              ? "border-[#0066CC] bg-white text-[#0F243E] ring-2 ring-[#0066CC]/18"
-              : "border-[#CBDDF0] bg-white text-[#0F243E] hover:border-[#0066CC] focus-visible:border-[#0066CC] focus-visible:ring-[#0066CC]/18";
+              ? "border-[#0B192C]/40 bg-white text-[#0B192C] ring-2 ring-slate-900/[0.06]"
+              : "border-slate-200/85 bg-[#FAFBFD] text-[#0B192C] hover:border-slate-300 hover:bg-white focus-visible:border-[#0B192C]/40 focus-visible:ring-slate-900/[0.06]";
 
   const iconClasses = selectSize === "sm" ? "h-3.5 w-3.5" : "h-4 w-4";
   const hasExplicitWidth = /\bw-/.test(wrapperClassName);
@@ -435,7 +435,7 @@ export function UiSelect({
           });
         }}
         onKeyDown={handleTriggerKeyDown}
-        className={`relative z-[1] flex w-full cursor-pointer items-center justify-between gap-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:bg-[#E8F1FA] disabled:text-[#737069] ${variant === "ghost" ? "" : "border"} ${sizeClasses} ${toneClasses} ${className}`}
+        className={`relative z-[1] flex w-full cursor-pointer items-center justify-between gap-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 ${variant === "ghost" ? "" : "border"} ${sizeClasses} ${toneClasses} ${className}`}
       >
         {startIcon ? <span className="shrink-0">{startIcon}</span> : null}
         <span className="min-w-0 flex-1 truncate">

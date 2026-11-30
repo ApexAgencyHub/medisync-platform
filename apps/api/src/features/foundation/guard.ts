@@ -10,7 +10,7 @@ import { verifyAuthToken, type AuthTokenClaims } from "./auth-crypto.js";
 import { readOptionalEnvBool } from "../../shared/env.js";
 
 export const SESSION_COOKIE_NAME = "medisync_session";
-const SESSION_COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 7;
+const SESSION_COOKIE_MAX_AGE_SEC = 60 * 60 * 12;
 
 export function setSessionCookie(reply: FastifyReply, token: string): void {
   const secure =
@@ -223,10 +223,15 @@ export async function verifyLiveSessionToken(
     claims.credentialVerified = liveState.credentialVerified;
   }
 
+  const enforceVerification =
+    Boolean(options?.requireVerifiedProvider) ||
+    (options?.requireVerifiedProvider !== undefined &&
+      claims.role === "HOSPITAL_ADMIN");
+
   if (
-    options?.requireVerifiedProvider &&
+    enforceVerification &&
     isStaffWorkerRole(claims.role) &&
-    (!claims.credentialVerified || claims.accountStatus === "PENDING_APPROVAL")
+    (!claims.credentialVerified || claims.accountStatus !== "ACTIVE")
   ) {
     return {
       ok: false,
@@ -338,10 +343,15 @@ export async function authenticateRequest(
     return null;
   }
 
+  const enforceVerification =
+    Boolean(options?.requireVerifiedProvider) ||
+    (options?.requireVerifiedProvider !== undefined &&
+      claims.role === "HOSPITAL_ADMIN");
+
   if (
-    options?.requireVerifiedProvider &&
+    enforceVerification &&
     isStaffWorkerRole(claims.role) &&
-    (!claims.credentialVerified || claims.accountStatus === "PENDING_APPROVAL")
+    (!claims.credentialVerified || claims.accountStatus !== "ACTIVE")
   ) {
     void reply.status(403).send({
       error: "PROVIDER_VERIFICATION_REQUIRED",

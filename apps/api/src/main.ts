@@ -1,7 +1,8 @@
 import { buildApiServer } from "./server.js";
-import { loadApiEnv } from "./shared/env.js";
+import { isDevSeedAllowed, loadApiEnv } from "./shared/env.js";
 
 const env = loadApiEnv();
+const metricsToken = env.METRICS_SCRAPE_TOKEN ?? env.METRICS_TOKEN;
 const server = await buildApiServer({
   databaseUrl: env.DATABASE_URL,
   redisUrl: env.REDIS_URL,
@@ -20,10 +21,23 @@ const server = await buildApiServer({
     urlStyle: env.S3_URL_STYLE,
   },
   runDbMigrations: true,
-  seedDemoWorld:
-    env.NODE_ENV !== "production" || process.env.ALLOW_DEV_SEED === "true",
+  seedDemoWorld: isDevSeedAllowed(process.env),
   rateLimitMaxPerMinute: env.RATE_LIMIT_MAX_PER_MIN,
   authRateLimitMaxPerMinute: env.AUTH_RATE_LIMIT_MAX_PER_MIN,
+  writeRateLimitMaxPerMinute: env.WRITE_RATE_LIMIT_MAX_PER_MIN,
+  ...(env.GUEST_RATE_LIMIT_MAX !== undefined
+    ? { guestRateLimitMax: env.GUEST_RATE_LIMIT_MAX }
+    : {}),
+  ...(env.MAX_OPEN_DISPATCHES_PER_PATIENT !== undefined
+    ? { maxOpenDispatchesPerPatient: env.MAX_OPEN_DISPATCHES_PER_PATIENT }
+    : {}),
+  ...(env.DISPATCH_RATE_LIMIT_MAX !== undefined
+    ? { dispatchRateLimitMax: env.DISPATCH_RATE_LIMIT_MAX }
+    : {}),
+  ...(env.PHARMACY_UNPAID_ORDER_TTL_MINUTES !== undefined
+    ? { unpaidOrderTtlMinutes: env.PHARMACY_UNPAID_ORDER_TTL_MINUTES }
+    : {}),
+  ...(metricsToken ? { metricsScrapeToken: metricsToken } : {}),
   allowPublicRegistration: env.ALLOW_PUBLIC_REGISTRATION,
   requireProviderVerification: env.REQUIRE_PROVIDER_VERIFICATION,
   ...(env.GOOGLE_CLIENT_ID ? { googleClientId: env.GOOGLE_CLIENT_ID } : {}),

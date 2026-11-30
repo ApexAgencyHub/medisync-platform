@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { Redis } from "ioredis";
 import type { Pool } from "pg";
@@ -20,6 +21,7 @@ import {
   DIRECTORY_CACHE_GEN_KEY,
   withGenerationCache,
 } from "../../shared/redis/cache.js";
+import { readOptionalEnvPositiveInt } from "../../shared/env.js";
 import { getRedisPubSubHub } from "../../shared/redis/pubsub-hub.js";
 import {
   appendAuditLog,
@@ -36,6 +38,7 @@ import {
   listDispatchRequestsScoped,
   queryFacilitiesInViewport,
   TargetFacilityInvalidError,
+  TooManyActiveDispatchesError,
   transitionDispatchStatus,
   updateFacilityOperationalStatus,
 } from "./pg-store.js";
@@ -54,6 +57,25 @@ import {
   markDriverOfferAutoRefused,
   markDriverOfferManualDeclined,
 } from "./offer-window.js";
+import { haversineDistanceKm } from "./spatial-cells.js";
+import {
+  registerDispatchWebSocket,
+  wsTicketRedisKey,
+} from "./ws-dispatch.js";
+
+const WS_TICKET_TTL_SECONDS = 30;
+const DISPATCH_RL_WINDOW_SEC = 60;
+const DEFAULT_DISPATCH_RL_MAX = 6;
+
+const DISPATCH_RL_LUA = `
+local current = redis.call("INCR", KEYS[1])
+local ttl = redis.call("TTL", KEYS[1])
+if current == 1 or ttl < 0 then
+  redis.call("EXPIRE", KEYS[1], tonumber(ARGV[1]))
+  ttl = tonumber(ARGV[1])
+end
+return { current, ttl }
+`;
 
 const UuidParamSchema = z.object({
   id: z.string().uuid(),
@@ -62,6 +84,9 @@ const UuidParamSchema = z.object({
 const StreamQuerySchema = z.object({
   token: z.string().min(1).optional(),
   countryCode: z.string().regex(/^[A-Z]{2,4}$/).optional(),
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+  radiusKm: z.coerce.number().min(1).max(100).optional(),
 });
 
 const FACILITY_MANAGER_ROLES: readonly UserRole[] = [
@@ -90,7 +115,11 @@ export async function registerMapsDispatchRoutes(
     authSecret: string;
     corsOrigins: readonly string[];
     requireProviderVerification?: boolean;
+    trustProxy?: boolean;
     driverOfferTtlMs?: number;
+    maxOpenDispatchesPerPatient?: number;
+    dispatchRateLimitMax?: number;
+    dispatchRateLimitKeyPrefix?: string;
   },
 ): Promise<void> {
   const offerTtlMs =
@@ -305,6 +334,36 @@ export async function registerMapsDispatchRoutes(
       });
     }
 
+    if (claims.role === "PATIENT" || claims.role === "CAREGIVER") {
+      const dispatchLimit =
+        deps.dispatchRateLimitMax ??
+        readOptionalEnvPositiveInt("DISPATCH_RATE_LIMIT_MAX") ??
+        DEFAULT_DISPATCH_RL_MAX;
+      const rlKey = `${deps.dispatchRateLimitKeyPrefix ?? "medisync:dispatch:rl"}:${claims.sub}`;
+      try {
+        const res = (await deps.redis.eval(
+          DISPATCH_RL_LUA,
+          1,
+          rlKey,
+          String(DISPATCH_RL_WINDOW_SEC),
+        )) as [number | string, number | string];
+        const count = Number(res[0] ?? 1);
+        const rawTtl = Number(res[1] ?? DISPATCH_RL_WINDOW_SEC);
+        const ttlSeconds = rawTtl > 0 ? rawTtl : DISPATCH_RL_WINDOW_SEC;
+        if (count > dispatchLimit) {
+          reply.header("retry-after", String(ttlSeconds));
+          return reply.status(429).send({
+            error: "DISPATCH_RATE_LIMITED",
+            message:
+              "Too many dispatch requests in a short period. Please wait a minute before trying again.",
+            retryAfterSeconds: ttlSeconds,
+          });
+        }
+      } catch {
+        // Proceed cleanly on transient Redis error
+      }
+    }
+
     try {
       const dispatch = await createDispatchRequest(
         deps.pool,
@@ -312,6 +371,7 @@ export async function registerMapsDispatchRoutes(
         claims.countryCode,
         parsed.data,
         claims.role,
+        deps.maxOpenDispatchesPerPatient,
       );
 
       await appendAuditLog(deps.pool, {
@@ -331,6 +391,12 @@ export async function registerMapsDispatchRoutes(
         return reply
           .status(422)
           .send({ error: "INVALID_OR_UNVERIFIED_TARGET_FACILITY" });
+      }
+      if (err instanceof TooManyActiveDispatchesError) {
+        return reply.status(409).send({
+          error: "TOO_MANY_ACTIVE_DISPATCHES",
+          message: err.message,
+        });
       }
       throw err;
     }
@@ -565,6 +631,7 @@ export async function registerMapsDispatchRoutes(
           userId: claims.sub,
           role: claims.role,
           countryCode: claims.countryCode,
+          facilityId: claims.facilityId ?? null,
         },
         paramParsed.data.id,
         bodyParsed.data.status,
@@ -707,6 +774,37 @@ export async function registerMapsDispatchRoutes(
     }
   });
 
+  registerDispatchWebSocket(app, deps);
+
+  app.post("/v1/dispatch/ws-ticket", async (request, reply) => {
+    const claims = await authenticateRequest(
+      request,
+      reply,
+      { authSecret: deps.authSecret, pool: deps.pool, redis: deps.redis },
+      undefined,
+      { requireVerifiedProvider: deps.requireProviderVerification },
+    );
+    if (!claims) return;
+
+    const ticket = crypto.randomBytes(24).toString("base64url");
+    await deps.redis.set(
+      wsTicketRedisKey(ticket),
+      JSON.stringify({
+        sub: claims.sub,
+        role: claims.role,
+        countryCode: claims.countryCode,
+        credentialVerified: Boolean(claims.credentialVerified),
+        accountStatus: claims.accountStatus ?? "ACTIVE",
+      }),
+      "EX",
+      WS_TICKET_TTL_SECONDS,
+    );
+    return {
+      ticket,
+      expiresInSeconds: WS_TICKET_TTL_SECONDS,
+    };
+  });
+
   app.get("/v1/dispatch/stream", async (request, reply) => {
     const queryParsed = StreamQuerySchema.safeParse(request.query);
     const headerAuth = request.headers.authorization;
@@ -743,6 +841,21 @@ export async function registerMapsDispatchRoutes(
       queryParsed.data.countryCode
         ? queryParsed.data.countryCode
         : claims.countryCode;
+
+    const streamLat =
+      queryParsed.success && queryParsed.data.lat !== undefined
+        ? queryParsed.data.lat
+        : null;
+    const streamLng =
+      queryParsed.success && queryParsed.data.lng !== undefined
+        ? queryParsed.data.lng
+        : null;
+    const streamRadiusKm =
+      queryParsed.success && queryParsed.data.radiusKm !== undefined
+        ? claims.role === "PATIENT" || claims.role === "CAREGIVER"
+          ? Math.min(25, Math.max(1, queryParsed.data.radiusKm))
+          : Math.min(50, Math.max(1, queryParsed.data.radiusKm))
+        : 25;
 
     const origin = request.headers.origin;
     const corsHeaders: Record<string, string> = {};
@@ -986,21 +1099,44 @@ export async function registerMapsDispatchRoutes(
           );
           if (!parsed.success) return;
 
-          if (
-            parsed.data.type === "driver.location" &&
-            claims.role === "DRIVER" &&
-            parsed.data.driver.driverId === claims.sub
-          ) {
-            const prevStatus = lastObservedDriverStatus;
-            const nextStatus = parsed.data.driver.status;
-            lastObservedDriverStatus = nextStatus;
-            if (nextStatus === "OFF_DUTY") {
-              for (const timer of offerTimers.values()) {
-                clearTimeout(timer);
+          if (parsed.data.type === "driver.location") {
+            if (
+              claims.role === "DRIVER" &&
+              parsed.data.driver.driverId === claims.sub
+            ) {
+              const prevStatus = lastObservedDriverStatus;
+              const nextStatus = parsed.data.driver.status;
+              lastObservedDriverStatus = nextStatus;
+              if (nextStatus === "OFF_DUTY") {
+                for (const timer of offerTimers.values()) {
+                  clearTimeout(timer);
+                }
+                offerTimers.clear();
+              } else if (nextStatus === "AVAILABLE" && prevStatus !== "AVAILABLE") {
+                void hydrateDriverOfferTimers().catch(() => undefined);
               }
-              offerTimers.clear();
-            } else if (nextStatus === "AVAILABLE" && prevStatus !== "AVAILABLE") {
-              void hydrateDriverOfferTimers().catch(() => undefined);
+            }
+
+            if (streamLat !== null && streamLng !== null) {
+              const distKm = Number(
+                haversineDistanceKm(
+                  streamLat,
+                  streamLng,
+                  parsed.data.driver.lat,
+                  parsed.data.driver.lng,
+                ).toFixed(3),
+              );
+              if (
+                distKm > streamRadiusKm * 1.25 &&
+                parsed.data.driver.status !== "OFF_DUTY"
+              ) {
+                return;
+              }
+              writeEvent("driver.location", {
+                type: "driver.location",
+                driver: { ...parsed.data.driver, distanceKm: distKm },
+              });
+              return;
             }
           }
 

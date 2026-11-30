@@ -199,6 +199,20 @@ describe("api slice 4 clinical-pharmacy-labs: SOAP notes, QR e-prescriptions, la
       .facility;
     createdFacilityIds.push(pharmacyFacility.id);
 
+    // Bind & verify pharmacist and labTech to their respective facilities (H3/H4)
+    await pool.query(
+      `UPDATE users SET facility_id = $1, credential_verified = TRUE, account_status = 'ACTIVE' WHERE id = $2`,
+      [pharmacyFacility.id, pharmacist.user.id],
+    );
+    await pool.query(
+      `UPDATE users SET facility_id = $1, credential_verified = TRUE, account_status = 'ACTIVE' WHERE id = $2`,
+      [labFacility.id, labTech.user.id],
+    );
+    await redis.del(
+      `medisync:auth:state:${pharmacist.user.id}`,
+      `medisync:auth:state:${labTech.user.id}`,
+    );
+
     // 1. Pharmacist cannot write SOAP visit notes (403)
     const forbiddenSoap = await app.inject({
       method: "POST",

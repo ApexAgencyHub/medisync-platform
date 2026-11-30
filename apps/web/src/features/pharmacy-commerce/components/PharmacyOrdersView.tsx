@@ -164,14 +164,14 @@ export function PharmacyOrdersView({
   });
 
   return (
-    <section className="space-y-4 rounded-2xl border border-[#D7E4F2] bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]">
+    <section className="space-y-4 rounded-2xl border border-slate-200/85 bg-white p-5 shadow-[0_6px_22px_-12px_rgba(15,36,62,0.08)]">
       {canManageStock ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-2xl border border-[#B2E5DC] bg-[#E6F7F4]/80 px-4 py-3.5">
-            <p className="text-[11px] font-semibold text-[#0A6E5E] uppercase">
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3.5">
+            <p className="text-[11px] font-semibold text-emerald-700 uppercase">
               {ec.kpiRevenue}
             </p>
-            <p className="mt-1 font-mono-tabular text-lg font-bold text-[#0F243E]">
+            <p className="mt-1 font-mono-tabular text-lg font-bold text-[#0B192C]">
               {formatMinorMoney(settledRevenueMinor, primaryCurrency)}
             </p>
           </div>
@@ -183,40 +183,40 @@ export function PharmacyOrdersView({
               {activeCount}
             </p>
           </div>
-          <div className="rounded-2xl border border-[#D7E4F2] bg-white px-4 py-3.5">
-            <p className="text-[11px] font-semibold text-[#556E89] uppercase">
+          <div className="rounded-2xl border border-slate-200/85 bg-white px-4 py-3.5">
+            <p className="text-[11px] font-semibold text-slate-500 uppercase">
               {ec.kpiDelivered}
             </p>
-            <p className="mt-1 font-mono-tabular text-lg font-bold text-[#0F243E]">
+            <p className="mt-1 font-mono-tabular text-lg font-bold text-[#0B192C]">
               {deliveredCount}
             </p>
           </div>
-          <div className="rounded-2xl border border-[#BFDBFE] bg-[#EBF4FF]/80 px-4 py-3.5">
-            <p className="text-[11px] font-semibold text-[#0052A3] uppercase">
+          <div className="rounded-2xl border border-slate-200 bg-slate-100/80 px-4 py-3.5">
+            <p className="text-[11px] font-semibold text-[#0B192C] uppercase">
               {ec.kpiCourierDrops}
             </p>
-            <p className="mt-1 font-mono-tabular text-lg font-bold text-[#0F243E]">
+            <p className="mt-1 font-mono-tabular text-lg font-bold text-[#0B192C]">
               {courierCount}
             </p>
           </div>
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8F1FA] pb-3">
-        <h2 className="font-editorial text-base font-bold text-[#0F243E]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <h2 className="font-editorial text-base font-bold text-[#0B192C]">
           {t("pharma.ordersTitle")}
         </h2>
 
         {orders.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex h-8 items-center gap-1.5 rounded-xl border border-[#CBDDF0] bg-[#F8FBFE] px-3 focus-within:border-[#0066CC] focus-within:bg-white">
-              <Search className="h-3.5 w-3.5 text-[#556E89]" aria-hidden="true" />
+            <div className="flex h-8 items-center gap-1.5 rounded-xl border border-slate-200/85 bg-[#FAFBFD] px-3 focus-within:border-[#0066CC] focus-within:bg-white">
+              <Search className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
               <input
                 type="search"
                 value={orderSearch}
                 onChange={(e) => setOrderSearch(e.target.value)}
                 placeholder={ec.searchPlaceholder}
-                className="w-40 bg-transparent text-xs text-[#0F243E] placeholder:text-[#7D95B0] focus:outline-none sm:w-52"
+                className="w-40 bg-transparent text-xs text-[#0B192C] placeholder:text-[#7D95B0] focus:outline-none sm:w-52"
               />
             </div>
 
@@ -224,7 +224,7 @@ export function PharmacyOrdersView({
               <div
                 role="group"
                 aria-label="Order fulfillment view switcher"
-                className="inline-flex rounded-xl border border-[#CBDDF0] bg-[#F3F8FD] p-0.5"
+                className="inline-flex rounded-xl border border-slate-200/85 bg-[#FAFBFD] p-0.5"
               >
                 <button
                   type="button"
@@ -235,7 +235,7 @@ export function PharmacyOrdersView({
                   className={`inline-flex h-7 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition ${
                     viewMode === "board"
                       ? "bg-[#0066CC] text-white shadow-2xs"
-                      : "text-[#4A627D] hover:text-[#0F243E]"
+                      : "text-slate-600 hover:text-[#0B192C]"
                   }`}
                 >
                   <Kanban className="h-3.5 w-3.5" aria-hidden="true" />
@@ -253,7 +253,7 @@ export function PharmacyOrdersView({
                   className={`inline-flex h-7 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition ${
                     viewMode === "list"
                       ? "bg-[#0066CC] text-white shadow-2xs"
-                      : "text-[#4A627D] hover:text-[#0F243E]"
+                      : "text-slate-600 hover:text-[#0B192C]"
                   }`}
                 >
                   <List className="h-3.5 w-3.5" aria-hidden="true" />
@@ -284,8 +284,8 @@ export function PharmacyOrdersView({
                     onClick={() => setFilter(opt.id)}
                     className={`h-8 rounded-full border px-3 text-xs font-semibold transition ${
                       filter === opt.id
-                        ? "border-[#0052A3] bg-[#0066CC] text-white"
-                        : "border-[#CBDDF0] bg-[#F8FBFE] text-[#4A627D] hover:bg-white"
+                        ? "border-[#0B192C] bg-[#0066CC] text-white"
+                        : "border-slate-200/85 bg-[#FAFBFD] text-slate-600 hover:bg-white"
                     }`}
                   >
                     {opt.label}
@@ -299,7 +299,7 @@ export function PharmacyOrdersView({
 
       {/* Official Clinical Printable Receipt Card */}
       {printableOrder ? (
-        <div className="space-y-3 rounded-2xl border border-[#D7E4F2] bg-[#F3F8FD] p-5 ring-2 ring-emerald-600/30">
+        <div className="space-y-3 rounded-2xl border border-slate-200/85 bg-[#FAFBFD] p-5 ring-2 ring-emerald-600/30">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
             <div>
               <p className="font-mono-tabular text-xs font-bold text-emerald-800 uppercase">
@@ -317,7 +317,7 @@ export function PharmacyOrdersView({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#0066CC] px-3.5 text-xs font-semibold text-white hover:bg-[#0052A3]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#0066CC] px-3.5 text-xs font-semibold text-white hover:bg-[#0B192C]"
               >
                 <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{copy.printReceiptBtn}</span>
@@ -395,7 +395,7 @@ export function PharmacyOrdersView({
       ) : null}
 
       {filteredOrders.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[#CBDDF0] bg-[#F8FBFE] p-6 text-center text-sm text-slate-600">
+        <div className="rounded-xl border border-dashed border-slate-200/85 bg-[#FAFBFD] p-6 text-center text-sm text-slate-600">
           {orders.length === 0 ? copy.noOrdersYet : copy.noMatchingOrders}
         </div>
       ) : canManageStock && viewMode === "board" ? (
@@ -405,7 +405,7 @@ export function PharmacyOrdersView({
               {
                 lane: "PAID" as const,
                 title: copy.stepPaid,
-                accent: "border-[#BFDBFE] bg-[#EBF4FF] text-[#0052A3]",
+                accent: "border-slate-200 bg-slate-100 text-[#0B192C]",
                 items: filteredOrders.filter(
                   (o) => o.status === "PAID" || o.status === "PENDING_PAYMENT",
                 ),
@@ -419,7 +419,7 @@ export function PharmacyOrdersView({
               {
                 lane: "DISPATCHED" as const,
                 title: `${copy.stepEnRoute} / ${copy.stepDelivered}`,
-                accent: "border-[#B2E5DC] bg-[#E6F7F4] text-[#0A6E5E]",
+                accent: "border-emerald-200 bg-emerald-50 text-emerald-700",
                 items: filteredOrders.filter(
                   (o) =>
                     o.status === "OUT_FOR_DELIVERY" ||
@@ -446,8 +446,8 @@ export function PharmacyOrdersView({
                 }}
                 className={`flex min-h-[240px] flex-col rounded-2xl border p-3 transition ${
                   isOver
-                    ? "border-[#0066CC] bg-[#EBF4FF]/70 ring-2 ring-[#0066CC]/25"
-                    : "border-[#D7E4F2] bg-[#F8FBFE]"
+                    ? "border-[#0066CC] bg-slate-100/70 ring-2 ring-[#0066CC]/25"
+                    : "border-slate-200/85 bg-[#FAFBFD]"
                 }`}
               >
                 <div className="mb-2.5 flex items-center justify-between gap-2">
@@ -456,14 +456,14 @@ export function PharmacyOrdersView({
                   >
                     {col.title}
                   </span>
-                  <span className="font-mono-tabular text-xs font-bold text-[#556E89]">
+                  <span className="font-mono-tabular text-xs font-bold text-slate-500">
                     {col.items.length}
                   </span>
                 </div>
 
                 <div className="flex-1 space-y-2.5">
                   {col.items.length === 0 ? (
-                    <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-[#CBDDF0] text-[11px] text-[#7D95B0]">
+                    <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-slate-200/85 text-[11px] text-[#7D95B0]">
                       —
                     </div>
                   ) : (
@@ -485,7 +485,7 @@ export function PharmacyOrdersView({
                           className={`space-y-2 rounded-xl border bg-white p-3 text-xs shadow-2xs transition ${
                             draggingOrderId === order.id
                               ? "opacity-55 border-[#0066CC]"
-                              : "border-[#D7E4F2] hover:border-[#93C5FD]"
+                              : "border-slate-200/85 hover:border-[#93C5FD]"
                           } ${canDrag ? "cursor-grab active:cursor-grabbing" : ""}`}
                         >
                           <div className="flex items-start justify-between gap-1.5">
@@ -496,17 +496,17 @@ export function PharmacyOrdersView({
                                   aria-hidden="true"
                                 />
                               ) : null}
-                              <span className="truncate font-bold text-[#0F243E]">
+                              <span className="truncate font-bold text-[#0B192C]">
                                 <bdi dir="auto">{order.patientName}</bdi>
                               </span>
                             </div>
-                            <span className="shrink-0 font-mono-tabular font-bold text-[#0F243E]">
+                            <span className="shrink-0 font-mono-tabular font-bold text-[#0B192C]">
                               {formatMinorMoney(order.totalMinor, order.currencyCode)}
                             </span>
                           </div>
 
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono-tabular text-[10.5px] font-semibold text-[#556E89]">
+                            <span className="font-mono-tabular text-[10.5px] font-semibold text-slate-500">
                               {order.receiptNumber ??
                                 `${copy.orderNumberPrefix}${order.id.slice(0, 8)}`}
                             </span>
@@ -518,7 +518,7 @@ export function PharmacyOrdersView({
                             ) : null}
                           </div>
 
-                          <p className="text-[11px] text-[#556E89]">
+                          <p className="text-[11px] text-slate-500">
                             {copy.fulfillment[order.fulfillmentMode]}
                             {order.deliveryAddress ? ` · ${order.deliveryAddress}` : ""}
                           </p>
@@ -528,7 +528,7 @@ export function PharmacyOrdersView({
                               {order.items.map((item) => (
                                 <span
                                   key={item.id}
-                                  className="rounded-lg border border-[#E2ECF7] bg-[#F8FBFE] px-2 py-0.5 text-[10.5px] font-medium text-[#2F4661]"
+                                  className="rounded-lg border border-[#E2ECF7] bg-[#FAFBFD] px-2 py-0.5 text-[10.5px] font-medium text-slate-700"
                                 >
                                   <strong>{item.quantity}x</strong> {item.productName}
                                 </span>
@@ -536,13 +536,13 @@ export function PharmacyOrdersView({
                             </div>
                           ) : null}
 
-                          <div className="flex flex-wrap items-center gap-1.5 border-t border-[#EDF4FB] pt-2">
+                          <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2">
                             {order.status === "PAID" ? (
                               <button
                                 type="button"
                                 disabled={busy}
                                 onClick={() => void onAdvanceOrder(order, "PREPARING")}
-                                className="h-8 flex-1 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0052A3] disabled:opacity-50"
+                                className="h-8 flex-1 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0B192C] disabled:opacity-50"
                               >
                                 {copy.prepareBtn}
                               </button>
@@ -557,7 +557,7 @@ export function PharmacyOrdersView({
                                     onClick={() =>
                                       void onAdvanceOrder(order, "OUT_FOR_DELIVERY")
                                     }
-                                    className="h-8 flex-1 rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] px-2.5 text-xs font-semibold text-[#0052A3] hover:bg-[#0066CC] hover:text-white disabled:opacity-50"
+                                    className="h-8 flex-1 rounded-xl border border-slate-200 bg-slate-100 px-2.5 text-xs font-semibold text-[#0B192C] hover:bg-[#0066CC] hover:text-white disabled:opacity-50"
                                   >
                                     {copy.dispatchCourierBtn}
                                   </button>
@@ -566,7 +566,7 @@ export function PharmacyOrdersView({
                                   type="button"
                                   disabled={busy}
                                   onClick={() => void onAdvanceOrder(order, "DELIVERED")}
-                                  className="h-8 flex-1 rounded-xl bg-[#0F9D88] px-2.5 text-xs font-semibold text-white hover:bg-[#0A7D6B] disabled:opacity-50"
+                                  className="h-8 flex-1 rounded-xl bg-emerald-600 px-2.5 text-xs font-semibold text-white hover:bg-[#0A7D6B] disabled:opacity-50"
                                 >
                                   {copy.markDeliveredBtn}
                                 </button>
@@ -578,7 +578,7 @@ export function PharmacyOrdersView({
                                 type="button"
                                 disabled={busy}
                                 onClick={() => void onAdvanceOrder(order, "DELIVERED")}
-                                className="h-8 flex-1 rounded-xl bg-[#0F9D88] px-3 text-xs font-semibold text-white hover:bg-[#0A7D6B] disabled:opacity-50"
+                                className="h-8 flex-1 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-[#0A7D6B] disabled:opacity-50"
                               >
                                 {copy.markDeliveredBtn}
                               </button>
@@ -587,7 +587,7 @@ export function PharmacyOrdersView({
                             <button
                               type="button"
                               onClick={() => onSelectPrintableOrder(order)}
-                              className="inline-flex h-8 items-center gap-1 rounded-xl border border-[#D7E4F2] bg-white px-2.5 text-[11px] font-semibold text-[#2F4661] hover:border-[#0066CC] hover:text-[#0066CC]"
+                              className="inline-flex h-8 items-center gap-1 rounded-xl border border-slate-200/85 bg-white px-2.5 text-[11px] font-semibold text-slate-700 hover:border-[#0066CC] hover:text-[#0066CC]"
                             >
                               <Printer className="h-3 w-3" aria-hidden="true" />
                               <span>{copy.receiptBtn}</span>
@@ -635,7 +635,7 @@ export function PharmacyOrdersView({
             return (
               <article
                 key={order.id}
-                className="space-y-3 rounded-2xl border border-[#D7E4F2] bg-white p-4 transition hover:bg-[#E1EBF2]"
+                className="space-y-3 rounded-2xl border border-slate-200/85 bg-white p-4 transition hover:bg-slate-100"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2.5">
                   <div className="space-y-1">
@@ -697,7 +697,7 @@ export function PharmacyOrdersView({
                         type="button"
                         disabled={busy}
                         onClick={() => void onAdvanceOrder(order, "PREPARING")}
-                        className="h-8 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0052A3] disabled:opacity-50"
+                        className="h-8 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0B192C] disabled:opacity-50"
                       >
                         {copy.prepareBtn}
                       </button>
@@ -721,7 +721,7 @@ export function PharmacyOrdersView({
                           type="button"
                           disabled={busy}
                           onClick={() => void onAdvanceOrder(order, "DELIVERED")}
-                          className="h-8 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0052A3] disabled:opacity-50"
+                          className="h-8 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0B192C] disabled:opacity-50"
                         >
                           {copy.markDeliveredBtn}
                         </button>
@@ -733,7 +733,7 @@ export function PharmacyOrdersView({
                         type="button"
                         disabled={busy}
                         onClick={() => void onAdvanceOrder(order, "DELIVERED")}
-                        className="h-8 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0052A3] disabled:opacity-50"
+                        className="h-8 rounded-xl bg-[#0066CC] px-3 text-xs font-semibold text-white hover:bg-[#0B192C] disabled:opacity-50"
                       >
                         {copy.markDeliveredBtn}
                       </button>

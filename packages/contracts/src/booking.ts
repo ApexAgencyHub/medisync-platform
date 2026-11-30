@@ -193,6 +193,17 @@ export const CreateAppointmentSchema = z.object({
 
 export type CreateAppointmentInput = z.infer<typeof CreateAppointmentSchema>;
 
+export const RescheduleAppointmentSchema = z.object({
+  scheduleId: z.string().uuid(),
+  slotStartIso: z.string().datetime(),
+  visitMode: VisitModeSchema.optional(),
+  note: z.string().trim().max(400).optional(),
+});
+
+export type RescheduleAppointmentInput = z.infer<
+  typeof RescheduleAppointmentSchema
+>;
+
 export const TransitionAppointmentStatusSchema = z.object({
   status: AppointmentStatusSchema,
   note: z.string().trim().max(300).optional(),

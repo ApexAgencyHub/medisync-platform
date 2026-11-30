@@ -79,7 +79,7 @@ const LANDING_COPY: Record<"en" | "fr" | "ar", LandingCopy> = {
         title: "Home Nursing",
         body: "Schedule licensed nurses for home vitals, recovery monitoring, and follow-up care.",
         cta: "Request Home Nurse",
-        href: "/booking",
+        href: "/booking?provider=nurse&mode=HOME_VISIT",
       },
     },
     proTitle: "Built for clinical teams.",
@@ -89,7 +89,7 @@ const LANDING_COPY: Record<"en" | "fr" | "ar", LandingCopy> = {
     proLinks: [
       { label: "Doctor Desk", href: "/clinical" },
       { label: "Nurse Rounds", href: "/nurse" },
-      { label: "Pharmacy Inventory", href: "/pharmacy" },
+      { label: "Pharmacy Inventory", href: "/pro" },
       { label: "Lab Workbench", href: "/lab" },
       { label: "Hospital Reception", href: "/hospital" },
       { label: "Operations Oversight", href: "/admin" },
@@ -134,7 +134,7 @@ const LANDING_COPY: Record<"en" | "fr" | "ar", LandingCopy> = {
         title: "Soins à domicile",
         body: "Planifiez une infirmière diplômée pour le suivi des constantes à la maison.",
         cta: "Soins à domicile",
-        href: "/booking",
+        href: "/booking?provider=nurse&mode=HOME_VISIT",
       },
     },
     proTitle: "Conçu pour les équipes médicales.",
@@ -144,7 +144,7 @@ const LANDING_COPY: Record<"en" | "fr" | "ar", LandingCopy> = {
     proLinks: [
       { label: "Espace Médecin", href: "/clinical" },
       { label: "Tournées Infirmiers", href: "/nurse" },
-      { label: "Gestion Officine", href: "/pharmacy" },
+      { label: "Gestion Officine", href: "/pro" },
       { label: "Laboratoire", href: "/lab" },
       { label: "Accueil Hôpital", href: "/hospital" },
       { label: "Supervision", href: "/admin" },
@@ -189,7 +189,7 @@ const LANDING_COPY: Record<"en" | "fr" | "ar", LandingCopy> = {
         title: "تمريض منزلي",
         body: "رتّب زيارات ممرضين معتمدين لمتابعة الضغط والرعاية داخل المنزل.",
         cta: "طلب تمريض منزلي",
-        href: "/booking",
+        href: "/booking?provider=nurse&mode=HOME_VISIT",
       },
     },
     proTitle: "مصمم للفرق الطبية.",
@@ -199,7 +199,7 @@ const LANDING_COPY: Record<"en" | "fr" | "ar", LandingCopy> = {
     proLinks: [
       { label: "مكتب الطبيب", href: "/clinical" },
       { label: "جولات التمريض", href: "/nurse" },
-      { label: "مخزون الصيدلية", href: "/pharmacy" },
+      { label: "مخزون الصيدلية", href: "/pro" },
       { label: "مختبر التحاليل", href: "/lab" },
       { label: "استقبال المستشفى", href: "/hospital" },
       { label: "الإشراف العام", href: "/admin" },
@@ -465,7 +465,7 @@ export function MediSyncLandingPage({
                   href={service.href}
                   className={`mt-3 inline-flex w-fit items-center gap-1 text-xs font-semibold transition-colors ${
                     isActive
-                      ? "text-[#0066CC] hover:text-[#0052A3]"
+                      ? "text-[#0066CC] hover:text-[#0B192C]"
                       : "text-slate-400 hover:text-[#0066CC]"
                   }`}
                 >

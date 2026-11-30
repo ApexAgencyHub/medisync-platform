@@ -55,29 +55,84 @@ export function getWeekdayLabel(
   return list[dayOfWeek] ?? list[1] ?? "Monday";
 }
 
-export function getUtcOffsetIsoDate(daysOffset: number): string {
+export function getTodayIsoDate(): string {
   const now = new Date();
-  const target = new Date(
-    Date.UTC(
-      now.getUTCFullYear(),
-      now.getUTCMonth(),
-      now.getUTCDate() + daysOffset,
-    ),
-  );
-  return target.toISOString().slice(0, 10);
+  return [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
 }
 
-export function getNextMondayIsoDate(): string {
-  const now = new Date();
-  const day = now.getUTCDay();
-  const offset = day === 1 ? 0 : (8 - day) % 7 || 7;
-  return getUtcOffsetIsoDate(offset);
+export function getOffsetLocalIsoDate(daysOffset: number): string {
+  const base = new Date();
+  const target = new Date(
+    base.getFullYear(),
+    base.getMonth(),
+    base.getDate() + daysOffset,
+  );
+  return [
+    target.getFullYear(),
+    String(target.getMonth() + 1).padStart(2, "0"),
+    String(target.getDate()).padStart(2, "0"),
+  ].join("-");
 }
 
 export function getInitialBookingIsoDate(): string {
-  const today = getUtcOffsetIsoDate(0);
-  const dow = getUtcDayOfWeek(today);
-  return dow >= 1 && dow <= 5 ? today : getNextMondayIsoDate();
+  return getTodayIsoDate();
+}
+
+function toIntlLocaleTag(locale: LocaleCode): string {
+  if (locale === "fr") return "fr-FR";
+  if (locale === "ar") return "ar-MA-u-nu-latn";
+  return "en-GB";
+}
+
+export function formatSlotTimeLocal(
+  iso: string,
+  locale: LocaleCode = "en",
+): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso.slice(11, 16);
+  }
+  return new Intl.DateTimeFormat(toIntlLocaleTag(locale), {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+}
+
+export function formatSlotRangeLocal(
+  startIso: string,
+  endIso: string,
+  locale: LocaleCode = "en",
+): string {
+  return `${formatSlotTimeLocal(startIso, locale)}–${formatSlotTimeLocal(endIso, locale)}`;
+}
+
+export function getLocalHour(iso: string): number {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return Number(iso.slice(11, 13)) || 0;
+  }
+  return date.getHours();
+}
+
+export function formatLocalDateFromIso(
+  iso: string,
+  locale: LocaleCode = "en",
+): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return formatReadableDateLabel(iso.slice(0, 10), locale);
+  }
+  const isoDate = [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+  return formatReadableDateLabel(isoDate, locale);
 }
 
 export function isNurseSpecialty(specialty: string): boolean {
@@ -97,26 +152,48 @@ export function formatReadableDateLabel(
   return `${dayName}, ${parsed.getUTCDate()} ${monthName}`;
 }
 
-/** Builds a rolling 5-weekday date ribbon starting from today so patients scan open clinic days immediately. */
+export function shiftIsoDate(isoDate: string, deltaDays: number): string {
+  const parts = isoDate.split("-").map(Number);
+  const year = parts[0];
+  const month = parts[1];
+  const day = parts[2];
+  if (!year || !month || !day) return getTodayIsoDate();
+  const target = new Date(year, month - 1, day + deltaDays);
+  return [
+    target.getFullYear(),
+    String(target.getMonth() + 1).padStart(2, "0"),
+    String(target.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+/** Builds a rolling calendar date ribbon (7 days by default, including weekends) starting from startIsoDate or today. */
 export function buildRollingClinicDates(
-  count = 5,
+  count = 7,
   locale: LocaleCode = "en",
+  startIsoDate?: string,
 ): ReadonlyArray<{
   label: string;
   sublabel: string;
   value: string;
+  isWeekend: boolean;
 }> {
-  const todayIso = getUtcOffsetIsoDate(0);
-  const tomorrowIso = getUtcOffsetIsoDate(1);
+  const todayIso = getTodayIsoDate();
+  const tomorrowIso = getOffsetLocalIsoDate(1);
+  const baseIso =
+    startIsoDate && startIsoDate >= todayIso ? startIsoDate : todayIso;
   const days = SHORT_WEEKDAY_BY_LOCALE[locale] ?? SHORT_WEEKDAY_LABELS;
   const months = SHORT_MONTH_BY_LOCALE[locale] ?? SHORT_MONTH_LABELS;
   const copy = BOOKING_COPY[locale];
-  const results: Array<{ label: string; sublabel: string; value: string }> = [];
+  const results: Array<{
+    label: string;
+    sublabel: string;
+    value: string;
+    isWeekend: boolean;
+  }> = [];
 
-  for (let offset = 0; offset < 14 && results.length < count; offset += 1) {
-    const iso = getUtcOffsetIsoDate(offset);
+  for (let offset = 0; offset < count; offset += 1) {
+    const iso = shiftIsoDate(baseIso, offset);
     const dow = getUtcDayOfWeek(iso);
-    if (dow === 0 || dow === 6) continue;
     const shortDay = days[dow] ?? "";
     const monthName = months[Number(iso.slice(5, 7)) - 1] ?? "";
     const dayNum = iso.slice(8, 10);
@@ -129,6 +206,7 @@ export function buildRollingClinicDates(
             : shortDay,
       sublabel: `${dayNum} ${monthName}`,
       value: iso,
+      isWeekend: dow === 0 || dow === 6,
     });
   }
 
@@ -187,14 +265,24 @@ export function downloadAppointmentIcs(
   const toIcsStamp = (iso: string) =>
     iso.replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 
-  const summary = `${appointment.doctorName} (${appointment.specialty})`;
-  const location = appointment.facilityName;
+  const escapeIcsText = (value: string) =>
+    value
+      .replace(/\\/g, "\\\\")
+      .replace(/\r?\n/g, "\\n")
+      .replace(/;/g, "\\;")
+      .replace(/,/g, "\\,");
+
+  const summary = escapeIcsText(
+    `${appointment.doctorName} (${appointment.specialty})`,
+  );
+  const location = escapeIcsText(appointment.facilityName);
   const desc = [
     `Visit format: ${formatVisitMode(appointment.visitMode, locale)}`,
     appointment.reason ? `Notes: ${appointment.reason}` : null,
     `Booked via MediSync Global`,
   ]
-    .filter(Boolean)
+    .filter((line): line is string => Boolean(line))
+    .map(escapeIcsText)
     .join("\\n");
 
   const ics = [

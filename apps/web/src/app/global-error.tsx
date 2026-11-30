@@ -9,12 +9,12 @@ export default function GlobalError({
 }) {
   return (
     <html lang="en">
-      <body className="flex min-h-screen items-center justify-center bg-[#F3F8FD] px-4 text-[#0F243E] antialiased">
-        <main className="w-full max-w-md space-y-5 rounded-2xl border border-[#D7E4F2] bg-white p-7 text-center shadow-lg">
-          <h1 className="text-lg font-bold text-[#0F243E]">
+      <body className="flex min-h-screen items-center justify-center bg-[#FAFBFD] px-4 text-[#0B192C] antialiased">
+        <main className="w-full max-w-md space-y-5 rounded-2xl border border-slate-200/85 bg-white p-7 text-center shadow-lg">
+          <h1 className="text-lg font-bold text-[#0B192C]">
             MediSync Global — Recovery Mode
           </h1>
-          <p className="text-xs leading-relaxed text-[#556E89]">
+          <p className="text-xs leading-relaxed text-slate-500">
             An unexpected application error occurred. Reload to restore your session.
           </p>
           {error.digest ? (
@@ -25,7 +25,7 @@ export default function GlobalError({
           <button
             type="button"
             onClick={() => reset()}
-            className="inline-flex min-h-[42px] items-center justify-center rounded-xl bg-[#0066CC] px-5 text-xs font-bold text-white hover:bg-[#0052A3]"
+            className="inline-flex min-h-[42px] items-center justify-center rounded-xl bg-[#0066CC] px-5 text-xs font-bold text-white hover:bg-[#0B192C]"
           >
             Reload Application
           </button>
